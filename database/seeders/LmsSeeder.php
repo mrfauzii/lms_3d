@@ -1,0 +1,226 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\ArAsset;
+use App\Models\Assignment;
+use App\Models\AttendanceRecord;
+use App\Models\AttendanceSession;
+use App\Models\Course;
+use App\Models\CourseMeeting;
+use App\Models\Material;
+use App\Models\Quiz;
+use App\Models\QuizQuestion;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+
+class LmsSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // 1. Create Dosen
+        $dosen = User::firstOrCreate(
+            ['email' => 'dosen@lms.ac.id'],
+            [
+                'name' => 'Budi Santoso',
+                'password' => Hash::make('password'),
+                'role' => 'dosen',
+            ]
+        );
+
+        $dosen2 = User::firstOrCreate(
+            ['email' => 'ahmad@lms.ac.id'],
+            [
+                'name' => 'Ahmad Fauzi',
+                'password' => Hash::make('password'),
+                'role' => 'dosen',
+            ]
+        );
+
+        // 2. Create Students for Attendance demo
+        $students = [];
+        for ($i = 1; $i <= 5; $i++) {
+            $students[] = User::firstOrCreate(
+                ['email' => "student{$i}@lms.ac.id"],
+                [
+                    'name' => "Mahasiswa {$i}",
+                    'password' => Hash::make('password'),
+                    'role' => 'mahasiswa',
+                ]
+            );
+        }
+
+        // 3. Create AR Assets
+        $gearBoxAr = ArAsset::firstOrCreate(
+            ['title' => 'Gear Box System'],
+            [
+                'user_id' => $dosen->id,
+                'description' => 'Model 3D transmisi roda gigi otomatis untuk simulasi perbandingan rasio kecepatan.',
+                'category' => 'Transmisi',
+                'marker_image_path' => 'ar_assets/markers/dummy_gearbox.png',
+                'pattern_file_path' => 'ar_assets/patterns/dummy_gearbox.patt',
+                'model_file_path' => 'ar_assets/models/dummy_gearbox.glb',
+                'visibility' => 'shared',
+            ]
+        );
+
+        $bearingAr = ArAsset::firstOrCreate(
+            ['title' => 'Bearing Assembly'],
+            [
+                'user_id' => $dosen2->id,
+                'description' => 'Model 3D bantalan peluru (ball bearing) untuk mengurangi gesekan poros transmisi.',
+                'category' => 'Komponen',
+                'marker_image_path' => 'ar_assets/markers/dummy_bearing.png',
+                'pattern_file_path' => 'ar_assets/patterns/dummy_bearing.patt',
+                'model_file_path' => 'ar_assets/models/dummy_bearing.glb',
+                'visibility' => 'shared',
+            ]
+        );
+
+        $pistonAr = ArAsset::firstOrCreate(
+            ['title' => 'Piston Engine 4-Stroke'],
+            [
+                'user_id' => $dosen->id,
+                'description' => 'Model 3D piston mesin 4 langkah dengan animasi pergerakan silinder.',
+                'category' => 'Mesin',
+                'marker_image_path' => 'ar_assets/markers/dummy_piston.png',
+                'pattern_file_path' => 'ar_assets/patterns/dummy_piston.patt',
+                'model_file_path' => 'ar_assets/models/dummy_piston.glb',
+                'visibility' => 'private',
+            ]
+        );
+
+        // 4. Create Courses
+        $coursesData = [
+            [
+                'code' => 'TMS101',
+                'name' => 'Teknik Mesin Dasar',
+                'semester_level' => 1,
+                'sks' => 3,
+                'academic_year' => '2026/2027',
+                'academic_term' => 'ganjil',
+                'description' => 'Pengenalan prinsip dasar ilmu teknik mesin, hukum termodinamika, mekanika fluida, serta analisis elemen mesin.',
+                'status' => 'published',
+            ],
+            [
+                'code' => 'TMS202',
+                'name' => 'Sistem Transmisi',
+                'semester_level' => 3,
+                'sks' => 3,
+                'academic_year' => '2026/2027',
+                'academic_term' => 'ganjil',
+                'description' => 'Studi mendalam mengenai mekanisme transmisi daya, roda gigi, poros, pasak, dan kopling mekanis.',
+                'status' => 'published',
+            ],
+            [
+                'code' => 'TMS303',
+                'name' => 'Termodinamika Teknik',
+                'semester_level' => 5,
+                'sks' => 4,
+                'academic_year' => '2026/2027',
+                'academic_term' => 'genap',
+                'description' => 'Analisis siklus energi, hukum termodinamika I dan II, serta perpindahan panas pada sistem mesin.',
+                'status' => 'published',
+            ],
+        ];
+
+        foreach ($coursesData as $cData) {
+            $cData['teacher_id'] = $dosen->id;
+            $course = Course::firstOrCreate(['code' => $cData['code']], $cData);
+
+            // Generate 16 Meetings if not exists
+            if ($course->meetings()->count() === 0) {
+                for ($m = 1; $m <= 16; $m++) {
+                    $titleMap = [
+                        1 => 'Pengenalan Sistem & Konsep Dasar Teknik Mesin',
+                        2 => 'Sistem Transmisi Roda Gigi & Shaft',
+                        3 => 'Mekanika Elemen Mesin & Bearing',
+                        4 => 'Prinsip Piston & Kinematika Engkol',
+                    ];
+
+                    $meetingTitle = $titleMap[$m] ?? "Pertemuan {$m}: Topik & Pembahasan Ke-{$m}";
+
+                    $meeting = CourseMeeting::create([
+                        'course_id' => $course->id,
+                        'meeting_number' => $m,
+                        'title' => $meetingTitle,
+                        'description' => "Modul dan aktivitas pembelajaran interaktif untuk Pertemuan {$m}.",
+                    ]);
+
+                    // Add dummy activities for Pertemuan 1 & 2
+                    if ($m === 1) {
+                        $material = Material::create([
+                            'course_meeting_id' => $meeting->id,
+                            'title' => 'Slide Modul 1: Pengenalan Komponen Mesin',
+                            'description' => 'Materi pendukung pengenalan transmisi mekanis dan elemen dasar.',
+                            'file_name' => 'modul1_pengenalan.pdf',
+                            'file_type' => 'pdf',
+                            'file_size' => 1024500,
+                            'status' => 'published',
+                        ]);
+                        $material->arAssets()->attach($gearBoxAr->id);
+
+                        // Quiz
+                        $quiz = Quiz::create([
+                            'course_meeting_id' => $meeting->id,
+                            'title' => 'Pre-Test Pertemuan 1: Konsep Dasar Transmisi',
+                            'description' => 'Evaluasi awal sebelum memulai materi.',
+                            'type' => 'pre_test',
+                            'duration_minutes' => 10,
+                            'max_attempts' => 1,
+                            'status' => 'published',
+                        ]);
+                        QuizQuestion::create([
+                            'quiz_id' => $quiz->id,
+                            'question' => 'Komponen mesin yang berfungsi mentransmisikan daya antar dua poros adalah...',
+                            'option_a' => 'Roda Gigi (Gear)',
+                            'option_b' => 'Pegas',
+                            'option_c' => 'Tangki',
+                            'option_d' => 'Filter',
+                            'correct_answer' => 'a',
+                            'weight' => 1,
+                        ]);
+
+                        // Assignment
+                        Assignment::create([
+                            'course_meeting_id' => $meeting->id,
+                            'title' => 'Tugas 1: Identifikasi Komponen Mesin',
+                            'instructions' => 'Buat ringkasan mengenai jenis-jenis roda gigi dan fungsinya.',
+                            'deadline' => now()->addDays(7),
+                            'max_score' => 100,
+                            'status' => 'published',
+                        ]);
+
+                        // Attendance
+                        $session = AttendanceSession::create([
+                            'course_meeting_id' => $meeting->id,
+                            'title' => 'Presensi Pertemuan 1',
+                            'is_open' => true,
+                            'opened_at' => now(),
+                        ]);
+                        foreach ($students as $st) {
+                            AttendanceRecord::create([
+                                'attendance_session_id' => $session->id,
+                                'student_id' => $st->id,
+                                'status' => 'hadir',
+                            ]);
+                        }
+                    } elseif ($m === 2) {
+                        $material2 = Material::create([
+                            'course_meeting_id' => $meeting->id,
+                            'title' => 'Panduan Simulasi AR Gear Box',
+                            'description' => 'Petunjuk pemindaian marker dan inspeksi model 3D Gearbox.',
+                            'file_name' => 'panduan_ar_gearbox.pdf',
+                            'file_type' => 'pdf',
+                            'file_size' => 2048000,
+                            'status' => 'published',
+                        ]);
+                        $material2->arAssets()->attach($gearBoxAr->id);
+                        $material2->arAssets()->attach($bearingAr->id);
+                    }
+                }
+            }
+        }
+    }
+}

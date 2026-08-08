@@ -1,0 +1,598 @@
+@extends('layouts.app')
+
+@section('content')
+<div class="space-y-6" x-data="{ activeTab: 'content', activeMeeting: 1 }">
+    <!-- Back button & Header Banner -->
+    <div class="space-y-4">
+        <a href="{{ route('dosen.courses.index') }}" class="inline-flex items-center gap-2 text-xs font-semibold text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+            Kembali ke Daftar Course
+        </a>
+
+        <div class="p-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+                <div class="flex items-center gap-3">
+                    <span class="px-2.5 py-1 text-xs font-bold bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-lg">{{ $course->code }}</span>
+                    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{{ $course->name }}</h1>
+                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full {{ $course->status === 'published' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300' }}">
+                        {{ ucfirst($course->status) }}
+                    </span>
+                </div>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                    Semester {{ $course->semester_level }} • {{ $course->sks }} SKS • {{ ucfirst($course->academic_term) }} {{ $course->academic_year }} • Dosen: <span class="font-semibold text-blue-600 dark:text-blue-400">{{ $course->teacher->name }}</span>
+                </p>
+            </div>
+            <div class="flex gap-2">
+                <a href="{{ route('dosen.courses.edit', $course) }}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 text-xs font-medium rounded-xl transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    Edit Course
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert success/error -->
+    @if(session('success'))
+        <div class="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 rounded-xl text-sm flex items-center gap-3">
+            <svg class="w-5 h-5 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            <span>{{ session('success') }}</span>
+        </div>
+    @endif
+    @if(session('error'))
+        <div class="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-sm flex items-center gap-3">
+            <svg class="w-5 h-5 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            <span>{{ session('error') }}</span>
+        </div>
+    @endif
+
+    <!-- Navigation Tabs -->
+    <div class="border-b border-gray-200 dark:border-gray-700 flex gap-4">
+        <button @click="activeTab = 'content'" :class="activeTab === 'content' ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 font-bold' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 font-medium'" class="pb-3 border-b-2 text-sm transition px-1 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+            Struktur Pembelajaran (1–16 Pertemuan)
+        </button>
+        <button @click="activeTab = 'overview'" :class="activeTab === 'overview' ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 font-bold' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 font-medium'" class="pb-3 border-b-2 text-sm transition px-1 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Overview & Deskripsi
+        </button>
+    </div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <div x-show="activeTab === 'overview'" class="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs space-y-4">
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Informasi Ringkas Mata Kuliah</h3>
+        <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{{ $course->description ?? 'Belum ada deskripsi yang ditambahkan untuk mata kuliah ini.' }}</p>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+            <div>
+                <span class="text-xs text-gray-400 block">Total Pertemuan</span>
+                <span class="text-base font-bold text-gray-900 dark:text-white">16 Pertemuan</span>
+            </div>
+            <div>
+                <span class="text-xs text-gray-400 block">Status Publikasi</span>
+                <span class="text-base font-bold text-emerald-600 dark:text-emerald-400">{{ ucfirst($course->status) }}</span>
+            </div>
+            <div>
+                <span class="text-xs text-gray-400 block">Pengajar</span>
+                <span class="text-base font-bold text-gray-900 dark:text-white">{{ $course->teacher->name }}</span>
+            </div>
+            <div>
+                <span class="text-xs text-gray-400 block">Tahun Ajaran</span>
+                <span class="text-base font-bold text-gray-900 dark:text-white">{{ $course->academic_year }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: PERTEMUAN 1-16 CONTENT -->
+    <div x-show="activeTab === 'content'" class="space-y-4">
+        <div class="flex justify-between items-center bg-blue-50 dark:bg-blue-950/40 p-4 rounded-xl border border-blue-200 dark:border-blue-800">
+            <span class="text-xs font-semibold text-blue-800 dark:text-blue-300">💡 Pertemuan 1–16 telah dibuat secara otomatis. Klik pada judul pertemuan untuk mengelola Materi, AR Asset, Pre-Test, Post-Test, Tugas, atau Absensi.</span>
+        </div>
+
+        <!-- 16 Meetings Accordion -->
+        <div class="space-y-3">
+            @foreach($course->meetings as $meeting)
+                <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs overflow-hidden transition" x-data="{ openModal: null, editMeeting: false }">
+
+                    <!-- Accordion Header -->
+                    <div class="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer hover:bg-gray-50/70 dark:hover:bg-gray-700/30 select-none" @click="activeMeeting = (activeMeeting === {{ $meeting->meeting_number }} ? null : {{ $meeting->meeting_number }})">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl font-bold text-sm flex items-center justify-center shrink-0" :class="activeMeeting === {{ $meeting->meeting_number }} ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'">
+                                P{{ $meeting->meeting_number }}
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-gray-900 dark:text-white text-base">Pertemuan {{ $meeting->meeting_number }}: {{ $meeting->title }}</h3>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-1">{{ $meeting->description ?? 'Klik untuk menambah materi, AR asset, kuis, atau tugas.' }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Activity Badges & Expand Icon -->
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 text-[11px] font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-md">
+                                {{ $meeting->materials->count() }} Materi
+                            </span>
+                            <span class="px-2 py-0.5 text-[11px] font-medium bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-md">
+                                {{ $meeting->quizzes->count() }} Kuis
+                            </span>
+                            <span class="px-2 py-0.5 text-[11px] font-medium bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded-md">
+                                {{ $meeting->assignments->count() }} Tugas
+                            </span>
+                            @if($meeting->attendanceSession)
+                                <span class="px-2 py-0.5 text-[11px] font-medium bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-md">
+                                    Absensi {{ $meeting->attendanceSession->is_open ? '(Buka)' : '(Tutup)' }}
+                                </span>
+                            @endif
+
+                            <svg class="w-5 h-5 text-gray-400 transition-transform duration-200" :class="activeMeeting === {{ $meeting->meeting_number }} ? 'rotate-180 text-blue-600' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </div>
+                    </div>
+
+                    <!-- Accordion Body -->
+                    <div x-show="activeMeeting === {{ $meeting->meeting_number }}" x-collapse class="border-t border-gray-100 dark:border-gray-700/80 p-6 space-y-6 bg-gray-50/40 dark:bg-gray-900/30">
+
+                        <!-- Edit Topik Form Toggle -->
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Aktivitas & Konten Pertemuan {{ $meeting->meeting_number }}</span>
+                            <button @click="editMeeting = !editMeeting" class="text-xs text-blue-600 hover:underline font-medium">
+                                <span x-show="!editMeeting">Edit Topik Pertemuan</span>
+                                <span x-show="editMeeting">Batal Edit</span>
+                            </button>
+                        </div>
+
+                        <!-- Edit Topik Form -->
+                        <form x-show="editMeeting" action="{{ route('dosen.courses.meetings.update', [$course, $meeting]) }}" method="POST" class="p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 space-y-3">
+                            @csrf
+                            @method('PUT')
+                            <div>
+                                <label class="text-xs font-semibold text-gray-600 dark:text-gray-300">Topik / Judul Pertemuan</label>
+                                <input type="text" name="title" value="{{ $meeting->title }}" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm">
+                            </div>
+                            <div>
+                                <label class="text-xs font-semibold text-gray-600 dark:text-gray-300">Deskripsi / Capaian Pembelajaran</label>
+                                <textarea name="description" rows="2" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm">{{ $meeting->description }}</textarea>
+                            </div>
+                            <div class="flex justify-end">
+                                <button type="submit" class="px-4 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg">Simpan Topik</button>
+                            </div>
+                        </form>
+
+                        <!-- Action Toolbar: Tambah Materi, Pre-Test, Post-Test, Tugas, Absensi -->
+                        <div class="flex flex-wrap gap-2 pt-2 border-t border-gray-200/60 dark:border-gray-700/60">
+                            <button @click="openModal = 'add_material'" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                + Upload Materi
+                            </button>
+                            <button @click="openModal = 'add_quiz'" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                + Buat Pre/Post-Test
+                            </button>
+                            <button @click="openModal = 'add_assignment'" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                + Buat Tugas
+                            </button>
+                            @if(!$meeting->attendanceSession)
+                                <form action="{{ route('dosen.meetings.attendance.store', $meeting) }}" method="POST" class="inline">
+                                    @csrf
+                                    <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        Buka Sesi Absensi
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+
+                        <!-- SECTION 1: MATERI & AR ATTACHMENTS -->
+                        <div class="space-y-3">
+                            <h4 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                Materi Pembelajaran & AR Models
+                            </h4>
+
+                            @if($meeting->materials->isEmpty())
+                                <p class="text-xs text-gray-400 italic">Belum ada materi untuk pertemuan ini.</p>
+                            @else
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    @foreach($meeting->materials as $material)
+                                        <div class="p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl space-y-3 shadow-2xs">
+                                            <div class="flex justify-between items-start">
+                                                <div>
+                                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded">
+                                                        {{ strtoupper($material->file_type ?? 'Doc') }}
+                                                    </span>
+                                                    <h5 class="font-bold text-gray-900 dark:text-white text-sm mt-1">{{ $material->title }}</h5>
+                                                    @if($material->description)
+                                                        <p class="text-xs text-gray-500 mt-0.5 line-clamp-2">{{ $material->description }}</p>
+                                                    @endif
+                                                </div>
+                                                <form action="{{ route('dosen.materials.destroy', $material) }}" method="POST" onsubmit="return confirm('Hapus materi ini?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="text-gray-400 hover:text-rose-600 text-xs">Hapus</button>
+                                                </form>
+                                            </div>
+
+                                            @if($material->file_path)
+                                                <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-700/50 p-2 rounded-lg text-xs">
+                                                    <span class="truncate font-medium text-gray-700 dark:text-gray-300 max-w-[200px]">{{ $material->file_name }}</span>
+                                                    <a href="{{ route('dosen.materials.download', $material) }}" class="text-blue-600 font-semibold hover:underline">Download</a>
+                                                </div>
+                                            @endif
+
+                                            <!-- AR Assets Attached to this material -->
+                                            <div class="pt-2 border-t border-gray-100 dark:border-gray-700/60 space-y-2">
+                                                <div class="flex items-center justify-between">
+                                                    <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                                                        AR Assets Hubungan ({{ $material->arAssets->count() }}):
+                                                    </span>
+                                                </div>
+
+                                                <div class="flex flex-wrap gap-1.5">
+                                                    @foreach($material->arAssets as $arAsset)
+                                                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs rounded-lg border border-indigo-200 dark:border-indigo-800">
+                                                            <a href="{{ route('dosen.ar-assets.show', $arAsset) }}" class="font-medium hover:underline flex items-center gap-1">
+                                                                <span>{{ $arAsset->title }}</span>
+                                                            </a>
+                                                            <form action="{{ route('dosen.materials.detach-ar', [$material, $arAsset]) }}" method="POST" class="inline">
+                                                                @csrf
+                                                                @method('DELETE')
+                                                                <button type="submit" class="text-indigo-400 hover:text-rose-600 font-bold ml-1" title="Lepas AR Asset">&times;</button>
+                                                            </form>
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+
+                                                <!-- Attach AR Asset form -->
+                                                <form action="{{ route('dosen.materials.attach-ar', $material) }}" method="POST" class="flex gap-2 pt-1">
+                                                    @csrf
+                                                    <select name="ar_asset_id" required class="w-full text-xs px-2.5 py-1.5 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg">
+                                                        <option value="">-- Pilih AR Asset dari Library --</option>
+                                                        @foreach($availableArAssets as $assetOpt)
+                                                            <option value="{{ $assetOpt->id }}">{{ $assetOpt->title }} ({{ ucfirst($assetOpt->visibility) }})</option>
+                                                        @endforeach
+                                                    </select>
+                                                    <button type="submit" class="px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg shrink-0 hover:bg-indigo-700">+ Attach AR</button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+
+                        <!-- SECTION 2: PRE-TEST & POST-TEST QUIZZES -->
+                        <div class="space-y-3 pt-3 border-t border-gray-200/60 dark:border-gray-700/60">
+                            <h4 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                                Kuis / Evaluasi (Pre-Test & Post-Test)
+                            </h4>
+
+                            @if($meeting->quizzes->isEmpty())
+                                <p class="text-xs text-gray-400 italic">Belum ada kuis untuk pertemuan ini.</p>
+                            @else
+                                <div class="space-y-3">
+                                    @foreach($meeting->quizzes as $quiz)
+                                        <div class="p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl space-y-3 shadow-2xs" x-data="{ showQuestions: false, addQ: false }">
+                                            <div class="flex justify-between items-center">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="px-2.5 py-0.5 text-xs font-bold uppercase rounded-md {{ $quiz->type === 'pre_test' ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300' : 'bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-300' }}">
+                                                        {{ str_replace('_', ' ', $quiz->type) }}
+                                                    </span>
+                                                    <h5 class="font-bold text-gray-900 dark:text-white text-sm">{{ $quiz->title }}</h5>
+                                                    <span class="text-xs text-gray-400">({{ $quiz->duration_minutes }} Menit • Max {{ $quiz->max_attempts }}x Percobaan)</span>
+                                                </div>
+                                                <div class="flex items-center gap-2 text-xs">
+                                                    <button @click="showQuestions = !showQuestions" class="text-blue-600 font-semibold hover:underline">
+                                                        <span x-show="!showQuestions">Lihat Soal ({{ $quiz->questions->count() }})</span>
+                                                        <span x-show="showQuestions">Sembunyikan Soal</span>
+                                                    </button>
+                                                    <form action="{{ route('dosen.quizzes.destroy', $quiz) }}" method="POST" onsubmit="return confirm('Hapus kuis ini?')">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="text-rose-600 hover:underline">Hapus Kuis</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+
+                                            <!-- Questions Drawer -->
+                                            <div x-show="showQuestions" class="pt-3 border-t border-gray-100 dark:border-gray-700 space-y-3">
+                                                <div class="flex justify-between items-center">
+                                                    <span class="text-xs font-bold text-gray-600 dark:text-gray-300">Daftar Pertanyaan</span>
+                                                    <button @click="addQ = !addQ" class="text-xs px-2.5 py-1 bg-indigo-600 text-white rounded font-medium">+ Tambah Soal</button>
+                                                </div>
+
+                                                <!-- Form Tambah Soal -->
+                                                <form x-show="addQ" action="{{ route('dosen.quizzes.questions.store', $quiz) }}" method="POST" class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg space-y-2 text-xs border border-gray-200 dark:border-gray-600">
+                                                    @csrf
+                                                    <div>
+                                                        <label class="font-semibold">Pertanyaan *</label>
+                                                        <input type="text" name="question" required placeholder="Tuliskan soal..." class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded">
+                                                    </div>
+                                                    <div class="grid grid-cols-2 gap-2">
+                                                        <div>
+                                                            <label>Pilihan A *</label>
+                                                            <input type="text" name="option_a" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                        </div>
+                                                        <div>
+                                                            <label>Pilihan B *</label>
+                                                            <input type="text" name="option_b" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                        </div>
+                                                        <div>
+                                                            <label>Pilihan C *</label>
+                                                            <input type="text" name="option_c" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                        </div>
+                                                        <div>
+                                                            <label>Pilihan D *</label>
+                                                            <input type="text" name="option_d" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                        </div>
+                                                    </div>
+                                                    <div class="flex gap-4">
+                                                        <div>
+                                                            <label class="font-semibold">Jawaban Benar *</label>
+                                                            <select name="correct_answer" required class="mt-0.5 px-2 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                                <option value="a">A</option>
+                                                                <option value="b">B</option>
+                                                                <option value="c">C</option>
+                                                                <option value="d">D</option>
+                                                            </select>
+                                                        </div>
+                                                        <div>
+                                                            <label class="font-semibold">Bobot Nilai</label>
+                                                            <input type="number" name="weight" value="1" min="1" class="mt-0.5 w-20 px-2 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                        </div>
+                                                    </div>
+                                                    <div class="flex justify-end pt-1">
+                                                        <button type="submit" class="px-3 py-1 bg-indigo-600 text-white rounded font-medium">Simpan Soal</button>
+                                                    </div>
+                                                </form>
+
+                                                <!-- Questions List -->
+                                                @if($quiz->questions->isEmpty())
+                                                    <p class="text-xs text-gray-400 italic">Belum ada soal pada kuis ini.</p>
+                                                @else
+                                                    <div class="space-y-2">
+                                                        @foreach($quiz->questions as $idx => $q)
+                                                            <div class="p-2.5 bg-gray-50 dark:bg-gray-700/30 rounded border border-gray-100 dark:border-gray-700 text-xs space-y-1">
+                                                                <div class="flex justify-between font-semibold">
+                                                                    <span>{{ $idx + 1 }}. {{ $q->question }}</span>
+                                                                    <form action="{{ route('dosen.questions.destroy', $q) }}" method="POST" class="inline">
+                                                                        @csrf
+                                                                        @method('DELETE')
+                                                                        <button type="submit" class="text-rose-600 hover:underline">Hapus</button>
+                                                                    </form>
+                                                                </div>
+                                                                <div class="grid grid-cols-2 gap-1 text-[11px] text-gray-600 dark:text-gray-400 pl-3">
+                                                                    <span class="{{ $q->correct_answer === 'a' ? 'font-bold text-emerald-600' : '' }}">A. {{ $q->option_a }}</span>
+                                                                    <span class="{{ $q->correct_answer === 'b' ? 'font-bold text-emerald-600' : '' }}">B. {{ $q->option_b }}</span>
+                                                                    <span class="{{ $q->correct_answer === 'c' ? 'font-bold text-emerald-600' : '' }}">C. {{ $q->option_c }}</span>
+                                                                    <span class="{{ $q->correct_answer === 'd' ? 'font-bold text-emerald-600' : '' }}">D. {{ $q->option_d }}</span>
+                                                                </div>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+
+                        <!-- SECTION 3: TUGAS / ASSIGNMENT -->
+                        <div class="space-y-3 pt-3 border-t border-gray-200/60 dark:border-gray-700/60">
+                            <h4 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                                Tugas Mahasiswa (Assignment)
+                            </h4>
+
+                            @if($meeting->assignments->isEmpty())
+                                <p class="text-xs text-gray-400 italic">Belum ada tugas untuk pertemuan ini.</p>
+                            @else
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    @foreach($meeting->assignments as $assignment)
+                                        <div class="p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl space-y-2 shadow-2xs">
+                                            <div class="flex justify-between items-start">
+                                                <div>
+                                                    <h5 class="font-bold text-gray-900 dark:text-white text-sm">{{ $assignment->title }}</h5>
+                                                    <p class="text-xs text-gray-500 mt-0.5">{{ $assignment->instructions ?? 'Tidak ada instruksi khusus.' }}</p>
+                                                </div>
+                                                <form action="{{ route('dosen.assignments.destroy', $assignment) }}" method="POST" onsubmit="return confirm('Hapus tugas ini?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="text-rose-600 text-xs hover:underline">Hapus</button>
+                                                </form>
+                                            </div>
+
+                                            <div class="flex items-center justify-between text-xs text-gray-600 dark:text-gray-300 pt-2 border-t border-gray-100 dark:border-gray-700">
+                                                <span>Deadline: <strong class="text-amber-600 dark:text-amber-400">{{ $assignment->deadline ? $assignment->deadline->format('d M Y H:i') : '-' }}</strong></span>
+                                                <span>Max Score: <strong>{{ $assignment->max_score }}</strong></span>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+
+                        <!-- SECTION 4: ABSENSI / ATTENDANCE -->
+                        <div class="space-y-3 pt-3 border-t border-gray-200/60 dark:border-gray-700/60">
+                            <div class="flex justify-between items-center">
+                                <h4 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                                    Presensi / Kehadiran Mahasiswa
+                                </h4>
+
+                                @if($meeting->attendanceSession)
+                                    <form action="{{ route('dosen.attendance.toggle', $meeting->attendanceSession) }}" method="POST" class="inline">
+                                        @csrf
+                                        <button type="submit" class="px-3 py-1 text-xs font-semibold rounded-lg transition {{ $meeting->attendanceSession->is_open ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' }}">
+                                            {{ $meeting->attendanceSession->is_open ? 'Tutup Absensi' : 'Buka Absensi' }}
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+
+                            @if(!$meeting->attendanceSession)
+                                <p class="text-xs text-gray-400 italic">Sesi absensi belum dibuka untuk Pertemuan {{ $meeting->meeting_number }}.</p>
+                            @else
+                                <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden text-xs">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 font-bold border-b border-gray-200 dark:border-gray-700">
+                                                <th class="p-3">Mahasiswa</th>
+                                                <th class="p-3">Email</th>
+                                                <th class="p-3">Status Kehadiran</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                                            @foreach($meeting->attendanceSession->records as $rec)
+                                                <tr>
+                                                    <td class="p-3 font-semibold text-gray-900 dark:text-white">{{ $rec->student->name }}</td>
+                                                    <td class="p-3 text-gray-500">{{ $rec->student->email }}</td>
+                                                    <td class="p-3">
+                                                        <form action="{{ route('dosen.attendance.records.update', $rec) }}" method="POST" class="inline-flex items-center gap-2">
+                                                            @csrf
+                                                            @method('PUT')
+                                                            <select name="status" onchange="this.form.submit()" class="px-2.5 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 font-medium">
+                                                                <option value="hadir" {{ $rec->status === 'hadir' ? 'selected' : '' }}>Hadir</option>
+                                                                <option value="izin" {{ $rec->status === 'izin' ? 'selected' : '' }}>Izin</option>
+                                                                <option value="sakit" {{ $rec->status === 'sakit' ? 'selected' : '' }}>Sakit</option>
+                                                                <option value="alpha" {{ $rec->status === 'alpha' ? 'selected' : '' }}>Alpha</option>
+                                                            </select>
+                                                        </form>
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endif
+                        </div>
+
+                    </div>
+
+                    <!-- MODAL 1: ADD MATERIAL MODAL -->
+                    <div x-show="openModal === 'add_material'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                        <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-gray-200 dark:border-gray-700">
+                            <div class="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-gray-700">
+                                <h3 class="font-bold text-gray-900 dark:text-white text-base">Tambah Materi — Pertemuan {{ $meeting->meeting_number }}</h3>
+                                <button @click="openModal = null" class="text-gray-400 hover:text-gray-600">&times;</button>
+                            </div>
+
+                            <form action="{{ route('dosen.meetings.materials.store', $meeting) }}" method="POST" enctype="multipart/form-data" class="space-y-4 text-xs">
+                                @csrf
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Judul Materi *</label>
+                                    <input type="text" name="title" required placeholder="Contoh: Modul Transmisi Roda Gigi" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Deskripsi</label>
+                                    <textarea name="description" rows="2" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl"></textarea>
+                                </div>
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Upload File (PDF, DOCX, PPTX, XLSX, ZIP, Gambar, Video)</label>
+                                    <input type="file" name="file" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="font-bold text-indigo-600 dark:text-indigo-400">Hubungkan AR Asset (Opsional)</label>
+                                    <select name="ar_asset_id" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                        <option value="">-- Tidak menghubungkan AR Asset --</option>
+                                        @foreach($availableArAssets as $assetOpt)
+                                            <option value="{{ $assetOpt->id }}">{{ $assetOpt->title }} ({{ ucfirst($assetOpt->visibility) }})</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <input type="hidden" name="status" value="published">
+
+                                <div class="flex justify-end gap-2 pt-2 border-t">
+                                    <button type="button" @click="openModal = null" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl">Batal</button>
+                                    <button type="submit" class="px-5 py-2 bg-blue-600 text-white font-semibold rounded-xl">Simpan Materi</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- MODAL 2: ADD QUIZ MODAL -->
+                    <div x-show="openModal === 'add_quiz'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                        <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-gray-200 dark:border-gray-700">
+                            <div class="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-gray-700">
+                                <h3 class="font-bold text-gray-900 dark:text-white text-base">Buat Kuis — Pertemuan {{ $meeting->meeting_number }}</h3>
+                                <button @click="openModal = null" class="text-gray-400 hover:text-gray-600">&times;</button>
+                            </div>
+
+                            <form action="{{ route('dosen.meetings.quizzes.store', $meeting) }}" method="POST" class="space-y-4 text-xs">
+                                @csrf
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Judul Kuis *</label>
+                                    <input type="text" name="title" required placeholder="Contoh: Pre-Test Pemahaman Komponen" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Kuis *</label>
+                                    <select name="type" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                        <option value="pre_test">Pre-Test</option>
+                                        <option value="post_test">Post-Test</option>
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="font-bold text-gray-700 dark:text-gray-300">Durasi (Menit)</label>
+                                        <input type="number" name="duration_minutes" value="15" min="1" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                    </div>
+                                    <div>
+                                        <label class="font-bold text-gray-700 dark:text-gray-300">Maks Percobaan</label>
+                                        <input type="number" name="max_attempts" value="1" min="1" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                    </div>
+                                </div>
+                                <input type="hidden" name="status" value="published">
+
+                                <div class="flex justify-end gap-2 pt-2 border-t">
+                                    <button type="button" @click="openModal = null" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl">Batal</button>
+                                    <button type="submit" class="px-5 py-2 bg-indigo-600 text-white font-semibold rounded-xl">Simpan Kuis</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- MODAL 3: ADD ASSIGNMENT MODAL -->
+                    <div x-show="openModal === 'add_assignment'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                        <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-gray-200 dark:border-gray-700">
+                            <div class="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-gray-700">
+                                <h3 class="font-bold text-gray-900 dark:text-white text-base">Buat Tugas — Pertemuan {{ $meeting->meeting_number }}</h3>
+                                <button @click="openModal = null" class="text-gray-400 hover:text-gray-600">&times;</button>
+                            </div>
+
+                            <form action="{{ route('dosen.meetings.assignments.store', $meeting) }}" method="POST" enctype="multipart/form-data" class="space-y-4 text-xs">
+                                @csrf
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Judul Tugas *</label>
+                                    <input type="text" name="title" required placeholder="Contoh: Analisis Rasion Gear Transmisi" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Instruksi Tugas</label>
+                                    <textarea name="instructions" rows="3" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl"></textarea>
+                                </div>
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Deadline *</label>
+                                    <input type="datetime-local" name="deadline" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Nilai Maksimal</label>
+                                    <input type="number" name="max_score" value="100" min="1" max="100" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Lampiran Soal/Panduan (Opsional)</label>
+                                    <input type="file" name="file" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                </div>
+                                <input type="hidden" name="status" value="published">
+
+                                <div class="flex justify-end gap-2 pt-2 border-t">
+                                    <button type="button" @click="openModal = null" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl">Batal</button>
+                                    <button type="submit" class="px-5 py-2 bg-amber-600 text-white font-semibold rounded-xl">Simpan Tugas</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                </div>
+            @endforeach
+        </div>
+    </div>
+</div>
+@endsection
