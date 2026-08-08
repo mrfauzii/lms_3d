@@ -12,7 +12,9 @@ class AuthController extends Controller
     public function showSignin()
     {
         if (Auth::check()) {
-            return redirect()->route('dosen.dashboard');
+            return Auth::user()->isMahasiswa()
+                ? redirect()->route('student.dashboard')
+                : redirect()->route('dosen.dashboard');
         }
         return view('pages.auth.signin', ['title' => 'Sign In']);
     }
@@ -26,7 +28,12 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
-            return redirect()->intended(route('dosen.dashboard'));
+
+            if (Auth::user()->isMahasiswa()) {
+                return redirect()->route('student.dashboard');
+            }
+
+            return redirect()->route('dosen.dashboard');
         }
 
         return back()->withErrors([
@@ -45,18 +52,23 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:6'],
+            'role' => ['nullable', 'in:dosen,mahasiswa'],
         ]);
+
+        $role = $validated['role'] ?? 'mahasiswa';
 
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-            'role' => 'dosen',
+            'role' => $role,
         ]);
 
         Auth::login($user);
 
-        return redirect()->route('dosen.dashboard')->with('success', 'Akun dosen berhasil dibuat!');
+        return $user->isMahasiswa()
+            ? redirect()->route('student.dashboard')->with('success', 'Akun Mahasiswa berhasil dibuat!')
+            : redirect()->route('dosen.dashboard')->with('success', 'Akun Dosen berhasil dibuat!');
     }
 
     public function logout(Request $request)

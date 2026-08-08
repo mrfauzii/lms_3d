@@ -28,4 +28,18 @@ class Assignment extends Model
     {
         return $this->belongsTo(CourseMeeting::class, 'course_meeting_id');
     }
+
+    public function submissions()
+    {
+        return $this->hasMany(AssignmentSubmission::class, 'assignment_id');
+    }
+
+    public function submissionFor(?User $student)
+    {
+        if (!$student) {
+            return null;
+        }
+
+        return $this->submissions()->where('user_id', $student->id)->first();
+    }
 }

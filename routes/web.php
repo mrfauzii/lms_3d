@@ -13,13 +13,22 @@ use App\Http\Controllers\Dosen\ArAssetController;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
-// Redirect root to dosen dashboard or signin
+use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
+use App\Http\Controllers\Student\CourseController as StudentCourseController;
+use App\Http\Controllers\Student\MeetingController as StudentMeetingController;
+use App\Http\Controllers\Student\QuizController as StudentQuizController;
+use App\Http\Controllers\Student\AssignmentController as StudentAssignmentController;
+use App\Http\Controllers\Student\ArViewerController as StudentArViewerController;
+use App\Http\Controllers\Student\ProgressController as StudentProgressController;
+use App\Http\Controllers\Student\ProfileController as StudentProfileController;
+
+// Redirect root to dashboard based on role or to signin
 Route::get('/', function () {
     if (!Auth::check()) {
-        $dosen = User::where('role', 'dosen')->first();
-        if ($dosen) {
-            Auth::login($dosen);
-        }
+        return redirect()->route('signin');
+    }
+    if (Auth::user()->isMahasiswa()) {
+        return redirect()->route('student.dashboard');
     }
     return redirect()->route('dosen.dashboard');
 })->name('dashboard');
@@ -31,8 +40,37 @@ Route::get('/signup', [AuthController::class, 'showSignup'])->name('signup');
 Route::post('/signup', [AuthController::class, 'signup']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+// Route group for Mahasiswa LMS
+Route::middleware(['web', 'role:mahasiswa'])->prefix('student')->name('student.')->group(function () {
+    Route::get('/dashboard', [StudentDashboardController::class, 'index'])->name('dashboard');
+
+    // Course & Meetings
+    Route::get('/courses', [StudentCourseController::class, 'index'])->name('courses.index');
+    Route::get('/courses/{course}', [StudentCourseController::class, 'show'])->name('courses.show');
+    Route::get('/meetings/{meeting}', [StudentMeetingController::class, 'show'])->name('meetings.show');
+
+    // Quizzes (Pre-Test & Post-Test)
+    Route::get('/quizzes/{quiz}', [StudentQuizController::class, 'show'])->name('quizzes.show');
+    Route::post('/quizzes/{quiz}/submit', [StudentQuizController::class, 'submit'])->name('quizzes.submit');
+
+    // Assignments
+    Route::get('/assignments', [StudentAssignmentController::class, 'index'])->name('assignments.index');
+    Route::get('/assignments/{assignment}', [StudentAssignmentController::class, 'show'])->name('assignments.show');
+    Route::post('/assignments/{assignment}/submit', [StudentAssignmentController::class, 'submit'])->name('assignments.submit');
+    Route::get('/assignments/{assignment}/download', [StudentAssignmentController::class, 'downloadAttachment'])->name('assignments.download');
+
+    // AR Learning
+    Route::get('/ar/{arAsset}', [StudentArViewerController::class, 'show'])->name('ar.show');
+    Route::get('/ar/{arAsset}/download/{type}', [StudentArViewerController::class, 'downloadFile'])->name('ar.download');
+
+    // Progress & Profile
+    Route::get('/progress', [StudentProgressController::class, 'index'])->name('progress');
+    Route::get('/profile', [StudentProfileController::class, 'show'])->name('profile');
+    Route::put('/profile', [StudentProfileController::class, 'update'])->name('profile.update');
+});
+
 // Route group for Dosen LMS
-Route::middleware(['web'])->prefix('dosen')->name('dosen.')->group(function () {
+Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group(function () {
 
     // Dosen Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -77,4 +115,4 @@ Route::middleware(['web'])->prefix('dosen')->name('dosen.')->group(function () {
 
 // Extra template routes
 Route::get('/calendar', fn () => view('pages.calender', ['title' => 'Calendar']))->name('calendar');
-Route::get('/profile', fn () => view('pages.profile', ['title' => 'Profile']))->name('profile');
+Route::get('/profile', fn () => Auth::check() && Auth::user()->isMahasiswa() ? redirect()->route('student.profile') : view('pages.profile', ['title' => 'Profile']))->name('profile');

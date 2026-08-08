@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Controllers\Student;
+
+use App\Http\Controllers\Controller;
+use App\Models\ArAsset;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+
+class ArViewerController extends Controller
+{
+    public function show(ArAsset $arAsset)
+    {
+        $student = Auth::user();
+
+        // Check if student has access via enrolled course materials or shared visibility
+        $hasAccess = ($arAsset->visibility === 'shared') || $arAsset->materials()->whereHas('meeting.course.students', function ($q) use ($student) {
+            $q->where('users.id', $student->id);
+        })->exists();
+
+        if (!$hasAccess) {
+            abort(403, 'Anda tidak memiliki akses untuk melihat AR Asset ini.');
+        }
+
+        $arAsset->load(['materials.meeting.course', 'owner']);
+
+        return view('pages.student.ar.show', [
+            'title' => "AR Learning: {$arAsset->title}",
+            'asset' => $arAsset,
+        ]);
+    }
+
+    public function downloadFile(ArAsset $arAsset, string $type)
+    {
+        $student = Auth::user();
+
+        $hasAccess = ($arAsset->visibility === 'shared') || $arAsset->materials()->whereHas('meeting.course.students', function ($q) use ($student) {
+            $q->where('users.id', $student->id);
+        })->exists();
+
+        if (!$hasAccess) {
+            abort(403);
+        }
+
+        $filePath = match ($type) {
+            'marker' => $arAsset->marker_image_path,
+            'pattern' => $arAsset->pattern_file_path,
+            'model' => $arAsset->model_file_path,
+            default => null,
+        };
+
+        if (!$filePath || !Storage::disk('public')->exists($filePath)) {
+            abort(404, 'File tidak ditemukan.');
+        }
+
+        return Storage::disk('public')->download($filePath, basename($filePath));
+    }
+}

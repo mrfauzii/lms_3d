@@ -25,8 +25,36 @@ class MenuHelper
         ];
     }
 
+    public static function getStudentNavItems()
+    {
+        return [
+            [
+                'icon' => 'dashboard',
+                'name' => 'Dashboard',
+                'path' => '/student/dashboard',
+            ],
+            [
+                'icon' => 'forms',
+                'name' => 'Course Saya',
+                'path' => '/student/courses',
+            ],
+            [
+                'icon' => 'forms',
+                'name' => 'Tugas',
+                'path' => '/student/assignments',
+            ],
+            [
+                'icon' => 'ai-assistant',
+                'name' => 'Progress',
+                'path' => '/student/progress',
+            ],
+        ];
+    }
+
     public static function getOthersItems()
     {
+        $profilePath = (auth()->check() && auth()->user()->isMahasiswa()) ? '/student/profile' : '/profile';
+
         return [
             [
                 'icon' => 'calendar',
@@ -36,13 +64,26 @@ class MenuHelper
             [
                 'icon' => 'user-profile',
                 'name' => 'User Profile',
-                'path' => '/profile',
+                'path' => $profilePath,
             ],
         ];
     }
 
     public static function getMenuGroups()
     {
+        if (auth()->check() && auth()->user()->isMahasiswa()) {
+            return [
+                [
+                    'title' => 'LMS Mahasiswa',
+                    'items' => self::getStudentNavItems()
+                ],
+                [
+                    'title' => 'Menu Lainnya',
+                    'items' => self::getOthersItems()
+                ]
+            ];
+        }
+
         return [
             [
                 'title' => 'LMS Dosen',

@@ -38,7 +38,7 @@ class LmsSeeder extends Seeder
             ]
         );
 
-        // 2. Create Students for Attendance demo
+        // 2. Create Students for Attendance & LMS demo
         $students = [];
         for ($i = 1; $i <= 5; $i++) {
             $students[] = User::firstOrCreate(
@@ -47,6 +47,9 @@ class LmsSeeder extends Seeder
                     'name' => "Mahasiswa {$i}",
                     'password' => Hash::make('password'),
                     'role' => 'mahasiswa',
+                    'nim' => '2026010' . $i,
+                    'study_program' => 'Teknik Mesin',
+                    'class_name' => 'TM-3A',
                 ]
             );
         }
@@ -91,7 +94,7 @@ class LmsSeeder extends Seeder
             ]
         );
 
-        // 4. Create Courses
+        // 4. Create Courses & Enroll Students
         $coursesData = [
             [
                 'code' => 'TMS101',
@@ -129,6 +132,11 @@ class LmsSeeder extends Seeder
             $cData['teacher_id'] = $dosen->id;
             $course = Course::firstOrCreate(['code' => $cData['code']], $cData);
 
+            // Enroll all demo students to published courses
+            foreach ($students as $st) {
+                $course->students()->syncWithoutDetaching([$st->id]);
+            }
+
             // Generate 16 Meetings if not exists
             if ($course->meetings()->count() === 0) {
                 for ($m = 1; $m <= 16; $m++) {
@@ -146,6 +154,7 @@ class LmsSeeder extends Seeder
                         'meeting_number' => $m,
                         'title' => $meetingTitle,
                         'description' => "Modul dan aktivitas pembelajaran interaktif untuk Pertemuan {$m}.",
+                        'is_pretest_required' => ($m === 1), // Pertemuan 1 requires Pre-Test
                     ]);
 
                     // Add dummy activities for Pertemuan 1 & 2
@@ -161,7 +170,7 @@ class LmsSeeder extends Seeder
                         ]);
                         $material->arAssets()->attach($gearBoxAr->id);
 
-                        // Quiz
+                        // Quiz (Pre-Test)
                         $quiz = Quiz::create([
                             'course_meeting_id' => $meeting->id,
                             'title' => 'Pre-Test Pertemuan 1: Konsep Dasar Transmisi',
@@ -181,12 +190,43 @@ class LmsSeeder extends Seeder
                             'correct_answer' => 'a',
                             'weight' => 1,
                         ]);
+                        QuizQuestion::create([
+                            'quiz_id' => $quiz->id,
+                            'question' => 'Hukum manakah yang mengatur siklus termodinamika pada mesin kalor?',
+                            'option_a' => 'Hukum Termodinamika I dan II',
+                            'option_b' => 'Hukum Ohm',
+                            'option_c' => 'Hukum Pascal',
+                            'option_d' => 'Hukum Archimedes',
+                            'correct_answer' => 'a',
+                            'weight' => 1,
+                        ]);
+
+                        // Post-Test
+                        $postQuiz = Quiz::create([
+                            'course_meeting_id' => $meeting->id,
+                            'title' => 'Post-Test Pertemuan 1: Pemahaman Komponen',
+                            'description' => 'Evaluasi akhir pertemuan setelah membaca materi.',
+                            'type' => 'post_test',
+                            'duration_minutes' => 15,
+                            'max_attempts' => 1,
+                            'status' => 'published',
+                        ]);
+                        QuizQuestion::create([
+                            'quiz_id' => $postQuiz->id,
+                            'question' => 'Fungsi utama bearing (bantalan) pada transmisi roda gigi adalah...',
+                            'option_a' => 'Mengurangi gesekan dan menopang poros',
+                            'option_b' => 'Menambah beban mesin',
+                            'option_c' => 'Mengubah suhu oli',
+                            'option_d' => 'Menyalakan pengapian',
+                            'correct_answer' => 'a',
+                            'weight' => 1,
+                        ]);
 
                         // Assignment
                         Assignment::create([
                             'course_meeting_id' => $meeting->id,
                             'title' => 'Tugas 1: Identifikasi Komponen Mesin',
-                            'instructions' => 'Buat ringkasan mengenai jenis-jenis roda gigi dan fungsinya.',
+                            'instructions' => 'Buat ringkasan mengenai jenis-jenis roda gigi dan fungsinya. Unggah file jawaban berupa PDF atau tuliskan jawaban langsung (Online Text).',
                             'deadline' => now()->addDays(7),
                             'max_score' => 100,
                             'status' => 'published',

@@ -19,7 +19,10 @@ class CourseMeetingController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
+            'is_pretest_required' => ['nullable', 'boolean'],
         ]);
+
+        $validated['is_pretest_required'] = $request->boolean('is_pretest_required');
 
         $meeting->update($validated);
 

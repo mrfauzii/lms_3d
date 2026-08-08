@@ -31,4 +31,9 @@ class Course extends Model
     {
         return $this->hasMany(CourseMeeting::class, 'course_id')->orderBy('meeting_number');
     }
+
+    public function students()
+    {
+        return $this->belongsToMany(User::class, 'course_user', 'course_id', 'user_id')->withTimestamps();
+    }
 }

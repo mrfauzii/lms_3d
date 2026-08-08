@@ -16,6 +16,9 @@ class User extends Authenticatable
         'password',
         'role',
         'avatar',
+        'nim',
+        'study_program',
+        'class_name',
     ];
 
     protected $hidden = [
@@ -36,9 +39,29 @@ class User extends Authenticatable
         return $this->role === 'dosen';
     }
 
+    public function isMahasiswa(): bool
+    {
+        return $this->role === 'mahasiswa';
+    }
+
     public function courses()
     {
         return $this->hasMany(Course::class, 'teacher_id');
+    }
+
+    public function enrolledCourses()
+    {
+        return $this->belongsToMany(Course::class, 'course_user', 'user_id', 'course_id')->withTimestamps();
+    }
+
+    public function quizAttempts()
+    {
+        return $this->hasMany(QuizAttempt::class, 'user_id');
+    }
+
+    public function submissions()
+    {
+        return $this->hasMany(AssignmentSubmission::class, 'user_id');
     }
 
     public function arAssets()

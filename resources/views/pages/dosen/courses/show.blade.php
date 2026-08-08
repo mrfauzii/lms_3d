@@ -115,6 +115,11 @@
                             <span class="px-2 py-0.5 text-[11px] font-medium bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded-md">
                                 {{ $meeting->assignments->count() }} Tugas
                             </span>
+                            @if($meeting->is_pretest_required)
+                                <span class="px-2 py-0.5 text-[11px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 rounded-md">
+                                    🔒 Pre-Test Required
+                                </span>
+                            @endif
                             @if($meeting->attendanceSession)
                                 <span class="px-2 py-0.5 text-[11px] font-medium bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-md">
                                     Absensi {{ $meeting->attendanceSession->is_open ? '(Buka)' : '(Tutup)' }}
@@ -149,8 +154,16 @@
                                 <label class="text-xs font-semibold text-gray-600 dark:text-gray-300">Deskripsi / Capaian Pembelajaran</label>
                                 <textarea name="description" rows="2" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm">{{ $meeting->description }}</textarea>
                             </div>
+                            <div class="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg">
+                                <label class="flex items-center gap-2.5 cursor-pointer">
+                                    <input type="checkbox" name="is_pretest_required" value="1" {{ $meeting->is_pretest_required ? 'checked' : '' }} class="w-4 h-4 text-blue-600 rounded">
+                                    <span class="text-xs font-bold text-amber-800 dark:text-amber-300">
+                                        Wajibkan Pre-Test (Gate Pertemuan): Mahasiswa tidak dapat membuka materi sebelum menyelesaikan Pre-Test
+                                    </span>
+                                </label>
+                            </div>
                             <div class="flex justify-end">
-                                <button type="submit" class="px-4 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg">Simpan Topik</button>
+                                <button type="submit" class="px-4 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg">Simpan Topik & Pengaturan Gate</button>
                             </div>
                         </form>
 

@@ -28,4 +28,21 @@ class Quiz extends Model
     {
         return $this->hasMany(QuizQuestion::class, 'quiz_id');
     }
+
+    public function attempts()
+    {
+        return $this->hasMany(QuizAttempt::class, 'quiz_id');
+    }
+
+    public function isCompletedBy(?User $student): bool
+    {
+        if (!$student) {
+            return false;
+        }
+
+        return $this->attempts()
+            ->where('user_id', $student->id)
+            ->where('status', 'completed')
+            ->exists();
+    }
 }
