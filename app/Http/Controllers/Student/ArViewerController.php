@@ -56,4 +56,15 @@ class ArViewerController extends Controller
 
         return Storage::disk('public')->download($filePath, basename($filePath));
     }
+
+    public function cameraFrame(Request $request)
+    {
+        $patternUrl = $request->query('pattern');
+        $modelUrl = $request->query('model');
+
+        return view('pages.student.ar.camera-frame', [
+            'patternUrl' => $patternUrl,
+            'modelUrl' => $modelUrl,
+        ]);
+    }
 }

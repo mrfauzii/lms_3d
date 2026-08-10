@@ -1,7 +1,15 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6" x-data="{
+    active3dModal: null,
+    open3dModal(asset) {
+        this.active3dModal = asset;
+    },
+    close3dModal() {
+        this.active3dModal = null;
+    }
+}">
     <!-- Back Button -->
     <a href="{{ route('student.courses.show', $course) }}" class="inline-flex items-center gap-2 text-xs font-semibold text-gray-500 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400 transition">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
@@ -81,9 +89,9 @@
                             Materi Pembelajaran
                         </h2>
 
-                        <div class="space-y-4 divide-y divide-gray-100 dark:divide-gray-700">
+                        <div class="space-y-6 divide-y divide-gray-100 dark:divide-gray-700">
                             @foreach($meeting->materials as $mat)
-                                <div class="pt-4 first:pt-0 space-y-3">
+                                <div class="pt-6 first:pt-0 space-y-4">
                                     <div class="flex justify-between items-start">
                                         <div>
                                             <h3 class="text-sm font-bold text-gray-900 dark:text-white">{{ $mat->title }}</h3>
@@ -99,19 +107,59 @@
                                         @endif
                                     </div>
 
-                                    <!-- AR Attached to this Material -->
+                                    <!-- AR MARKER & 3D MODELS DIRECTLY BELOW MATERIAL -->
                                     @if($mat->arAssets->count() > 0)
-                                        <div class="p-3 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/60 rounded-xl space-y-2">
-                                            <div class="flex items-center gap-2 text-xs font-bold text-purple-700 dark:text-purple-300">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-                                                AR Learning Object Disertakan
+                                        <div class="p-4 bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/60 rounded-2xl space-y-4">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-xs font-extrabold text-purple-800 dark:text-purple-300 flex items-center gap-2">
+                                                    <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                                                    AR Learning Objects Disertakan
+                                                </span>
+                                                <span class="text-[11px] font-semibold text-purple-600 dark:text-purple-400">({{ $mat->arAssets->count() }} Object 3D & Marker)</span>
                                             </div>
-                                            <div class="flex flex-wrap gap-2">
+
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                 @foreach($mat->arAssets as $arAsset)
-                                                    <a href="{{ route('student.ar.show', $arAsset) }}" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-lg transition shadow-xs flex items-center gap-1.5">
-                                                        <span>Scan / View AR: <strong>{{ $arAsset->title }}</strong></span>
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                                                    </a>
+                                                    <div class="p-3.5 bg-white dark:bg-gray-800 rounded-xl border border-purple-100 dark:border-purple-900/60 shadow-2xs space-y-3">
+                                                        <!-- Marker Image Preview directly under material -->
+                                                        <div class="flex items-center gap-3">
+                                                            <div class="w-20 h-20 bg-gray-100 dark:bg-gray-700 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-600 shrink-0 flex items-center justify-center p-1">
+                                                                @if($arAsset->marker_image_path)
+                                                                    <img src="{{ Storage::url($arAsset->marker_image_path) }}" alt="Marker {{ $arAsset->title }}" class="w-full h-full object-contain">
+                                                                @else
+                                                                    <span class="text-[10px] text-gray-400 text-center">Marker Image</span>
+                                                                @endif
+                                                            </div>
+
+                                                            <div class="grow space-y-1">
+                                                                <span class="px-2 py-0.5 text-[10px] font-bold bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 rounded uppercase">{{ $arAsset->category }}</span>
+                                                                <h4 class="text-xs font-bold text-gray-900 dark:text-white line-clamp-1">{{ $arAsset->title }}</h4>
+                                                                <p class="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-2">{{ $arAsset->description ?? 'Arahkan kamera HP ke marker fisik ini untuk memunculkan objek 3D.' }}</p>
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- Action Buttons -->
+                                                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 dark:border-gray-700/60">
+                                                            <!-- Scan AR Camera Button (OPENS IN NEW TAB WITH CAMERA PERMISSIONS) -->
+                                                            <a href="{{ route('student.ar.camera-frame', ['pattern' => Storage::url($arAsset->pattern_file_path), 'model' => Storage::url($arAsset->model_file_path)]) }}"
+                                                               target="_blank"
+                                                               class="w-full py-2 px-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-[11px] rounded-xl transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+                                                                Scan AR (Kamera) ↗
+                                                            </a>
+
+                                                            <!-- View 3D Model Modal Button (POPUP INTERACTIVE MODAL) -->
+                                                            <button @click="open3dModal({
+                                                                id: '{{ $arAsset->id }}',
+                                                                title: '{{ addslashes($arAsset->title) }}',
+                                                                modelUrl: '{{ Storage::url($arAsset->model_file_path) }}',
+                                                                markerUrl: '{{ Storage::url($arAsset->marker_image_path) }}'
+                                                            })" type="button" class="w-full py-2 px-3 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 font-bold text-[11px] rounded-xl transition border border-indigo-200 dark:border-indigo-800 flex items-center justify-center gap-1.5 cursor-pointer">
+                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                                                                View 3D (Popup)
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 @endforeach
                                             </div>
                                         </div>
@@ -223,5 +271,41 @@
             </div>
         </div>
     @endif
+
+    <!-- POPUP MODAL 1: VIEW 3D MODEL INTERACTIVE POPUP -->
+    <div x-show="active3dModal !== null" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4">
+        <div @click.away="close3dModal()" class="bg-white dark:bg-gray-800 rounded-2xl max-w-3xl w-full p-6 space-y-4 shadow-2xl border border-gray-200 dark:border-gray-700 relative">
+            <!-- Close Button -->
+            <button @click="close3dModal()" type="button" class="absolute right-4 top-4 text-gray-400 hover:text-gray-600 dark:hover:text-white p-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition cursor-pointer">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 text-xs font-bold bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 rounded-lg">Model 3D Interaktif</span>
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white" x-text="active3dModal ? active3dModal.title : ''"></h3>
+            </div>
+
+            <!-- Interactive Model Viewer Container -->
+            <div class="h-[420px] w-full bg-slate-900 rounded-xl overflow-hidden relative flex items-center justify-center border border-gray-700 shadow-inner">
+                <model-viewer
+                    :src="active3dModal ? active3dModal.modelUrl : ''"
+                    :alt="active3dModal ? active3dModal.title : 'Model 3D'"
+                    auto-rotate
+                    camera-controls
+                    touch-action="pan-y"
+                    shadow-intensity="1"
+                    exposure="1"
+                    loading="lazy"
+                    class="w-full h-full"
+                    style="width: 100%; height: 100%; min-height: 400px; background-color: #0f172a;">
+                </model-viewer>
+            </div>
+            <div class="flex justify-between items-center text-xs text-gray-400">
+                <span>💡 Gunakan kursor mouse / sentuhan layar HP untuk memutar 360°, zoom, dan pan.</span>
+                <button @click="close3dModal()" type="button" class="px-4 py-1.5 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-bold rounded-lg transition">Tutup</button>
+            </div>
+        </div>
+    </div>
+
 </div>
 @endsection

@@ -54,16 +54,16 @@ class LmsSeeder extends Seeder
             );
         }
 
-        // 3. Create AR Assets
+        // 3. Create AR Assets (Using valid existing storage files)
         $gearBoxAr = ArAsset::firstOrCreate(
             ['title' => 'Gear Box System'],
             [
                 'user_id' => $dosen->id,
                 'description' => 'Model 3D transmisi roda gigi otomatis untuk simulasi perbandingan rasio kecepatan.',
                 'category' => 'Transmisi',
-                'marker_image_path' => 'ar_assets/markers/dummy_gearbox.png',
-                'pattern_file_path' => 'ar_assets/patterns/dummy_gearbox.patt',
-                'model_file_path' => 'ar_assets/models/dummy_gearbox.glb',
+                'marker_image_path' => 'ar_assets/markers/oR8nES2ikZ21PjLc9ZDAPYsM2dADu8b3TadKZQGk.png',
+                'pattern_file_path' => 'ar_assets/patterns/PdfHtkTPY6PrnZIpNr86gGqi7JGKi560nyMTBGUV.txt',
+                'model_file_path' => 'ar_assets/models/8mIFmNzeeDVzFvaK7fncJgnnD4DXa2XsksPYFV6E.glb',
                 'visibility' => 'shared',
             ]
         );
@@ -74,9 +74,9 @@ class LmsSeeder extends Seeder
                 'user_id' => $dosen2->id,
                 'description' => 'Model 3D bantalan peluru (ball bearing) untuk mengurangi gesekan poros transmisi.',
                 'category' => 'Komponen',
-                'marker_image_path' => 'ar_assets/markers/dummy_bearing.png',
-                'pattern_file_path' => 'ar_assets/patterns/dummy_bearing.patt',
-                'model_file_path' => 'ar_assets/models/dummy_bearing.glb',
+                'marker_image_path' => 'ar_assets/markers/9rrmPLhlFCaKhWKjZpjwBZNRf4qF4pTbzvHFgv2e.png',
+                'pattern_file_path' => 'ar_assets/patterns/1L6wvQoT92S50MKSZXiAcg7WUn4VZ1fHxMSWsZYP.txt',
+                'model_file_path' => 'ar_assets/models/Ws3ZTUBxCg3hNXh65aqckeniakgFHDuU8IJ9cPHj.glb',
                 'visibility' => 'shared',
             ]
         );
@@ -87,10 +87,10 @@ class LmsSeeder extends Seeder
                 'user_id' => $dosen->id,
                 'description' => 'Model 3D piston mesin 4 langkah dengan animasi pergerakan silinder.',
                 'category' => 'Mesin',
-                'marker_image_path' => 'ar_assets/markers/dummy_piston.png',
-                'pattern_file_path' => 'ar_assets/patterns/dummy_piston.patt',
-                'model_file_path' => 'ar_assets/models/dummy_piston.glb',
-                'visibility' => 'private',
+                'marker_image_path' => 'ar_assets/markers/oR8nES2ikZ21PjLc9ZDAPYsM2dADu8b3TadKZQGk.png',
+                'pattern_file_path' => 'ar_assets/patterns/PdfHtkTPY6PrnZIpNr86gGqi7JGKi560nyMTBGUV.txt',
+                'model_file_path' => 'ar_assets/models/8mIFmNzeeDVzFvaK7fncJgnnD4DXa2XsksPYFV6E.glb',
+                'visibility' => 'shared',
             ]
         );
 

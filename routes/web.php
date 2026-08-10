@@ -60,6 +60,7 @@ Route::middleware(['web', 'role:mahasiswa'])->prefix('student')->name('student.'
     Route::get('/assignments/{assignment}/download', [StudentAssignmentController::class, 'downloadAttachment'])->name('assignments.download');
 
     // AR Learning
+    Route::get('/ar-camera-frame', [StudentArViewerController::class, 'cameraFrame'])->name('ar.camera-frame');
     Route::get('/ar/{arAsset}', [StudentArViewerController::class, 'show'])->name('ar.show');
     Route::get('/ar/{arAsset}/download/{type}', [StudentArViewerController::class, 'downloadFile'])->name('ar.download');
 
