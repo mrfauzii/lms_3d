@@ -59,8 +59,30 @@ class ArViewerController extends Controller
 
     public function cameraFrame(Request $request)
     {
-        $patternUrl = $request->query('pattern');
-        $modelUrl = $request->query('model');
+        $patternParam = $request->query('pattern');
+        $modelParam = $request->query('model');
+
+        $patternUrl = null;
+        if (!empty($patternParam)) {
+            if (str_starts_with($patternParam, 'http://') || str_starts_with($patternParam, 'https://')) {
+                $patternUrl = $patternParam;
+            } elseif (str_starts_with($patternParam, '/storage/')) {
+                $patternUrl = asset(ltrim($patternParam, '/'));
+            } else {
+                $patternUrl = asset('storage/' . ltrim($patternParam, '/'));
+            }
+        }
+
+        $modelUrl = null;
+        if (!empty($modelParam)) {
+            if (str_starts_with($modelParam, 'http://') || str_starts_with($modelParam, 'https://')) {
+                $modelUrl = $modelParam;
+            } elseif (str_starts_with($modelParam, '/storage/')) {
+                $modelUrl = asset(ltrim($modelParam, '/'));
+            } else {
+                $modelUrl = asset('storage/' . ltrim($modelParam, '/'));
+            }
+        }
 
         return view('pages.student.ar.camera-frame', [
             'patternUrl' => $patternUrl,

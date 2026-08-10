@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Scanner AR Kamera — LMS 3D</title>
 
-    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js/aframe/build/aframe-ar.js"></script>
+    <!-- A-Frame v1.3.0 & AR.js v3.4.5 CDN -->
+    <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js"></script>
     <style>
         body {
             margin: 0;
@@ -73,15 +74,15 @@
     <div class="ar-overlay">
         <div class="ar-overlay-info">
             <span class="ar-badge">Kamera AR.js</span>
-            <span class="ar-text">Arahkan kamera ke Gambar Marker (Pattern / Hiro)</span>
+            <span class="ar-text">Arahkan kamera ke Marker Fisik {{ !empty($patternUrl) ? '(Custom Pattern / Barcode)' : '(Preset Hiro)' }}</span>
         </div>
         <button onclick="window.close()" class="ar-close-btn" type="button">
             ✕ Tutup Tab
         </button>
     </div>
 
-    <!-- AR Scene (A-Frame 1.6.0 & AR.js) -->
-    <a-scene embedded vr-mode-ui="enabled: false" renderer="logarithmicDepthBuffer: true; colorManagement: true;" arjs="sourceType: webcam; debugUIEnabled: false;">
+    <!-- AR Scene supporting Pattern, Matrix Barcode, and Hiro -->
+    <a-scene embedded vr-mode-ui="enabled: false" renderer="logarithmicDepthBuffer: true; colorManagement: true;" arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono_and_matrix; matrixCodeType: 3x3;">
         <!-- Lights -->
         <a-entity light="type: ambient; color: #ffffff; intensity: 1.5;"></a-entity>
         <a-entity light="type: directional; color: #ffffff; intensity: 1.2;" position="-1 2 1"></a-entity>
@@ -89,20 +90,28 @@
         @if(!empty($patternUrl))
             <!-- Custom Pattern Marker -->
             <a-marker type="pattern" url="{{ $patternUrl }}">
+                <a-box position="0 0.2 0" scale="0.15 0.15 0.15" material="color: red; opacity: 0.7;"></a-box>
                 @if(!empty($modelUrl))
                     <a-entity gltf-model="{{ $modelUrl }}" position="0 0 0" rotation="0 0 0" scale="0.1 0.1 0.1"></a-entity>
-                @else
-                    <a-box position="0 0.5 0" material="color: red;"></a-box>
                 @endif
             </a-marker>
+
+            <!-- Barcode Matrix Fallbacks (0, 1, 2, 3, 4, 5) -->
+            @foreach([0, 1, 2, 3, 4, 5] as $val)
+                <a-marker type="barcode" value="{{ $val }}">
+                    <a-box position="0 0.2 0" scale="0.15 0.15 0.15" material="color: red; opacity: 0.7;"></a-box>
+                    @if(!empty($modelUrl))
+                        <a-entity gltf-model="{{ $modelUrl }}" position="0 0 0" rotation="0 0 0" scale="0.1 0.1 0.1"></a-entity>
+                    @endif
+                </a-marker>
+            @endforeach
         @endif
 
         <!-- Fallback Hiro Marker -->
         <a-marker preset="hiro">
+            <a-box position="0 0.2 0" scale="0.15 0.15 0.15" material="color: red; opacity: 0.7;"></a-box>
             @if(!empty($modelUrl))
                 <a-entity gltf-model="{{ $modelUrl }}" position="0 0 0" rotation="0 0 0" scale="0.1 0.1 0.1"></a-entity>
-            @else
-                <a-box position="0 0.5 0" material="color: red;"></a-box>
             @endif
         </a-marker>
 
