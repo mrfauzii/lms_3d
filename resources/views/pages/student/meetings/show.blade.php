@@ -120,42 +120,48 @@
 
                                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                 @foreach($mat->arAssets as $arAsset)
-                                                    <div class="p-3.5 bg-white dark:bg-gray-800 rounded-xl border border-purple-100 dark:border-purple-900/60 shadow-2xs space-y-3">
-                                                        <!-- Marker Image Preview directly under material -->
-                                                        <div class="flex items-center gap-3">
-                                                            <div class="w-20 h-20 bg-gray-100 dark:bg-gray-700 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-600 shrink-0 flex items-center justify-center p-1">
-                                                                @if($arAsset->marker_image_path)
-                                                                    <img src="{{ Storage::url($arAsset->marker_image_path) }}" alt="Marker {{ $arAsset->title }}" class="w-full h-full object-contain">
-                                                                @else
-                                                                    <span class="text-[10px] text-gray-400 text-center">Marker Image</span>
-                                                                @endif
-                                                            </div>
-
-                                                            <div class="grow space-y-1">
-                                                                <span class="px-2 py-0.5 text-[10px] font-bold bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 rounded uppercase">{{ $arAsset->category }}</span>
-                                                                <h4 class="text-xs font-bold text-gray-900 dark:text-white line-clamp-1">{{ $arAsset->title }}</h4>
-                                                                <p class="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-2">{{ $arAsset->description ?? 'Arahkan kamera HP ke marker fisik ini untuk memunculkan objek 3D.' }}</p>
-                                                            </div>
+                                                    <div class="p-4 bg-white dark:bg-gray-800 rounded-2xl border border-purple-200 dark:border-purple-800/60 shadow-sm space-y-3">
+                                                        <div class="flex items-center justify-between">
+                                                            <span class="px-2.5 py-0.5 text-[11px] font-bold bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 rounded-lg uppercase">{{ $arAsset->category }}</span>
+                                                            <a href="{{ route('student.ar.download', [$arAsset, 'marker']) }}" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                                                Download Marker (.png)
+                                                            </a>
                                                         </div>
+
+                                                        <h4 class="text-sm font-extrabold text-gray-900 dark:text-white">{{ $arAsset->title }}</h4>
+
+                                                        <!-- Large Clear Marker Image Container -->
+                                                        <div class="w-full h-56 sm:h-64 bg-white dark:bg-gray-900 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 flex items-center justify-center p-3 shadow-inner">
+                                                            @if($arAsset->marker_image_path)
+                                                                <img src="{{ Storage::url($arAsset->marker_image_path) }}" alt="Marker {{ $arAsset->title }}" class="w-full h-full object-contain">
+                                                            @else
+                                                                <span class="text-xs text-gray-400">Marker Image Tidak Tersedia</span>
+                                                            @endif
+                                                        </div>
+
+                                                        @if($arAsset->description)
+                                                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ $arAsset->description }}</p>
+                                                        @endif
 
                                                         <!-- Action Buttons -->
                                                         <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 dark:border-gray-700/60">
-                                                            <!-- Scan AR Camera Button (OPENS IN NEW TAB WITH CAMERA PERMISSIONS) -->
+                                                            <!-- Scan AR Camera Button -->
                                                             <a href="{{ route('student.ar.camera-frame', ['pattern' => Storage::url($arAsset->pattern_file_path), 'model' => Storage::url($arAsset->model_file_path)]) }}"
                                                                target="_blank"
-                                                               class="w-full py-2 px-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-[11px] rounded-xl transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
-                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+                                                               class="w-full py-2.5 px-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
                                                                 Scan AR (Kamera) ↗
                                                             </a>
 
-                                                            <!-- View 3D Model Modal Button (POPUP INTERACTIVE MODAL) -->
+                                                            <!-- View 3D Model Modal Button -->
                                                             <button @click="open3dModal({
                                                                 id: '{{ $arAsset->id }}',
                                                                 title: '{{ addslashes($arAsset->title) }}',
                                                                 modelUrl: '{{ Storage::url($arAsset->model_file_path) }}',
                                                                 markerUrl: '{{ Storage::url($arAsset->marker_image_path) }}'
-                                                            })" type="button" class="w-full py-2 px-3 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 font-bold text-[11px] rounded-xl transition border border-indigo-200 dark:border-indigo-800 flex items-center justify-center gap-1.5 cursor-pointer">
-                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                                                            })" type="button" class="w-full py-2.5 px-3 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 font-bold text-xs rounded-xl transition border border-indigo-200 dark:border-indigo-800 flex items-center justify-center gap-1.5 cursor-pointer">
+                                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                                                                 View 3D (Popup)
                                                             </button>
                                                         </div>
