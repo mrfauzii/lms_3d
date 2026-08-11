@@ -67,15 +67,15 @@
             @if($assignment->instructions)
                 <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl space-y-1">
                     <h3 class="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Instruksi Tugas</h3>
-                    <p class="text-xs text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-line">{{ $assignment->instructions }}</p>
+                    <div class="text-xs text-gray-800 dark:text-gray-200 leading-relaxed prose dark:prose-invert max-w-none">{!! $assignment->instructions !!}</div>
                 </div>
             @endif
 
             @if($assignment->file_path)
                 <div class="pt-2">
-                    <a href="{{ route('student.assignments.download', $assignment) }}" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 text-xs font-semibold rounded-xl transition">
+                    <a href="{{ Storage::url($assignment->file_path) }}" target="_blank" download class="inline-flex items-center gap-2 px-3 py-2 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-xl text-xs font-medium hover:bg-indigo-100 transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        Download Lampiran Soal ({{ $assignment->file_name ?? 'File Lampiran' }})
+                        Unduh Lampiran Soal / Panduan ({{ $assignment->file_name ?? 'File' }})
                     </a>
                 </div>
             @endif
@@ -83,35 +83,33 @@
     </div>
 
     <!-- Submission Form Section (Requirement 15, 16) -->
-    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-6 shadow-xs space-y-6"
+    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs"
         x-data="{ type: '{{ old('submission_type', $submission->submission_type ?? 'pdf') }}' }">
-        <h2 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+        <h2 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2 px-6 pt-6">
             <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0l-4-4m4 4v12"/></svg>
             {{ $submission ? 'Perbarui Submission Jawaban' : 'Kirim Jawaban Tugas' }}
         </h2>
 
-        <form method="POST" action="{{ route('student.assignments.submit', $assignment) }}" enctype="multipart/form-data" class="space-y-6">
+        <form method="POST" action="{{ route('student.assignments.submit', $assignment) }}" enctype="multipart/form-data" class="p-6 space-y-5">
             @csrf
 
             <!-- Format Switcher Radio Buttons (PDF or Online Text ONLY) -->
-            <div class="space-y-2">
-                <label class="text-xs font-semibold text-gray-700 dark:text-gray-300">Pilih Jenis Submission (PDF / Online Text Saja):</label>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <label class="p-4 rounded-xl border cursor-pointer flex items-center gap-3 transition"
-                        :class="type === 'pdf' ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-900/30 dark:border-indigo-500' : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/30'">
-                        <input type="radio" name="submission_type" value="pdf" x-model="type" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500">
+            <div>
+                <label class="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider block mb-2">Pilih Tipe Pengumpulan</label>
+                <div class="grid grid-cols-2 gap-4">
+                    <label class="p-3 border rounded-xl flex items-center gap-3 cursor-pointer transition" :class="type === 'pdf' ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30' : 'border-gray-200 dark:border-gray-700'">
+                        <input type="radio" name="submission_type" value="pdf" x-model="type" class="text-indigo-600 focus:ring-indigo-500">
                         <div>
-                            <span class="text-xs font-bold text-gray-900 dark:text-white block">📄 Upload File PDF</span>
-                            <span class="text-[11px] text-gray-500 dark:text-gray-400">Unggah file dokumen jawaban berupa PDF (.pdf)</span>
+                            <div class="font-bold text-xs text-gray-900 dark:text-white">Upload File PDF</div>
+                            <div class="text-[11px] text-gray-500">Kirim laporan/jawaban format PDF</div>
                         </div>
                     </label>
 
-                    <label class="p-4 rounded-xl border cursor-pointer flex items-center gap-3 transition"
-                        :class="type === 'text' ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-900/30 dark:border-indigo-500' : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/30'">
-                        <input type="radio" name="submission_type" value="text" x-model="type" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500">
+                    <label class="p-3 border rounded-xl flex items-center gap-3 cursor-pointer transition" :class="type === 'text' ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30' : 'border-gray-200 dark:border-gray-700'">
+                        <input type="radio" name="submission_type" value="text" x-model="type" class="text-indigo-600 focus:ring-indigo-500">
                         <div>
-                            <span class="text-xs font-bold text-gray-900 dark:text-white block">✏️ Online Text</span>
-                            <span class="text-[11px] text-gray-500 dark:text-gray-400">Tuliskan uraian jawaban langsung pada halaman</span>
+                            <div class="font-bold text-xs text-gray-900 dark:text-white">Online Text</div>
+                            <div class="text-[11px] text-gray-500">Tulis uraian jawaban langsung</div>
                         </div>
                     </label>
                 </div>
@@ -132,10 +130,8 @@
             </div>
 
             <!-- Online Text Editor Block -->
-            <div x-show="type === 'text'" class="space-y-3 p-4 bg-gray-50 dark:bg-gray-700/40 border border-gray-200 dark:border-gray-600 rounded-xl">
-                <label class="text-xs font-bold text-gray-800 dark:text-gray-200 block">Uraian Jawaban Online Text</label>
-                <textarea name="content" rows="8" placeholder="Tuliskan analisis, uraian, atau jawaban tugas Anda secara lengkap di sini..."
-                    class="w-full p-4 text-xs rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">{{ old('content', $submission->content ?? '') }}</textarea>
+            <div x-show="type === 'text'" class="p-4 bg-gray-50 dark:bg-gray-700/40 border border-gray-200 dark:border-gray-600 rounded-xl">
+                <x-form.rich-editor name="content" label="Uraian Jawaban Online Text" :value="$submission->content ?? ''" placeholder="Tuliskan analisis, uraian, atau jawaban tugas Anda secara lengkap di sini..." height="min-h-[200px]" />
             </div>
 
             <!-- Submit Button -->

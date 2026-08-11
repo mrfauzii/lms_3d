@@ -212,7 +212,7 @@
                                                     </span>
                                                     <h5 class="font-bold text-gray-900 dark:text-white text-sm mt-1">{{ $material->title }}</h5>
                                                     @if($material->description)
-                                                        <p class="text-xs text-gray-500 mt-0.5 line-clamp-2">{{ $material->description }}</p>
+                                                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 prose dark:prose-invert max-w-none">{!! $material->description !!}</div>
                                                     @endif
                                                 </div>
                                                 <form action="{{ route('dosen.materials.destroy', $material) }}" method="POST" onsubmit="return confirm('Hapus materi ini?')">
@@ -496,8 +496,7 @@
                                     <input type="text" name="title" required placeholder="Contoh: Modul Transmisi Roda Gigi" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
                                 </div>
                                 <div>
-                                    <label class="font-bold text-gray-700 dark:text-gray-300">Deskripsi</label>
-                                    <textarea name="description" rows="2" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl"></textarea>
+                                    <x-form.rich-editor name="description" label="Deskripsi / Isi Materi" placeholder="Tuliskan rangkuman atau isi materi pembelajaran di sini..." />
                                 </div>
                                 <div>
                                     <label class="font-bold text-gray-700 dark:text-gray-300">Upload File (PDF, DOCX, PPTX, XLSX, ZIP, Gambar, Video)</label>
@@ -578,8 +577,7 @@
                                     <input type="text" name="title" required placeholder="Contoh: Analisis Rasion Gear Transmisi" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
                                 </div>
                                 <div>
-                                    <label class="font-bold text-gray-700 dark:text-gray-300">Instruksi Tugas</label>
-                                    <textarea name="instructions" rows="3" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl"></textarea>
+                                    <x-form.rich-editor name="instructions" label="Instruksi Tugas" placeholder="Tuliskan petunjuk pengerjaan tugas, kriteria penilaian, atau format jawaban..." required />
                                 </div>
                                 <div>
                                     <label class="font-bold text-gray-700 dark:text-gray-300">Deadline *</label>

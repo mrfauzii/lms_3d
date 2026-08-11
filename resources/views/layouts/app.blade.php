@@ -12,6 +12,47 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
 
+    <!-- Quill.js Rich Text Editor -->
+    <link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+    <style>
+        .dark .ql-toolbar.ql-snow {
+            background-color: #1f2937;
+            border-color: #374151;
+            border-top-left-radius: 0.75rem;
+            border-top-right-radius: 0.75rem;
+        }
+        .ql-toolbar.ql-snow {
+            border-top-left-radius: 0.75rem;
+            border-top-right-radius: 0.75rem;
+            border-color: #e5e7eb;
+            background-color: #f9fafb;
+        }
+        .dark .ql-container.ql-snow {
+            background-color: #111827;
+            border-color: #374151;
+            border-bottom-left-radius: 0.75rem;
+            border-bottom-right-radius: 0.75rem;
+            color: #f3f4f6;
+        }
+        .ql-container.ql-snow {
+            border-bottom-left-radius: 0.75rem;
+            border-bottom-right-radius: 0.75rem;
+            border-color: #e5e7eb;
+            font-size: 0.875rem;
+        }
+        .dark .ql-stroke { stroke: #9ca3af !important; }
+        .dark .ql-fill { fill: #9ca3af !important; }
+        .dark .ql-picker { color: #d1d5db !important; }
+        .dark .ql-picker-options {
+            background-color: #1f2937 !important;
+            border-color: #374151 !important;
+            color: #f3f4f6 !important;
+        }
+        .dark .ql-editor.ql-blank::before { color: #6b7280 !important; }
+        .ql-editor { min-height: 120px; }
+    </style>
+
     <!-- Alpine.js -->
     {{-- <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script> --}}
 
