@@ -25,11 +25,20 @@ class AssignmentController extends Controller
             $q->where('user_id', $student->id);
         }])
         ->orderBy('deadline', 'asc')
-        ->paginate(10);
+        ->get();
+
+        $pendingAssignments = $assignments->filter(function ($a) {
+            return $a->submissions->isEmpty();
+        });
+
+        $submittedAssignments = $assignments->filter(function ($a) {
+            return $a->submissions->isNotEmpty();
+        });
 
         return view('pages.student.assignments.index', [
             'title' => 'Tugas Saya',
-            'assignments' => $assignments,
+            'pendingAssignments' => $pendingAssignments,
+            'submittedAssignments' => $submittedAssignments,
         ]);
     }
 

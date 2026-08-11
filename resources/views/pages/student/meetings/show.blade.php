@@ -96,7 +96,7 @@
                                         <div>
                                             <h3 class="text-sm font-bold text-gray-900 dark:text-white">{{ $mat->title }}</h3>
                                             @if($mat->description)
-                                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ $mat->description }}</p>
+                                                <div class="text-xs text-gray-700 dark:text-gray-300 mt-2 prose dark:prose-invert max-w-none leading-relaxed">{!! $mat->description !!}</div>
                                             @endif
                                         </div>
                                         @if($mat->file_path)
