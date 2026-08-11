@@ -1,5 +1,9 @@
 @extends('layouts.app')
 
+@push('scripts')
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+@endpush
+
 @section('content')
 <div class="space-y-6">
     <!-- Header -->
@@ -72,18 +76,52 @@
             @foreach($assets as $asset)
                 <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between group">
                     <div>
-                        <!-- Marker Image Preview -->
-                        <div class="h-44 bg-gray-100 dark:bg-gray-700 relative overflow-hidden flex items-center justify-center border-b border-gray-100 dark:border-gray-700">
+                        <!-- Sketchfab-Style 3D Model Interactive Thumbnail -->
+                        <div class="h-56 bg-slate-900 relative overflow-hidden flex items-center justify-center border-b border-gray-200 dark:border-gray-700" x-data="{ viewMode: '{{ $asset->model_file_path ? '3d' : 'marker' }}' }">
+                            @if($asset->model_file_path)
+                                <div class="w-full h-full relative" x-show="viewMode === '3d'">
+                                    <model-viewer
+                                        src="{{ Storage::url($asset->model_file_path) }}"
+                                        alt="{{ $asset->title }}"
+                                        auto-rotate
+                                        camera-controls
+                                        touch-action="pan-y"
+                                        shadow-intensity="1"
+                                        poster="{{ $asset->marker_image_path ? Storage::url($asset->marker_image_path) : '' }}"
+                                        class="w-full h-full"
+                                        style="background-color: #0f172a; --poster-color: transparent;">
+                                    </model-viewer>
+                                </div>
+                            @endif
+
                             @if($asset->marker_image_path)
-                                <img src="{{ Storage::url($asset->marker_image_path) }}" alt="{{ $asset->title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                            @else
+                                <div class="w-full h-full" x-show="viewMode === 'marker' || !{{ $asset->model_file_path ? 'true' : 'false' }}">
+                                    <img src="{{ Storage::url($asset->marker_image_path) }}" alt="{{ $asset->title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                </div>
+                            @elseif(!$asset->model_file_path)
                                 <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             @endif
 
-                            <div class="absolute top-2 right-2 flex gap-1">
-                                <span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-black/60 text-white backdrop-blur-md uppercase">
-                                    {{ $asset->category }}
-                                </span>
+                            <!-- Mode Switcher Badge (3D vs Marker) -->
+                            <div class="absolute top-2 left-2 z-10">
+                                @if($asset->model_file_path && $asset->marker_image_path)
+                                    <div class="bg-black/75 backdrop-blur-md rounded-lg p-0.5 border border-white/20 flex text-[10px]">
+                                        <button type="button" @click.stop="viewMode = '3d'" :class="viewMode === '3d' ? 'bg-indigo-600 text-white font-bold' : 'text-gray-300 hover:text-white'" class="px-2 py-0.5 rounded-md transition flex items-center gap-1">
+                                            <span>🧊 3D</span>
+                                        </button>
+                                        <button type="button" @click.stop="viewMode = 'marker'" :class="viewMode === 'marker' ? 'bg-indigo-600 text-white font-bold' : 'text-gray-300 hover:text-white'" class="px-2 py-0.5 rounded-md transition flex items-center gap-1">
+                                            <span>🖼️ Marker</span>
+                                        </button>
+                                    </div>
+                                @elseif($asset->model_file_path)
+                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-indigo-600/90 text-white backdrop-blur-md flex items-center gap-1">
+                                        🧊 3D Model
+                                    </span>
+                                @endif
+                            </div>
+
+                            <!-- Visibility Badge -->
+                            <div class="absolute top-2 right-2 z-10 flex gap-1">
                                 <span class="px-2 py-0.5 text-[10px] font-bold rounded-md {{ $asset->visibility === 'shared' ? 'bg-emerald-600 text-white' : 'bg-gray-600 text-white' }}">
                                     {{ ucfirst($asset->visibility) }}
                                 </span>
@@ -132,3 +170,4 @@
     @endif
 </div>
 @endsection
+
