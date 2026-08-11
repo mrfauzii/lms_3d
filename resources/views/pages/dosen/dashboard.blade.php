@@ -44,12 +44,12 @@
 
         <div class="p-5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs flex items-center justify-between">
             <div>
-                <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">AR Asset Saya</p>
-                <h3 class="text-3xl font-bold text-gray-900 dark:text-white mt-1">{{ $myArAssets }}</h3>
-                <span class="text-xs text-indigo-600 dark:text-indigo-400 font-medium mt-1 inline-block">Model 3D & Marker</span>
+                <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Total Mahasiswa</p>
+                <h3 class="text-3xl font-bold text-gray-900 dark:text-white mt-1">{{ $totalStudents }}</h3>
+                <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-1 inline-block">Terdaftar di Kelas</span>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
             </div>
         </div>
 
