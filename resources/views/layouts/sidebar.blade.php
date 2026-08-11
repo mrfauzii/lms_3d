@@ -24,11 +24,13 @@
                         // Check if any submenu item matches current path
                         @foreach ($item['subItems'] as $subItem)
                             if (currentPath === '{{ ltrim($subItem['path'], '/') }}' ||
-                                window.location.pathname === '{{ $subItem['path'] }}') {
+                                window.location.pathname === '{{ $subItem['path'] }}' ||
+                                window.location.pathname.startsWith('{{ $subItem['path'] }}/')) {
                                 this.openSubmenus['{{ $groupIndex }}-{{ $itemIndex }}'] = true;
-                            } @endforeach
-            @endif
-            @endforeach
+                            }
+                        @endforeach
+                    @endif
+                @endforeach
             @endforeach
         },
         toggleSubmenu(groupIndex, itemIndex) {
@@ -47,7 +49,9 @@
             return this.openSubmenus[key] || false;
         },
         isActive(path) {
-            return window.location.pathname === path || '{{ $currentPath }}' === path.replace(/^\//, '');
+            return window.location.pathname === path ||
+                   '{{ $currentPath }}' === path.replace(/^\//, '') ||
+                   (path !== '/dosen/courses' && path !== '/student/courses' && window.location.pathname.startsWith(path + '/'));
         }
     }"
     :class="{
@@ -59,19 +63,15 @@
     @mouseenter="if (!$store.sidebar.isExpanded) $store.sidebar.setHovered(true)"
     @mouseleave="$store.sidebar.setHovered(false)">
     <!-- Logo Section -->
-    <div class="pt-8 pb-7 flex"
+    <div class="pt-6 pb-4 flex items-center"
         :class="(!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen) ?
         'xl:justify-center' :
-        'justify-start'">
-        <a href="/">
+        'justify-center'">
+        <a href="/" class="flex items-center justify-center w-full">
             <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                class="dark:hidden" src="/images/logo/logo.svg" alt="Logo" width="150" height="40" />
-            <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                class="hidden dark:block" src="/images/logo/logo-dark.svg" alt="Logo" width="150"
-                height="40" />
+                src="{{ asset('images/logo/lms-teknik-mesin-logo.png') }}" alt="LMS Teknik Mesin Logo" class="h-20 w-auto max-w-[240px] object-contain transition-all duration-200" />
             <img x-show="!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen"
-                src="/images/logo/logo-icon.svg" alt="Logo" width="32" height="32" />
-
+                src="{{ asset('images/logo/lms-teknik-mesin-icon.png') }}" alt="LMS Teknik Mesin Icon" class="h-12 w-12 object-contain transition-all duration-200" />
         </a>
     </div>
 
@@ -102,47 +102,56 @@
                                 <li>
                                     @if (isset($item['subItems']))
                                         <!-- Menu Item with Submenu -->
-                                        <button @click="toggleSubmenu({{ $groupIndex }}, {{ $itemIndex }})"
-                                            class="menu-item group w-full"
+                                        <div class="menu-item group w-full flex items-center justify-between"
                                             :class="[
-                                                isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) ?
+                                                (isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) || isActive('{{ $item['path'] ?? '' }}')) ?
                                                 'menu-item-active' : 'menu-item-inactive',
                                                 !$store.sidebar.isExpanded && !$store.sidebar.isHovered ?
                                                 'xl:justify-center' : 'xl:justify-start'
                                             ]">
 
-                                            <!-- Icon -->
-                                            <span :class="isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) ?
-                                                    'menu-item-icon-active' : 'menu-item-icon-inactive'">
-                                                {!! MenuHelper::getIconSvg($item['icon']) !!}
-                                            </span>
-
-                                            <!-- Text -->
-                                            <span
-                                                x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                                                class="menu-item-text flex items-center gap-2">
-                                                {{ $item['name'] }}
-                                                @if (!empty($item['new']))
-                                                    <span class="absolute right-10"
-                                                        :class="isActive('{{ $item['path'] ?? '' }}') ?
-                                                            'menu-dropdown-badge menu-dropdown-badge-active' :
-                                                            'menu-dropdown-badge menu-dropdown-badge-inactive'">
-                                                        new
+                                            @if (isset($item['path']))
+                                                <!-- Link to Main Courses Page -->
+                                                <a href="{{ $item['path'] }}" class="flex items-center gap-3 flex-1 min-w-0 py-1"
+                                                   @click="if (!$store.sidebar.isExpanded) $store.sidebar.setMobileOpen(false)">
+                                                    <span :class="(isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) || isActive('{{ $item['path'] }}')) ?
+                                                            'menu-item-icon-active' : 'menu-item-icon-inactive'">
+                                                        {!! MenuHelper::getIconSvg($item['icon']) !!}
                                                     </span>
-                                                @endif
-                                            </span>
 
-                                            <!-- Chevron Down Icon -->
-                                            <svg x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                                                class="ml-auto w-5 h-5 transition-transform duration-200"
-                                                :class="{
-                                                    'rotate-180 text-brand-500': isSubmenuOpen({{ $groupIndex }},
-                                                        {{ $itemIndex }})
-                                                }"
-                                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                                            </svg>
-                                        </button>
+                                                    <span x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
+                                                        class="menu-item-text truncate">
+                                                        {{ $item['name'] }}
+                                                    </span>
+                                                </a>
+                                            @else
+                                                <button type="button" @click="toggleSubmenu({{ $groupIndex }}, {{ $itemIndex }})" class="flex items-center gap-3 flex-1 min-w-0 py-1 text-left">
+                                                    <span :class="isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) ?
+                                                            'menu-item-icon-active' : 'menu-item-icon-inactive'">
+                                                        {!! MenuHelper::getIconSvg($item['icon']) !!}
+                                                    </span>
+
+                                                    <span x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
+                                                        class="menu-item-text truncate">
+                                                        {{ $item['name'] }}
+                                                    </span>
+                                                </button>
+                                            @endif
+
+                                            <!-- Chevron Arrow Toggle -->
+                                            <button type="button" @click.stop="toggleSubmenu({{ $groupIndex }}, {{ $itemIndex }})"
+                                                class="p-1 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-white transition"
+                                                x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
+                                                title="Toggle Dropdown">
+                                                <svg class="w-5 h-5 transition-transform duration-200"
+                                                    :class="{
+                                                        'rotate-180 text-brand-500': isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }})
+                                                    }"
+                                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                                </svg>
+                                            </button>
+                                        </div>
 
                                         <!-- Submenu -->
                                         <div x-show="isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) && ($store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen)">

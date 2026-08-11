@@ -6,16 +6,32 @@ class MenuHelper
 {
     public static function getMainNavItems()
     {
+        $coursesSubItems = [];
+
+        if (auth()->check()) {
+            $courses = \App\Models\Course::where('teacher_id', auth()->id())
+                ->orderBy('name')
+                ->get();
+
+            foreach ($courses as $course) {
+                $coursesSubItems[] = [
+                    'name' => $course->name . ' (' . $course->code . ')',
+                    'path' => '/dosen/courses/' . $course->id,
+                ];
+            }
+        }
+
         return [
             [
                 'icon' => 'dashboard',
-                'name' => 'Dashboard Dosen',
+                'name' => 'Dashboard',
                 'path' => '/dosen/dashboard',
             ],
             [
                 'icon' => 'forms',
-                'name' => 'Mata Kuliah (Courses)',
+                'name' => 'Mata Kuliah',
                 'path' => '/dosen/courses',
+                'subItems' => $coursesSubItems,
             ],
             [
                 'icon' => 'ai-assistant',
@@ -27,6 +43,18 @@ class MenuHelper
 
     public static function getStudentNavItems()
     {
+        $studentCoursesSubItems = [];
+
+        if (auth()->check()) {
+            $studentCourses = auth()->user()->enrolledCourses()->orderBy('name')->get();
+            foreach ($studentCourses as $course) {
+                $studentCoursesSubItems[] = [
+                    'name' => $course->name . ' (' . $course->code . ')',
+                    'path' => '/student/courses/' . $course->id,
+                ];
+            }
+        }
+
         return [
             [
                 'icon' => 'dashboard',
@@ -37,6 +65,7 @@ class MenuHelper
                 'icon' => 'forms',
                 'name' => 'Course Saya',
                 'path' => '/student/courses',
+                'subItems' => $studentCoursesSubItems,
             ],
             [
                 'icon' => 'forms',
