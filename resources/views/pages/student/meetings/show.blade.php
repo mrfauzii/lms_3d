@@ -297,6 +297,7 @@
                     :src="active3dModal ? active3dModal.modelUrl : ''"
                     :alt="active3dModal ? active3dModal.title : 'Model 3D'"
                     auto-rotate
+                    autoplay
                     camera-controls
                     touch-action="pan-y"
                     shadow-intensity="1"

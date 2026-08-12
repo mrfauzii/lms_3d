@@ -68,6 +68,7 @@
                             src="{{ Storage::url($asset->model_file_path) }}"
                             alt="{{ $asset->title }}"
                             auto-rotate
+                            autoplay
                             camera-controls
                             shadow-intensity="1"
                             class="w-full h-full"

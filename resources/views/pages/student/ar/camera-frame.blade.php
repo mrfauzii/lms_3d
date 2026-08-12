@@ -6,6 +6,7 @@
     <title>Scanner AR Kamera — LMS 3D</title>
 
     <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-extras@7.5.0/dist/aframe-extras.min.js"></script>
     <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js/aframe/build/aframe-ar.js"></script>
     <style>
         body {
@@ -88,7 +89,7 @@
             <!-- Custom Pattern Marker -->
             <a-marker type="pattern" url="{{ $patternUrl }}">
                 @if(!empty($modelUrl))
-                    <a-entity gltf-model="{{ $modelUrl }}" position="0 0 0" rotation="0 0 0" scale="0.3 0.3 0.3"></a-entity>
+                    <a-entity gltf-model="{{ $modelUrl }}" animation-mixer position="0 0 0" rotation="0 0 0" scale="0.3 0.3 0.3"></a-entity>
                 @endif
             </a-marker>
         @endif
@@ -96,7 +97,7 @@
         <!-- Preset Hiro Marker -->
         <a-marker preset="hiro">
             @if(!empty($modelUrl))
-                <a-entity gltf-model="{{ $modelUrl }}" position="0 0 0" rotation="0 0 0" scale="0.3 0.3 0.3"></a-entity>
+                <a-entity gltf-model="{{ $modelUrl }}" animation-mixer position="0 0 0" rotation="0 0 0" scale="0.3 0.3 0.3"></a-entity>
             @endif
         </a-marker>
 
