@@ -111,12 +111,12 @@
                                         @endif
                                     </div>
 
-                                    <!-- PDF File Card -->
+                                    <!-- File Download Card -->
                                     @if($mat->file_path)
                                         @php $isMatViewed = \App\Models\MaterialView::where('user_id', Auth::id())->where('material_id', $mat->id)->exists(); @endphp
                                         <div class="mt-3 mb-1">
-                                            <a href="{{ route('student.materials.download', $mat) }}" target="_blank" class="flex items-center gap-4 p-4 {{ $isMatViewed ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800' : 'bg-red-50/90 dark:bg-red-950/50 border-red-200 dark:border-red-800/60' }} border rounded-2xl hover:shadow-sm transition group cursor-pointer w-full max-w-2xl">
-                                                <div class="w-12 h-12 {{ $isMatViewed ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-400 border-emerald-300' : 'bg-red-100 dark:bg-red-900/60 text-red-600 dark:text-red-400 border-red-200' }} border rounded-xl flex items-center justify-center shrink-0 shadow-2xs">
+                                            <a href="{{ route('student.materials.download', $mat) }}" target="_blank" class="flex items-center gap-4 p-4 {{ $isMatViewed ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800' : 'bg-indigo-50/90 dark:bg-indigo-950/50 border-indigo-200 dark:border-indigo-800/60' }} border rounded-2xl hover:shadow-sm transition group cursor-pointer w-full max-w-2xl">
+                                                <div class="w-12 h-12 {{ $isMatViewed ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-400 border-emerald-300' : 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 border-indigo-200' }} border rounded-xl flex items-center justify-center shrink-0 shadow-2xs">
                                                     <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
                                                         <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM9.5 11.5C9.5 12.3 8.8 13 8 13H7V15H5.5V9H8C8.8 9 9.5 9.7 9.5 10.5V11.5ZM14.5 13.5C14.5 14.3 13.8 15 13 15H10.5V9H13C13.8 9 14.5 9.7 14.5 10.5V13.5ZM18.5 10.5H16.5V11.7H18V13H16.5V15H15V9H18.5V10.5ZM7 10.5H8V11.5H7V10.5ZM12 10.5H13V13.5H12V10.5Z"/>
                                                     </svg>
@@ -124,8 +124,8 @@
                                                 <div class="grow min-w-0 text-left space-y-0.5">
                                                     <div class="flex items-center justify-between gap-2">
                                                         <span class="text-xs sm:text-sm font-extrabold text-gray-900 dark:text-white group-hover:text-indigo-600 transition flex items-center gap-2 truncate">
-                                                            <span class="truncate">{{ $mat->file_name ?? 'Dokumen_Materi.pdf' }}</span>
-                                                            <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                                                            <span class="truncate">{{ $mat->file_name ?? ('Dokumen_Materi.' . ($mat->file_type ?? 'file')) }}</span>
+                                                            <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                                                         </span>
                                                         @if($isMatViewed)
                                                             <span class="px-2 py-0.5 text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 rounded-md shrink-0">
@@ -133,7 +133,7 @@
                                                             </span>
                                                         @endif
                                                     </div>
-                                                    <span class="text-[11px] font-medium text-gray-500 dark:text-gray-400 block truncate">Klik untuk lihat / preview PDF di tab baru ↗</span>
+                                                    <span class="text-[11px] font-medium text-gray-500 dark:text-gray-400 block truncate">Klik untuk lihat / download {{ strtoupper($mat->file_type ?? 'File') }} di tab baru ↗</span>
                                                 </div>
                                             </a>
                                         </div>

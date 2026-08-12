@@ -38,6 +38,18 @@ class MeetingController extends Controller
             ];
         });
 
+        // Auto mark text-only materials (without file_path) as viewed when opening unlocked meeting
+        if ($isUnlocked) {
+            foreach ($meeting->materials as $mat) {
+                if (!$mat->file_path) {
+                    \App\Models\MaterialView::firstOrCreate([
+                        'user_id' => $student->id,
+                        'material_id' => $mat->id,
+                    ]);
+                }
+            }
+        }
+
         $activityProgress = $meeting->getActivityProgressFor($student);
 
         return view('pages.student.meetings.show', [

@@ -117,7 +117,7 @@ class CourseMeeting extends Model
             ];
         }
 
-        // 2. Materials PDF
+        // 2. Materials
         $materials = $this->materials()->with('arAssets')->get();
         $viewedMaterialIds = MaterialView::where('user_id', $student->id)
             ->whereIn('material_id', $materials->pluck('id'))
@@ -129,9 +129,14 @@ class CourseMeeting extends Model
             $isDone = in_array($mat->id, $viewedMaterialIds);
             if ($isDone) $completedItems++;
 
+            $typeLabel = 'Materi';
+            if ($mat->file_type) {
+                $typeLabel .= ' (' . strtoupper($mat->file_type) . ')';
+            }
+
             $items[] = [
                 'type' => 'material',
-                'title' => 'Materi PDF: ' . $mat->title,
+                'title' => $typeLabel . ': ' . $mat->title,
                 'is_completed' => $isDone,
                 'model' => $mat,
             ];
