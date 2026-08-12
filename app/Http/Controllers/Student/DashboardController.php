@@ -28,14 +28,19 @@ class DashboardController extends Controller
         $coursesWithProgress = $courses->map(function ($course) use ($student) {
             $totalMeetings = $course->meetings->count();
             $unlockedMeetings = 0;
+            $totalItems = 0;
+            $completedItems = 0;
 
             foreach ($course->meetings as $meeting) {
-                if ($meeting->isUnlockedFor($student)) {
+                $prog = $meeting->getActivityProgressFor($student);
+                if ($prog['is_unlocked']) {
                     $unlockedMeetings++;
                 }
+                $totalItems += $prog['total_items'];
+                $completedItems += $prog['completed_items'];
             }
 
-            $progressPercentage = $totalMeetings > 0 ? round(($unlockedMeetings / $totalMeetings) * 100) : 0;
+            $progressPercentage = $totalItems > 0 ? round(($completedItems / $totalItems) * 100) : 0;
 
             return [
                 'course' => $course,

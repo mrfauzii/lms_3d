@@ -68,4 +68,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(ArAsset::class, 'user_id');
     }
+
+    public function materialViews()
+    {
+        return $this->hasMany(MaterialView::class, 'user_id');
+    }
+
+    public function arAssetViews()
+    {
+        return $this->hasMany(ArAssetView::class, 'user_id');
+    }
 }

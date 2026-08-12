@@ -38,6 +38,8 @@ class MeetingController extends Controller
             ];
         });
 
+        $activityProgress = $meeting->getActivityProgressFor($student);
+
         return view('pages.student.meetings.show', [
             'title' => "{$meeting->title} - {$course->name}",
             'meeting' => $meeting,
@@ -48,6 +50,7 @@ class MeetingController extends Controller
             'preTestCompleted' => $preTestCompleted,
             'postTestCompleted' => $postTestCompleted,
             'assignmentsWithStatus' => $assignmentsWithStatus,
+            'activityProgress' => $activityProgress,
         ]);
     }
 
@@ -64,6 +67,12 @@ class MeetingController extends Controller
         if (!$material->file_path || !\Illuminate\Support\Facades\Storage::disk('public')->exists($material->file_path)) {
             abort(404, 'File materi tidak ditemukan.');
         }
+
+        // Record material view
+        \App\Models\MaterialView::firstOrCreate([
+            'user_id' => $student->id,
+            'material_id' => $material->id,
+        ]);
 
         $fullPath = \Illuminate\Support\Facades\Storage::disk('public')->path($material->file_path);
         $mimeType = \Illuminate\Support\Facades\Storage::disk('public')->mimeType($material->file_path) ?: 'application/pdf';

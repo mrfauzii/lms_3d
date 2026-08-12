@@ -20,20 +20,34 @@ class ProgressController extends Controller
         $progressData = $courses->map(function ($course) use ($student) {
             $totalMeetings = $course->meetings->count();
             $unlockedMeetings = 0;
+            $totalItems = 0;
+            $completedItems = 0;
+            $meetingsBreakdown = [];
 
             foreach ($course->meetings as $meeting) {
-                if ($meeting->isUnlockedFor($student)) {
+                $prog = $meeting->getActivityProgressFor($student);
+                if ($prog['is_unlocked']) {
                     $unlockedMeetings++;
                 }
+                $totalItems += $prog['total_items'];
+                $completedItems += $prog['completed_items'];
+
+                $meetingsBreakdown[] = [
+                    'meeting' => $meeting,
+                    'progress' => $prog,
+                ];
             }
 
-            $percentage = $totalMeetings > 0 ? round(($unlockedMeetings / $totalMeetings) * 100) : 0;
+            $percentage = $totalItems > 0 ? round(($completedItems / $totalItems) * 100) : 0;
 
             return [
                 'course' => $course,
                 'total_meetings' => $totalMeetings,
                 'unlocked_meetings' => $unlockedMeetings,
+                'total_items' => $totalItems,
+                'completed_items' => $completedItems,
                 'percentage' => $percentage,
+                'meetings_breakdown' => $meetingsBreakdown,
             ];
         });
 

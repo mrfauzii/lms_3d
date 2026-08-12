@@ -80,4 +80,137 @@ class CourseMeeting extends Model
             ->where('status', 'completed')
             ->exists();
     }
+
+    /**
+     * Get detailed activity progress for a student in this meeting
+     */
+    public function getActivityProgressFor(?User $student): array
+    {
+        if (!$student) {
+            return [
+                'is_unlocked' => false,
+                'total_items' => 0,
+                'completed_items' => 0,
+                'percentage' => 0,
+                'status_label' => 'locked',
+                'items' => [],
+            ];
+        }
+
+        $isUnlocked = $this->isUnlockedFor($student);
+        $items = [];
+        $totalItems = 0;
+        $completedItems = 0;
+
+        // 1. Pre-Test
+        $preTest = $this->preTest;
+        if ($preTest && $preTest->status === 'published') {
+            $totalItems++;
+            $isDone = $preTest->isCompletedBy($student);
+            if ($isDone) $completedItems++;
+
+            $items[] = [
+                'type' => 'pre_test',
+                'title' => 'Pre-Test: ' . $preTest->title,
+                'is_completed' => $isDone,
+                'model' => $preTest,
+            ];
+        }
+
+        // 2. Materials PDF
+        $materials = $this->materials()->with('arAssets')->get();
+        $viewedMaterialIds = MaterialView::where('user_id', $student->id)
+            ->whereIn('material_id', $materials->pluck('id'))
+            ->pluck('material_id')
+            ->toArray();
+
+        foreach ($materials as $mat) {
+            $totalItems++;
+            $isDone = in_array($mat->id, $viewedMaterialIds);
+            if ($isDone) $completedItems++;
+
+            $items[] = [
+                'type' => 'material',
+                'title' => 'Materi PDF: ' . $mat->title,
+                'is_completed' => $isDone,
+                'model' => $mat,
+            ];
+        }
+
+        // 3. AR Assets (unique per meeting)
+        $arAssets = collect();
+        foreach ($materials as $mat) {
+            foreach ($mat->arAssets as $asset) {
+                $arAssets->put($asset->id, $asset);
+            }
+        }
+
+        $viewedArAssetIds = ArAssetView::where('user_id', $student->id)
+            ->whereIn('ar_asset_id', $arAssets->keys())
+            ->pluck('ar_asset_id')
+            ->toArray();
+
+        foreach ($arAssets as $asset) {
+            $totalItems++;
+            $isDone = in_array($asset->id, $viewedArAssetIds);
+            if ($isDone) $completedItems++;
+
+            $items[] = [
+                'type' => 'ar_asset',
+                'title' => 'Objek 3D & AR: ' . $asset->title,
+                'is_completed' => $isDone,
+                'model' => $asset,
+            ];
+        }
+
+        // 4. Assignments
+        $assignments = $this->assignments()->where('status', 'published')->get();
+        foreach ($assignments as $assign) {
+            $totalItems++;
+            $isDone = $assign->submissionFor($student) !== null;
+            if ($isDone) $completedItems++;
+
+            $items[] = [
+                'type' => 'assignment',
+                'title' => 'Tugas: ' . $assign->title,
+                'is_completed' => $isDone,
+                'model' => $assign,
+            ];
+        }
+
+        // 5. Post-Test
+        $postTest = $this->postTest;
+        if ($postTest && $postTest->status === 'published') {
+            $totalItems++;
+            $isDone = $postTest->isCompletedBy($student);
+            if ($isDone) $completedItems++;
+
+            $items[] = [
+                'type' => 'post_test',
+                'title' => 'Post-Test: ' . $postTest->title,
+                'is_completed' => $isDone,
+                'model' => $postTest,
+            ];
+        }
+
+        $percentage = $totalItems > 0 ? round(($completedItems / $totalItems) * 100) : ($isUnlocked ? 100 : 0);
+
+        $statusLabel = 'locked';
+        if ($isUnlocked) {
+            if ($totalItems > 0 && $completedItems === $totalItems) {
+                $statusLabel = 'completed';
+            } else {
+                $statusLabel = 'in_progress';
+            }
+        }
+
+        return [
+            'is_unlocked' => $isUnlocked,
+            'total_items' => $totalItems,
+            'completed_items' => $completedItems,
+            'percentage' => $percentage,
+            'status_label' => $statusLabel,
+            'items' => $items,
+        ];
+    }
 }

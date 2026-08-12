@@ -37,19 +37,23 @@ class CourseController extends Controller
 
         // Map progress for paginated courses
         $courses->getCollection()->transform(function ($course) use ($student) {
-            $totalMeetings = $course->meetings->count();
+            $totalItems = 0;
+            $completedItems = 0;
             $unlockedMeetings = 0;
-            $completedMeetings = 0;
 
             foreach ($course->meetings as $meeting) {
-                if ($meeting->isUnlockedFor($student)) {
+                $activityProgress = $meeting->getActivityProgressFor($student);
+                $totalItems += $activityProgress['total_items'];
+                $completedItems += $activityProgress['completed_items'];
+
+                if ($activityProgress['is_unlocked']) {
                     $unlockedMeetings++;
                 }
             }
 
-            $course->progress_percentage = $totalMeetings > 0 ? round(($unlockedMeetings / $totalMeetings) * 100) : 0;
+            $course->progress_percentage = $totalItems > 0 ? round(($completedItems / $totalItems) * 100) : 0;
             $course->unlocked_count = $unlockedMeetings;
-            $course->total_meetings_count = $totalMeetings;
+            $course->total_meetings_count = $course->meetings->count();
 
             return $course;
         });
@@ -83,38 +87,28 @@ class CourseController extends Controller
 
         $totalMeetings = $course->meetings->count();
         $unlockedMeetings = 0;
+        $totalCourseItems = 0;
+        $completedCourseItems = 0;
 
-        $meetingsStatus = $course->meetings->map(function ($meeting) use ($student, &$unlockedMeetings) {
-            $isUnlocked = $meeting->isUnlockedFor($student);
-            if ($isUnlocked) {
+        $meetingsStatus = $course->meetings->map(function ($meeting) use ($student, &$unlockedMeetings, &$totalCourseItems, &$completedCourseItems) {
+            $activityProgress = $meeting->getActivityProgressFor($student);
+
+            if ($activityProgress['is_unlocked']) {
                 $unlockedMeetings++;
             }
 
-            // Determine meeting status:
-            // "✓ Selesai" if pre-test done (if required) & materials or assignment submitted
-            // "🔓 Tersedia" if unlocked
-            // "🔒 Terkunci" if locked
-            $statusLabel = 'locked';
-            if ($isUnlocked) {
-                $statusLabel = 'unlocked';
-
-                // Check if all available activities in meeting are completed
-                $preTest = $meeting->quizzes->where('type', 'pre_test')->first();
-                $preTestDone = !$preTest || $preTest->isCompletedBy($student);
-
-                if ($preTestDone) {
-                    $statusLabel = 'completed';
-                }
-            }
+            $totalCourseItems += $activityProgress['total_items'];
+            $completedCourseItems += $activityProgress['completed_items'];
 
             return [
                 'meeting' => $meeting,
-                'is_unlocked' => $isUnlocked,
-                'status_label' => $statusLabel,
+                'is_unlocked' => $activityProgress['is_unlocked'],
+                'status_label' => $activityProgress['status_label'],
+                'activity_progress' => $activityProgress,
             ];
         });
 
-        $progressPercentage = $totalMeetings > 0 ? round(($unlockedMeetings / $totalMeetings) * 100) : 0;
+        $progressPercentage = $totalCourseItems > 0 ? round(($completedCourseItems / $totalCourseItems) * 100) : 0;
 
         return view('pages.student.courses.show', [
             'title' => "Detail Course: {$course->name}",

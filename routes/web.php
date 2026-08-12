@@ -63,6 +63,7 @@ Route::middleware(['web', 'role:mahasiswa'])->prefix('student')->name('student.'
     // AR Learning
     Route::get('/ar-camera-frame', [StudentArViewerController::class, 'cameraFrame'])->name('ar.camera-frame');
     Route::get('/ar/{arAsset}', [StudentArViewerController::class, 'show'])->name('ar.show');
+    Route::post('/ar/{arAsset}/log-interaction', [StudentArViewerController::class, 'logInteraction'])->name('ar.log-interaction');
     Route::get('/ar/{arAsset}/download/{type}', [StudentArViewerController::class, 'downloadFile'])->name('ar.download');
 
     // Progress & Profile

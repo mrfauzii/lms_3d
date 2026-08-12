@@ -23,12 +23,39 @@ class ArViewerController extends Controller
             abort(403, 'Anda tidak memiliki akses untuk melihat AR Asset ini.');
         }
 
+        // Record 3D preview interaction
+        if ($student) {
+            \App\Models\ArAssetView::firstOrCreate([
+                'user_id' => $student->id,
+                'ar_asset_id' => $arAsset->id,
+                'interaction_type' => 'preview_3d',
+            ]);
+        }
+
         $arAsset->load(['materials.meeting.course', 'owner']);
 
         return view('pages.student.ar.show', [
             'title' => "AR Learning: {$arAsset->title}",
             'asset' => $arAsset,
         ]);
+    }
+
+    public function logInteraction(Request $request, ArAsset $arAsset)
+    {
+        $student = Auth::user();
+        if (!$student) {
+            return response()->json(['success' => false], 401);
+        }
+
+        $type = $request->input('type', 'preview_3d'); // 'preview_3d', 'ar_scan'
+
+        \App\Models\ArAssetView::firstOrCreate([
+            'user_id' => $student->id,
+            'ar_asset_id' => $arAsset->id,
+            'interaction_type' => $type,
+        ]);
+
+        return response()->json(['success' => true]);
     }
 
     public function downloadFile(ArAsset $arAsset, string $type)
@@ -59,6 +86,17 @@ class ArViewerController extends Controller
 
     public function cameraFrame(Request $request)
     {
+        $student = Auth::user();
+        $arAssetId = $request->query('ar_asset_id');
+
+        if ($student && $arAssetId) {
+            \App\Models\ArAssetView::firstOrCreate([
+                'user_id' => $student->id,
+                'ar_asset_id' => $arAssetId,
+                'interaction_type' => 'ar_scan',
+            ]);
+        }
+
         $patternParam = $request->query('pattern');
         $modelParam = $request->query('model');
 
