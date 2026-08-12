@@ -5,9 +5,20 @@
     active3dModal: null,
     open3dModal(asset) {
         this.active3dModal = asset;
+        this.logArInteraction(asset.id, 'preview_3d');
     },
     close3dModal() {
         this.active3dModal = null;
+    },
+    logArInteraction(assetId, type) {
+        fetch('/student/ar/' + assetId + '/log-interaction', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ type: type })
+        }).catch(err => console.log(err));
     }
 }">
     <!-- Back Button -->
@@ -100,20 +111,28 @@
                                         @endif
                                     </div>
 
-                                    <!-- PDF File Card (Cleanly Aligned & Padded Below Description) -->
+                                    <!-- PDF File Card -->
                                     @if($mat->file_path)
+                                        @php $isMatViewed = \App\Models\MaterialView::where('user_id', Auth::id())->where('material_id', $mat->id)->exists(); @endphp
                                         <div class="mt-3 mb-1">
-                                            <a href="{{ route('student.materials.download', $mat) }}" target="_blank" class="flex items-center gap-4 p-4 bg-red-50/90 dark:bg-red-950/50 border border-red-200 dark:border-red-800/60 rounded-2xl hover:bg-red-100 dark:hover:bg-red-950/80 hover:shadow-sm transition group cursor-pointer w-full max-w-2xl">
-                                                <div class="w-12 h-12 bg-red-100 dark:bg-red-900/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-700/60 rounded-xl flex items-center justify-center shrink-0 shadow-2xs">
+                                            <a href="{{ route('student.materials.download', $mat) }}" target="_blank" class="flex items-center gap-4 p-4 {{ $isMatViewed ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800' : 'bg-red-50/90 dark:bg-red-950/50 border-red-200 dark:border-red-800/60' }} border rounded-2xl hover:shadow-sm transition group cursor-pointer w-full max-w-2xl">
+                                                <div class="w-12 h-12 {{ $isMatViewed ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-400 border-emerald-300' : 'bg-red-100 dark:bg-red-900/60 text-red-600 dark:text-red-400 border-red-200' }} border rounded-xl flex items-center justify-center shrink-0 shadow-2xs">
                                                     <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
                                                         <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM9.5 11.5C9.5 12.3 8.8 13 8 13H7V15H5.5V9H8C8.8 9 9.5 9.7 9.5 10.5V11.5ZM14.5 13.5C14.5 14.3 13.8 15 13 15H10.5V9H13C13.8 9 14.5 9.7 14.5 10.5V13.5ZM18.5 10.5H16.5V11.7H18V13H16.5V15H15V9H18.5V10.5ZM7 10.5H8V11.5H7V10.5ZM12 10.5H13V13.5H12V10.5Z"/>
                                                     </svg>
                                                 </div>
                                                 <div class="grow min-w-0 text-left space-y-0.5">
-                                                    <span class="text-xs sm:text-sm font-extrabold text-gray-900 dark:text-white group-hover:text-red-600 dark:group-hover:text-red-400 transition flex items-center gap-2 truncate">
-                                                        <span class="truncate">{{ $mat->file_name ?? 'Dokumen_Materi.pdf' }}</span>
-                                                        <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                                                    </span>
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <span class="text-xs sm:text-sm font-extrabold text-gray-900 dark:text-white group-hover:text-indigo-600 transition flex items-center gap-2 truncate">
+                                                            <span class="truncate">{{ $mat->file_name ?? 'Dokumen_Materi.pdf' }}</span>
+                                                            <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                                                        </span>
+                                                        @if($isMatViewed)
+                                                            <span class="px-2 py-0.5 text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 rounded-md shrink-0">
+                                                                ✓ Sudah Dibaca / Unduh
+                                                            </span>
+                                                        @endif
+                                                    </div>
                                                     <span class="text-[11px] font-medium text-gray-500 dark:text-gray-400 block truncate">Klik untuk lihat / preview PDF di tab baru ↗</span>
                                                 </div>
                                             </a>
@@ -133,12 +152,20 @@
 
                                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                 @foreach($mat->arAssets as $arAsset)
-                                                    <div class="p-4 bg-white dark:bg-gray-800 rounded-2xl border border-purple-200 dark:border-purple-800/60 shadow-sm space-y-3">
+                                                    @php $isArViewed = \App\Models\ArAssetView::where('user_id', Auth::id())->where('ar_asset_id', $arAsset->id)->exists(); @endphp
+                                                    <div class="p-4 bg-white dark:bg-gray-800 rounded-2xl border {{ $isArViewed ? 'border-emerald-300 dark:border-emerald-800' : 'border-purple-200 dark:border-purple-800/60' }} shadow-sm space-y-3">
                                                         <div class="flex items-center justify-between">
-                                                            <span class="px-2.5 py-0.5 text-[11px] font-bold bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 rounded-lg uppercase">{{ $arAsset->category }}</span>
+                                                            <div class="flex items-center gap-1.5">
+                                                                <span class="px-2.5 py-0.5 text-[11px] font-bold bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 rounded-lg uppercase">{{ $arAsset->category }}</span>
+                                                                @if($isArViewed)
+                                                                    <span class="px-2 py-0.5 text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 rounded-md">
+                                                                        ✓ Selesai (3D/AR)
+                                                                    </span>
+                                                                @endif
+                                                            </div>
                                                             <a href="{{ route('student.ar.download', [$arAsset, 'marker']) }}" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
                                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                                                                Download Marker (.png)
+                                                                Download Marker
                                                             </a>
                                                         </div>
 
@@ -160,8 +187,9 @@
                                                         <!-- Action Buttons -->
                                                         <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 dark:border-gray-700/60">
                                                             <!-- Scan AR Camera Button -->
-                                                            <a href="{{ route('student.ar.camera-frame', ['pattern' => Storage::url($arAsset->pattern_file_path), 'model' => Storage::url($arAsset->model_file_path)]) }}"
+                                                            <a href="{{ route('student.ar.camera-frame', ['pattern' => Storage::url($arAsset->pattern_file_path), 'model' => Storage::url($arAsset->model_file_path), 'ar_asset_id' => $arAsset->id]) }}"
                                                                target="_blank"
+                                                               @click="logArInteraction('{{ $arAsset->id }}', 'ar_scan')"
                                                                class="w-full py-2.5 px-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
                                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
                                                                 Scan AR (Kamera) ↗
@@ -282,6 +310,43 @@
                                     <a href="{{ route('student.assignments.show', $assign) }}" class="w-full inline-flex justify-center text-xs font-semibold px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition shadow-xs">
                                         {{ $isSubmitted ? 'Lihat Submission' : 'Buka & Submit Tugas' }}
                                     </a>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                <!-- COMPACT ACTIVITY CHECKLIST CARD (Right Column Bottom) -->
+                @if($isUnlocked && isset($activityProgress))
+                    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-5 shadow-xs space-y-3">
+                        <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 pb-3">
+                            <h3 class="text-sm font-extrabold text-gray-900 dark:text-white flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                Checklist Pertemuan
+                            </h3>
+                            <span class="px-2 py-0.5 text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 rounded-md">
+                                {{ $activityProgress['completed_items'] }}/{{ $activityProgress['total_items'] }} ({{ $activityProgress['percentage'] }}%)
+                            </span>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="w-full bg-gray-100 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
+                            <div class="bg-indigo-600 h-full transition-all duration-300" style="width: {{ $activityProgress['percentage'] }}%"></div>
+                        </div>
+
+                        <!-- Simple Checklist Items List -->
+                        <div class="space-y-1.5 pt-1">
+                            @foreach($activityProgress['items'] as $item)
+                                <div class="p-2 rounded-lg text-xs flex items-center justify-between gap-2 {{ $item['is_completed'] ? 'bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-900 dark:text-emerald-200' : 'bg-gray-50 dark:bg-gray-700/40 text-gray-600 dark:text-gray-400' }}">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="w-4 h-4 rounded-full {{ $item['is_completed'] ? 'bg-emerald-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-500' }} text-[9px] font-extrabold flex items-center justify-center shrink-0">
+                                            {{ $item['is_completed'] ? '✓' : '' }}
+                                        </span>
+                                        <span class="truncate text-[11px] font-medium" title="{{ $item['title'] }}">{{ $item['title'] }}</span>
+                                    </div>
+                                    <span class="text-[10px] font-bold shrink-0 {{ $item['is_completed'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-400' }}">
+                                        {{ $item['is_completed'] ? 'Selesai' : 'Belum' }}
+                                    </span>
                                 </div>
                             @endforeach
                         </div>

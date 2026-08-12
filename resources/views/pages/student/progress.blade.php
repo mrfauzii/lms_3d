@@ -36,19 +36,55 @@
                     <!-- Visual Progress Bar -->
                     <div class="p-4 bg-gray-50 dark:bg-gray-700/40 rounded-xl space-y-2 border border-gray-200 dark:border-gray-600">
                         <div class="flex justify-between text-xs font-semibold">
-                            <span class="text-gray-700 dark:text-gray-300">Progress Course</span>
+                            <span class="text-gray-700 dark:text-gray-300">Progress Aktivitas Course</span>
                             <span class="text-indigo-600 dark:text-indigo-400 font-bold text-sm">{{ $data['percentage'] }}%</span>
                         </div>
 
                         <div class="w-full h-3 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-blue-500 via-indigo-600 to-purple-600 rounded-full transition-all duration-500" style="width: {{ $data['percentage'] }}%"></div>
+                            <div class="h-full bg-gradient-to-r from-blue-500 via-indigo-600 to-emerald-500 rounded-full transition-all duration-500" style="width: {{ $data['percentage'] }}%"></div>
                         </div>
 
                         <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 pt-1">
-                            <span>Status: <strong>{{ $data['unlocked_meetings'] }} / {{ $data['total_meetings'] }} pertemuan selesai/terbuka</strong></span>
+                            <span>Status: <strong>{{ $data['completed_items'] ?? 0 }} / {{ $data['total_items'] ?? 0 }} aktivitas selesai</strong> ({{ $data['unlocked_meetings'] }} / {{ $data['total_meetings'] }} pertemuan terbuka)</span>
                             <span>{{ $data['percentage'] == 100 ? '🎉 Course Selesai' : 'Sedang Berlangsung' }}</span>
                         </div>
                     </div>
+
+                    <!-- Per-Meeting Breakdown Accordion/Grid -->
+                    @if(!empty($data['meetings_breakdown']))
+                        <div class="space-y-2 border-t border-gray-100 dark:border-gray-700/60 pt-4">
+                            <h4 class="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Rincian Progress Per Pertemuan</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                @foreach($data['meetings_breakdown'] as $mBreak)
+                                    @php
+                                        $meetingObj = $mBreak['meeting'];
+                                        $mProg = $mBreak['progress'];
+                                    @endphp
+                                    <div class="p-3 bg-gray-50/70 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col justify-between space-y-2">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-xs font-bold text-gray-900 dark:text-white">Pertemuan {{ $meetingObj->meeting_number }}</span>
+                                            @if($mProg['status_label'] === 'completed')
+                                                <span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 rounded-md">✓ Selesai</span>
+                                            @elseif($mProg['status_label'] === 'in_progress')
+                                                <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 rounded-md">🔓 Sedang Berlangsung</span>
+                                            @else
+                                                <span class="px-2 py-0.5 text-[10px] font-bold bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400 rounded-md">🔒 Terkunci</span>
+                                            @endif
+                                        </div>
+                                        <p class="text-xs text-gray-600 dark:text-gray-300 truncate">{{ $meetingObj->title }}</p>
+                                        @if($mProg['is_unlocked'] && $mProg['total_items'] > 0)
+                                            <div class="space-y-1">
+                                                <div class="w-full h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-indigo-600 rounded-full" style="width: {{ $mProg['percentage'] }}%"></div>
+                                                </div>
+                                                <span class="text-[10px] text-gray-500 dark:text-gray-400 block text-right">{{ $mProg['completed_items'] }}/{{ $mProg['total_items'] }} Aktivitas ({{ $mProg['percentage'] }}%)</span>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
                 </div>
             @endforeach
         </div>

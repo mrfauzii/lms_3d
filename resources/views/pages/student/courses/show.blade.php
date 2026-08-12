@@ -56,9 +56,10 @@
                     $m = $item['meeting'];
                     $isUnlocked = $item['is_unlocked'];
                     $statusLabel = $item['status_label'];
+                    $actProg = $item['activity_progress'];
                 @endphp
                 <div class="bg-white dark:bg-gray-800 border {{ $isUnlocked ? 'border-gray-200 dark:border-gray-700/60' : 'border-gray-200 dark:border-gray-700/40 bg-gray-50/50 dark:bg-gray-800/50' }} rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 transition">
-                    <div class="space-y-2">
+                    <div class="space-y-3">
                         <div class="flex justify-between items-center">
                             <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Pertemuan {{ $m->meeting_number }}</span>
 
@@ -67,9 +68,9 @@
                                 <span class="px-2.5 py-1 text-xs font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded-lg flex items-center gap-1">
                                     ✓ Selesai
                                 </span>
-                            @elseif($statusLabel === 'unlocked')
-                                <span class="px-2.5 py-1 text-xs font-bold bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 rounded-lg flex items-center gap-1">
-                                    🔓 Tersedia
+                            @elseif($statusLabel === 'in_progress')
+                                <span class="px-2.5 py-1 text-xs font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 rounded-lg flex items-center gap-1">
+                                    🔓 Sedang Berlangsung
                                 </span>
                             @else
                                 <span class="px-2.5 py-1 text-xs font-bold bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 rounded-lg flex items-center gap-1">
@@ -82,6 +83,19 @@
 
                         @if($m->description)
                             <p class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">{{ $m->description }}</p>
+                        @endif
+
+                        <!-- Progress Bar & Count -->
+                        @if($isUnlocked && $actProg['total_items'] > 0)
+                            <div class="space-y-1 pt-1 border-t border-gray-100 dark:border-gray-700/60">
+                                <div class="flex justify-between text-[11px] font-semibold text-gray-600 dark:text-gray-400">
+                                    <span>Aktivitas Selesai</span>
+                                    <span>{{ $actProg['completed_items'] }} / {{ $actProg['total_items'] }} ({{ $actProg['percentage'] }}%)</span>
+                                </div>
+                                <div class="w-full h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+                                    <div class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: {{ $actProg['percentage'] }}%"></div>
+                                </div>
+                            </div>
                         @endif
 
                         <!-- Activity Badges summary -->
