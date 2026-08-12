@@ -77,10 +77,11 @@
                 <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between group">
                     <div>
                         <!-- Sketchfab-Style 3D Model Interactive Thumbnail -->
-                        <div class="h-56 bg-slate-900 relative overflow-hidden flex items-center justify-center border-b border-gray-200 dark:border-gray-700" x-data="{ viewMode: '{{ $asset->model_file_path ? '3d' : 'marker' }}' }">
+                        <div class="h-56 bg-slate-900 relative overflow-hidden flex items-center justify-center border-b border-gray-200 dark:border-gray-700" x-data="{ viewMode: '{{ $asset->model_file_path ? '3d' : 'marker' }}', isPlaying: true, hasAnimation: false }">
                             @if($asset->model_file_path)
                                 <div class="w-full h-full relative" x-show="viewMode === '3d'">
                                     <model-viewer
+                                        x-ref="viewer"
                                         src="{{ Storage::url($asset->model_file_path) }}"
                                         alt="{{ $asset->title }}"
                                         auto-rotate
@@ -90,7 +91,8 @@
                                         shadow-intensity="1"
                                         poster="{{ $asset->marker_image_path ? Storage::url($asset->marker_image_path) : '' }}"
                                         class="w-full h-full"
-                                        style="background-color: #0f172a; --poster-color: transparent;">
+                                        style="background-color: #0f172a; --poster-color: transparent;"
+                                        @load="hasAnimation = $refs.viewer.availableAnimations && $refs.viewer.availableAnimations.length > 0">
                                     </model-viewer>
                                 </div>
                             @endif
@@ -103,10 +105,10 @@
                                 <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             @endif
 
-                            <!-- Mode Switcher Badge (3D vs Marker) -->
-                            <div class="absolute top-2 left-2 z-10">
+                            <!-- Mode Switcher Badge (3D vs Marker) (Top Center) -->
+                            <div class="absolute top-2 left-1/2 -translate-x-1/2 z-20">
                                 @if($asset->model_file_path && $asset->marker_image_path)
-                                    <div class="bg-black/75 backdrop-blur-md rounded-lg p-0.5 border border-white/20 flex text-[10px]">
+                                    <div class="bg-black/75 backdrop-blur-md rounded-lg p-0.5 border border-white/20 flex text-[10px] shadow-xs">
                                         <button type="button" @click.stop="viewMode = '3d'" :class="viewMode === '3d' ? 'bg-indigo-600 text-white font-bold' : 'text-gray-300 hover:text-white'" class="px-2 py-0.5 rounded-md transition flex items-center gap-1">
                                             <span>🧊 3D</span>
                                         </button>
@@ -115,23 +117,31 @@
                                         </button>
                                     </div>
                                 @elseif($asset->model_file_path)
-                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-indigo-600/90 text-white backdrop-blur-md flex items-center gap-1">
+                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-indigo-600/90 text-white backdrop-blur-md flex items-center gap-1 shadow-xs">
                                         🧊 3D Model
                                     </span>
                                 @endif
                             </div>
 
-                            <!-- Visibility Badge -->
-                            <div class="absolute top-2 right-2 z-10 flex gap-1">
-                                <span class="px-2 py-0.5 text-[10px] font-bold rounded-md {{ $asset->visibility === 'shared' ? 'bg-emerald-600 text-white' : 'bg-gray-600 text-white' }}">
-                                    {{ ucfirst($asset->visibility) }}
-                                </span>
-                            </div>
+                            <!-- Start / Stop Animation Control Button -->
+                            <button
+                                x-show="hasAnimation && viewMode === '3d'"
+                                x-cloak
+                                @click.stop="if (isPlaying) { $refs.viewer.pause(); isPlaying = false; } else { $refs.viewer.play(); isPlaying = true; }"
+                                type="button"
+                                class="absolute bottom-2 right-2 z-20 px-2.5 py-1 bg-black/75 hover:bg-black/90 text-white rounded-lg border border-white/20 text-[10px] font-bold transition backdrop-blur-md flex items-center gap-1 shadow-md cursor-pointer">
+                                <span x-text="isPlaying ? '⏹️ Stop' : '▶️ Start'"></span>
+                            </button>
                         </div>
 
                         <!-- Asset Info -->
                         <div class="p-5 space-y-2">
-                            <h3 class="font-bold text-gray-900 dark:text-white text-base truncate">{{ $asset->title }}</h3>
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="font-bold text-gray-900 dark:text-white text-base truncate grow">{{ $asset->title }}</h3>
+                                <span class="px-2.5 py-0.5 text-[10px] font-bold rounded-md shrink-0 {{ $asset->visibility === 'shared' ? 'bg-emerald-600 text-white' : 'bg-gray-600 text-white' }}">
+                                    {{ ucfirst($asset->visibility) }}
+                                </span>
+                            </div>
                             <p class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">{{ $asset->description ?? 'Tidak ada deskripsi.' }}</p>
 
                             <div class="pt-2 text-xs text-gray-500 dark:text-gray-400 flex items-center justify-between border-t border-gray-100 dark:border-gray-700">

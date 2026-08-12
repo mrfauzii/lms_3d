@@ -305,8 +305,9 @@
             </div>
 
             <!-- Interactive Model Viewer Container -->
-            <div class="h-[420px] w-full bg-slate-900 rounded-xl overflow-hidden relative flex items-center justify-center border border-gray-700 shadow-inner">
+            <div class="h-[420px] w-full bg-slate-900 rounded-xl overflow-hidden relative flex items-center justify-center border border-gray-700 shadow-inner" x-data="{ isPlaying: true, hasAnimation: false }">
                 <model-viewer
+                    x-ref="viewer"
                     :src="active3dModal ? active3dModal.modelUrl : ''"
                     :alt="active3dModal ? active3dModal.title : 'Model 3D'"
                     auto-rotate
@@ -317,8 +318,19 @@
                     exposure="1"
                     loading="lazy"
                     class="w-full h-full"
-                    style="width: 100%; height: 100%; min-height: 400px; background-color: #0f172a;">
+                    style="width: 100%; height: 100%; min-height: 400px; background-color: #0f172a;"
+                    @load="hasAnimation = $refs.viewer.availableAnimations && $refs.viewer.availableAnimations.length > 0">
                 </model-viewer>
+
+                <!-- Start / Stop Animation Control Button -->
+                <button
+                    x-show="hasAnimation"
+                    x-cloak
+                    @click="if (isPlaying) { $refs.viewer.pause(); isPlaying = false; } else { $refs.viewer.play(); isPlaying = true; }"
+                    type="button"
+                    class="absolute bottom-3 right-3 z-20 px-3.5 py-1.5 bg-black/75 hover:bg-black/90 text-white rounded-xl border border-white/20 text-xs font-bold transition backdrop-blur-md flex items-center gap-1.5 shadow-lg cursor-pointer">
+                    <span x-text="isPlaying ? '⏹️ Stop Animasi' : '▶️ Start Animasi'"></span>
+                </button>
             </div>
             <div class="flex justify-between items-center text-xs text-gray-400">
                 <span>💡 Gunakan kursor mouse / sentuhan layar HP untuk memutar 360°, zoom, dan pan.</span>

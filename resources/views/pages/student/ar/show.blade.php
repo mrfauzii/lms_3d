@@ -45,9 +45,10 @@
                 </div>
 
                 <!-- Model Viewer Component -->
-                <div class="h-96 w-full bg-gray-900 rounded-xl overflow-hidden relative flex items-center justify-center border border-gray-700">
+                <div class="h-96 w-full bg-gray-900 rounded-xl overflow-hidden relative flex items-center justify-center border border-gray-700" x-data="{ isPlaying: true, hasAnimation: false }">
                     @if($asset->model_file_path)
                         <model-viewer
+                            x-ref="viewer"
                             src="{{ Storage::url($asset->model_file_path) }}"
                             alt="{{ $asset->title }}"
                             auto-rotate
@@ -55,8 +56,19 @@
                             camera-controls
                             shadow-intensity="1"
                             class="w-full h-full"
-                            style="background-color: #111827;">
+                            style="background-color: #111827;"
+                            @load="hasAnimation = $refs.viewer.availableAnimations && $refs.viewer.availableAnimations.length > 0">
                         </model-viewer>
+
+                        <!-- Start / Stop Animation Control Button -->
+                        <button
+                            x-show="hasAnimation"
+                            x-cloak
+                            @click="if (isPlaying) { $refs.viewer.pause(); isPlaying = false; } else { $refs.viewer.play(); isPlaying = true; }"
+                            type="button"
+                            class="absolute bottom-3 right-3 z-20 px-3.5 py-1.5 bg-black/75 hover:bg-black/90 text-white rounded-xl border border-white/20 text-xs font-bold transition backdrop-blur-md flex items-center gap-1.5 shadow-lg cursor-pointer">
+                            <span x-text="isPlaying ? '⏹️ Stop Animasi' : '▶️ Start Animasi'"></span>
+                        </button>
                     @else
                         <div class="text-center text-gray-400 text-xs">
                             File 3D Model tidak ditemukan.

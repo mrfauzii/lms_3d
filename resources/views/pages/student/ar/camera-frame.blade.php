@@ -50,6 +50,23 @@
             color: #f3e8ff;
             text-shadow: 0 1px 2px rgba(0,0,0,0.8);
         }
+        .ar-anim-btn {
+            pointer-events: auto;
+            background-color: #d97706;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease;
+        }
+        .ar-anim-btn:hover {
+            background-color: #b45309;
+            transform: scale(1.03);
+        }
         .ar-close-btn {
             pointer-events: auto;
             background-color: #e11d48;
@@ -77,9 +94,14 @@
             <span class="ar-badge">Kamera AR.js</span>
             <span class="ar-text">Arahkan kamera ke Marker Fisik {{ !empty($patternUrl) ? '(Custom Pattern / Hiro)' : '(Preset Hiro)' }}</span>
         </div>
-        <button onclick="window.close()" class="ar-close-btn" type="button">
-            ✕ Tutup Tab
-        </button>
+        <div style="pointer-events: auto; display: flex; align-items: center; gap: 10px;">
+            <button id="ar-anim-toggle" onclick="toggleArAnimation()" class="ar-anim-btn" type="button">
+                ⏹️ Stop Animasi
+            </button>
+            <button onclick="window.close()" class="ar-close-btn" type="button">
+                ✕ Tutup Tab
+            </button>
+        </div>
     </div>
 
     <!-- AR Scene (A-Frame 1.6.0 & AR.js) -->
@@ -104,6 +126,22 @@
         <a-entity camera></a-entity>
 
     </a-scene>
+
+    <script>
+        let isArPlaying = true;
+        function toggleArAnimation() {
+            isArPlaying = !isArPlaying;
+            const animatedEntities = document.querySelectorAll('[animation-mixer]');
+            animatedEntities.forEach(el => {
+                el.setAttribute('animation-mixer', 'timeScale', isArPlaying ? 1 : 0);
+            });
+            const btn = document.getElementById('ar-anim-toggle');
+            if (btn) {
+                btn.innerHTML = isArPlaying ? '⏹️ Stop Animasi' : '▶️ Start Animasi';
+                btn.style.backgroundColor = isArPlaying ? '#d97706' : '#16a34a';
+            }
+        }
+    </script>
 </body>
 
 </html>
