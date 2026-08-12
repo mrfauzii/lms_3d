@@ -21,6 +21,12 @@ class QuizController extends Controller
             abort(403, 'Anda belum terdaftar pada course ini.');
         }
 
+        // Ensure meeting is unlocked for non-pre-tests
+        if ($quiz->type !== 'pre_test' && !$meeting->isUnlockedFor($student)) {
+            return redirect()->route('student.meetings.show', $meeting)
+                ->with('error', 'Pertemuan ini masih terkunci. Selesaikan Pre-Test terlebih dahulu.');
+        }
+
         $quiz->load('questions');
 
         $alreadyAttempted = $quiz->isCompletedBy($student);
@@ -43,6 +49,12 @@ class QuizController extends Controller
         // Ensure enrollment
         if (!$student->enrolledCourses()->where('courses.id', $course->id)->exists()) {
             abort(403, 'Anda belum terdaftar pada course ini.');
+        }
+
+        // Ensure meeting is unlocked for non-pre-tests
+        if ($quiz->type !== 'pre_test' && !$meeting->isUnlockedFor($student)) {
+            return redirect()->route('student.meetings.show', $meeting)
+                ->with('error', 'Pertemuan ini masih terkunci.');
         }
 
         $quiz->load('questions');
