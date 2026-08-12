@@ -73,9 +73,20 @@
 
             @if($assignment->file_path)
                 <div class="pt-2">
-                    <a href="{{ Storage::url($assignment->file_path) }}" target="_blank" download class="inline-flex items-center gap-2 px-3 py-2 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-xl text-xs font-medium hover:bg-indigo-100 transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        Unduh Lampiran Soal / Panduan ({{ $assignment->file_name ?? 'File' }})
+                    <label class="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block mb-1">File Lampiran Soal / Panduan:</label>
+                    <a href="{{ route('student.assignments.download', $assignment) }}" target="_blank" class="inline-flex items-center gap-3 p-3 bg-red-50/80 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl hover:bg-red-100 dark:hover:bg-red-950/70 hover:shadow-xs transition group cursor-pointer">
+                        <div class="w-10 h-10 bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/80 rounded-xl flex items-center justify-center shrink-0 shadow-xs">
+                            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                                <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM9.5 11.5C9.5 12.3 8.8 13 8 13H7V15H5.5V9H8C8.8 9 9.5 9.7 9.5 10.5V11.5ZM14.5 13.5C14.5 14.3 13.8 15 13 15H10.5V9H13C13.8 9 14.5 9.7 14.5 10.5V13.5ZM18.5 10.5H16.5V11.7H18V13H16.5V15H15V9H18.5V10.5ZM7 10.5H8V11.5H7V10.5ZM12 10.5H13V13.5H12V10.5Z"/>
+                            </svg>
+                        </div>
+                        <div class="grow min-w-0 text-left">
+                            <span class="text-xs font-bold text-gray-900 dark:text-white group-hover:text-red-600 dark:group-hover:text-red-400 transition flex items-center gap-1.5 truncate">
+                                <span class="truncate">{{ $assignment->file_name ?? 'Lampiran_Soal.pdf' }}</span>
+                                <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                            </span>
+                            <span class="text-[11px] text-gray-500 dark:text-gray-400 block truncate">Klik untuk lihat / preview PDF di tab baru ↗</span>
+                        </div>
                     </a>
                 </div>
             @endif
@@ -122,9 +133,23 @@
                     class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer">
                 <p class="text-[11px] text-amber-600 dark:text-amber-400">⚠️ Hanya menerima file dengan ekstensi <strong>.pdf</strong> (MIME: application/pdf). Maksimal ukuran file 10MB.</p>
 
-                @if($submission && $submission->submission_type === 'pdf' && $submission->file_name)
-                    <div class="pt-2 text-xs text-gray-600 dark:text-gray-300">
-                        File terunggah saat ini: <strong class="text-indigo-600 dark:text-indigo-400">{{ $submission->file_name }}</strong>
+                @if($submission && $submission->submission_type === 'pdf' && $submission->file_path)
+                    <div class="pt-3 border-t border-gray-200 dark:border-gray-600">
+                        <label class="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block mb-1">File PDF Terunggah Saat Ini:</label>
+                        <a href="{{ Storage::url($submission->file_path) }}" target="_blank" class="inline-flex items-center gap-3 p-3 bg-white dark:bg-gray-800 border border-indigo-200 dark:border-indigo-800 rounded-xl hover:border-indigo-500 hover:shadow-xs transition group cursor-pointer">
+                            <div class="w-9 h-9 bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/80 rounded-lg flex items-center justify-center shrink-0 shadow-xs">
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                                    <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM9.5 11.5C9.5 12.3 8.8 13 8 13H7V15H5.5V9H8C8.8 9 9.5 9.7 9.5 10.5V11.5ZM14.5 13.5C14.5 14.3 13.8 15 13 15H10.5V9H13C13.8 9 14.5 9.7 14.5 10.5V13.5ZM18.5 10.5H16.5V11.7H18V13H16.5V15H15V9H18.5V10.5ZM7 10.5H8V11.5H7V10.5ZM12 10.5H13V13.5H12V10.5Z"/>
+                                </svg>
+                            </div>
+                            <div class="grow min-w-0 text-left">
+                                <span class="text-xs font-bold text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition flex items-center gap-1.5 truncate">
+                                    <span class="truncate">{{ $submission->file_name ?? 'Jawaban_Tugas.pdf' }}</span>
+                                    <svg class="w-3.5 h-3.5 text-indigo-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                                </span>
+                                <span class="text-[10px] text-gray-500 dark:text-gray-400 block truncate">Klik untuk lihat / preview PDF di tab baru ↗</span>
+                            </div>
+                        </a>
                     </div>
                 @endif
             </div>

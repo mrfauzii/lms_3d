@@ -50,4 +50,27 @@ class MeetingController extends Controller
             'assignmentsWithStatus' => $assignmentsWithStatus,
         ]);
     }
+
+    public function downloadMaterial(\App\Models\Material $material)
+    {
+        $student = Auth::user();
+        $meeting = $material->meeting;
+        $course = $meeting->course;
+
+        if (!$student->enrolledCourses()->where('courses.id', $course->id)->exists()) {
+            abort(403, 'Anda belum terdaftar pada mata kuliah ini.');
+        }
+
+        if (!$material->file_path || !\Illuminate\Support\Facades\Storage::disk('public')->exists($material->file_path)) {
+            abort(404, 'File materi tidak ditemukan.');
+        }
+
+        $fullPath = \Illuminate\Support\Facades\Storage::disk('public')->path($material->file_path);
+        $mimeType = \Illuminate\Support\Facades\Storage::disk('public')->mimeType($material->file_path) ?: 'application/pdf';
+
+        return response()->file($fullPath, [
+            'Content-Type' => $mimeType,
+            'Content-Disposition' => 'inline; filename="' . ($material->file_name ?? basename($material->file_path)) . '"',
+        ]);
+    }
 }

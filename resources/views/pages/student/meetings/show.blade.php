@@ -92,20 +92,33 @@
                         <div class="space-y-6 divide-y divide-gray-100 dark:divide-gray-700">
                             @foreach($meeting->materials as $mat)
                                 <div class="pt-6 first:pt-0 space-y-4">
-                                    <div class="flex justify-between items-start">
-                                        <div>
-                                            <h3 class="text-sm font-bold text-gray-900 dark:text-white">{{ $mat->title }}</h3>
-                                            @if($mat->description)
-                                                <div class="text-xs text-gray-700 dark:text-gray-300 mt-2 prose dark:prose-invert max-w-none leading-relaxed">{!! $mat->description !!}</div>
-                                            @endif
-                                        </div>
-                                        @if($mat->file_path)
-                                            <a href="{{ route('dosen.materials.download', $mat) }}" class="px-3 py-1.5 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 text-xs font-semibold rounded-lg transition shrink-0 flex items-center gap-1">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                                                Download Materi
-                                            </a>
+                                    <!-- Material Header & Description -->
+                                    <div class="space-y-1.5">
+                                        <h3 class="text-base font-extrabold text-gray-900 dark:text-white">{{ $mat->title }}</h3>
+                                        @if($mat->description)
+                                            <div class="text-xs text-gray-600 dark:text-gray-300 prose dark:prose-invert max-w-none leading-relaxed">{!! $mat->description !!}</div>
                                         @endif
                                     </div>
+
+                                    <!-- PDF File Card (Cleanly Aligned & Padded Below Description) -->
+                                    @if($mat->file_path)
+                                        <div class="mt-3 mb-1">
+                                            <a href="{{ route('student.materials.download', $mat) }}" target="_blank" class="flex items-center gap-4 p-4 bg-red-50/90 dark:bg-red-950/50 border border-red-200 dark:border-red-800/60 rounded-2xl hover:bg-red-100 dark:hover:bg-red-950/80 hover:shadow-sm transition group cursor-pointer w-full max-w-2xl">
+                                                <div class="w-12 h-12 bg-red-100 dark:bg-red-900/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-700/60 rounded-xl flex items-center justify-center shrink-0 shadow-2xs">
+                                                    <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+                                                        <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM9.5 11.5C9.5 12.3 8.8 13 8 13H7V15H5.5V9H8C8.8 9 9.5 9.7 9.5 10.5V11.5ZM14.5 13.5C14.5 14.3 13.8 15 13 15H10.5V9H13C13.8 9 14.5 9.7 14.5 10.5V13.5ZM18.5 10.5H16.5V11.7H18V13H16.5V15H15V9H18.5V10.5ZM7 10.5H8V11.5H7V10.5ZM12 10.5H13V13.5H12V10.5Z"/>
+                                                    </svg>
+                                                </div>
+                                                <div class="grow min-w-0 text-left space-y-0.5">
+                                                    <span class="text-xs sm:text-sm font-extrabold text-gray-900 dark:text-white group-hover:text-red-600 dark:group-hover:text-red-400 transition flex items-center gap-2 truncate">
+                                                        <span class="truncate">{{ $mat->file_name ?? 'Dokumen_Materi.pdf' }}</span>
+                                                        <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                                                    </span>
+                                                    <span class="text-[11px] font-medium text-gray-500 dark:text-gray-400 block truncate">Klik untuk lihat / preview PDF di tab baru ↗</span>
+                                                </div>
+                                            </a>
+                                        </div>
+                                    @endif
 
                                     <!-- AR MARKER & 3D MODELS DIRECTLY BELOW MATERIAL -->
                                     @if($mat->arAssets->count() > 0)

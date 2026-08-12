@@ -114,6 +114,12 @@ class MaterialController extends Controller
             return back()->with('error', 'File tidak ditemukan.');
         }
 
-        return Storage::disk('public')->download($material->file_path, $material->file_name);
+        $fullPath = Storage::disk('public')->path($material->file_path);
+        $mimeType = Storage::disk('public')->mimeType($material->file_path) ?: 'application/pdf';
+
+        return response()->file($fullPath, [
+            'Content-Type' => $mimeType,
+            'Content-Disposition' => 'inline; filename="' . ($material->file_name ?? basename($material->file_path)) . '"',
+        ]);
     }
 }

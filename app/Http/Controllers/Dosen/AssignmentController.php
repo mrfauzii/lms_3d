@@ -91,6 +91,12 @@ class AssignmentController extends Controller
             return back()->with('error', 'File tidak ditemukan.');
         }
 
-        return Storage::disk('public')->download($assignment->file_path, $assignment->file_name);
+        $fullPath = Storage::disk('public')->path($assignment->file_path);
+        $mimeType = Storage::disk('public')->mimeType($assignment->file_path) ?: 'application/pdf';
+
+        return response()->file($fullPath, [
+            'Content-Type' => $mimeType,
+            'Content-Disposition' => 'inline; filename="' . ($assignment->file_name ?? basename($assignment->file_path)) . '"',
+        ]);
     }
 }

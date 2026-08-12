@@ -48,6 +48,7 @@ Route::middleware(['web', 'role:mahasiswa'])->prefix('student')->name('student.'
     Route::get('/courses', [StudentCourseController::class, 'index'])->name('courses.index');
     Route::get('/courses/{course}', [StudentCourseController::class, 'show'])->name('courses.show');
     Route::get('/meetings/{meeting}', [StudentMeetingController::class, 'show'])->name('meetings.show');
+    Route::get('/materials/{material}/download', [StudentMeetingController::class, 'downloadMaterial'])->name('materials.download');
 
     // Quizzes (Pre-Test & Post-Test)
     Route::get('/quizzes/{quiz}', [StudentQuizController::class, 'show'])->name('quizzes.show');

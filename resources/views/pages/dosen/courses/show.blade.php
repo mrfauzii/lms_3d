@@ -232,9 +232,21 @@
                                             </div>
 
                                             @if($material->file_path)
-                                                <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-700/50 p-2 rounded-lg text-xs">
-                                                    <span class="truncate font-medium text-gray-700 dark:text-gray-300 max-w-[200px]">{{ $material->file_name }}</span>
-                                                    <a href="{{ route('dosen.materials.download', $material) }}" class="text-blue-600 font-semibold hover:underline">Download</a>
+                                                <div class="pt-1">
+                                                    <a href="{{ route('dosen.materials.download', $material) }}" target="_blank" class="inline-flex items-center gap-3 p-2.5 bg-red-50/80 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl hover:bg-red-100 dark:hover:bg-red-950/70 hover:shadow-xs transition group cursor-pointer w-full">
+                                                        <div class="w-8 h-8 bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/80 rounded-lg flex items-center justify-center shrink-0 shadow-xs">
+                                                            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                                                <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM9.5 11.5C9.5 12.3 8.8 13 8 13H7V15H5.5V9H8C8.8 9 9.5 9.7 9.5 10.5V11.5ZM14.5 13.5C14.5 14.3 13.8 15 13 15H10.5V9H13C13.8 9 14.5 9.7 14.5 10.5V13.5ZM18.5 10.5H16.5V11.7H18V13H16.5V15H15V9H18.5V10.5ZM7 10.5H8V11.5H7V10.5ZM12 10.5H13V13.5H12V10.5Z"/>
+                                                            </svg>
+                                                        </div>
+                                                        <div class="grow min-w-0 text-left">
+                                                            <span class="text-xs font-bold text-gray-900 dark:text-white group-hover:text-red-600 dark:group-hover:text-red-400 transition flex items-center gap-1.5 truncate">
+                                                                <span class="truncate">{{ $material->file_name ?? 'Dokumen_Materi.pdf' }}</span>
+                                                                <svg class="w-3.5 h-3.5 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                                                            </span>
+                                                            <span class="text-[10px] text-gray-500 dark:text-gray-400 block truncate">Klik untuk preview PDF di tab baru ↗</span>
+                                                        </div>
+                                                    </a>
                                                 </div>
                                             @endif
 
