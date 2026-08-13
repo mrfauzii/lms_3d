@@ -202,34 +202,38 @@
                             @if($meeting->materials->isEmpty())
                                 <p class="text-xs text-gray-400 italic">Belum ada materi untuk pertemuan ini.</p>
                             @else
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div class="space-y-4">
                                     @foreach($meeting->materials as $material)
-                                        <div class="p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl space-y-3 shadow-2xs" x-data="{ editMaterialModal: false }">
-                                            <div class="flex justify-between items-start gap-3">
+                                        <div class="p-5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl space-y-4 shadow-2xs" x-data="{ editMaterialModal: false }">
+                                            <!-- Top Bar: Badge, Title & Edit/Delete Buttons -->
+                                            <div class="flex justify-between items-start gap-4 pb-3 border-b border-gray-100 dark:border-gray-700/60">
                                                 <div>
-                                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded">
+                                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-md">
                                                         {{ strtoupper($material->file_type ?? 'Materi') }}
                                                     </span>
-                                                    <h5 class="font-bold text-gray-900 dark:text-white text-sm mt-1">{{ $material->title }}</h5>
-                                                    @if($material->description)
-                                                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 prose dark:prose-invert max-w-none">{!! $material->description !!}</div>
-                                                    @endif
+                                                    <h5 class="font-extrabold text-gray-900 dark:text-white text-base sm:text-lg mt-1.5 tracking-tight">{{ $material->title }}</h5>
                                                 </div>
+
                                                 <div class="flex items-center gap-1.5 shrink-0">
-                                                    <button type="button" @click="editMaterialModal = true" class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200/60 dark:border-amber-800/60 rounded-lg text-xs font-semibold transition">
+                                                    <button type="button" @click="editMaterialModal = true" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200/60 dark:border-amber-800/60 rounded-lg text-xs font-semibold transition">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                                         Edit
                                                     </button>
                                                     <form action="{{ route('dosen.materials.destroy', $material) }}" method="POST" onsubmit="return confirm('Hapus materi ini?')" class="inline">
                                                         @csrf
                                                         @method('DELETE')
-                                                        <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200/60 dark:border-rose-800/60 rounded-lg text-xs font-semibold transition">
+                                                        <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200/60 dark:border-rose-800/60 rounded-lg text-xs font-semibold transition">
                                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                                             Hapus
                                                         </button>
                                                     </form>
                                                 </div>
                                             </div>
+
+                                            <!-- Description Content (Full Width Across Entire Card Width) -->
+                                            @if($material->description)
+                                                <div class="material-description-content w-full leading-relaxed">{!! $material->description !!}</div>
+                                            @endif
 
                                             @if($material->file_path)
                                                 <div class="pt-1">

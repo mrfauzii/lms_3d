@@ -51,6 +51,89 @@
         }
         .dark .ql-editor.ql-blank::before { color: #6b7280 !important; }
         .ql-editor { min-height: 120px; }
+
+        /* Material Description & Rich Text Typography Styling */
+        .material-description-content,
+        .ql-editor {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+            color: #111827 !important;
+            font-size: 0.95rem !important;
+            line-height: 1.7 !important;
+        }
+
+        .material-description-content h1,
+        .material-description-content h2,
+        .material-description-content h3,
+        .material-description-content h4,
+        .material-description-content h5,
+        .material-description-content h6,
+        .ql-editor h1,
+        .ql-editor h2,
+        .ql-editor h3,
+        .ql-editor h4,
+        .ql-editor h5,
+        .ql-editor h6 {
+            font-family: Georgia, Cambria, 'Times New Roman', Times, serif !important;
+            color: #991b1b !important; /* Maroon red */
+            font-weight: 800 !important;
+            margin-top: 1rem !important;
+            margin-bottom: 0.5rem !important;
+            line-height: 1.3 !important;
+            display: block !important;
+        }
+
+        .material-description-content h1, .ql-editor h1 { font-size: 1.6rem !important; }
+        .material-description-content h2, .ql-editor h2 { font-size: 1.35rem !important; }
+        .material-description-content h3, .ql-editor h3 { font-size: 1.18rem !important; }
+        .material-description-content h4, .ql-editor h4 { font-size: 1.05rem !important; }
+
+        .material-description-content p,
+        .material-description-content li,
+        .material-description-content span,
+        .ql-editor p,
+        .ql-editor li,
+        .ql-editor span {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+            color: #111827 !important; /* Hitam pekat */
+            font-size: 0.95rem !important;
+            line-height: 1.7 !important;
+        }
+
+        .material-description-content strong,
+        .material-description-content b,
+        .ql-editor strong,
+        .ql-editor b {
+            font-weight: 700 !important;
+            color: #000000 !important;
+        }
+
+        /* Dark Mode Overrides */
+        .dark .material-description-content h1,
+        .dark .material-description-content h2,
+        .dark .material-description-content h3,
+        .dark .material-description-content h4,
+        .dark .ql-editor h1,
+        .dark .ql-editor h2,
+        .dark .ql-editor h3 {
+            color: #f87171 !important; /* Crimson Red 400 */
+        }
+
+        .dark .material-description-content,
+        .dark .material-description-content p,
+        .dark .material-description-content li,
+        .dark .material-description-content span,
+        .dark .ql-editor p,
+        .dark .ql-editor li,
+        .dark .ql-editor span {
+            color: #f3f4f6 !important;
+        }
+
+        .dark .material-description-content strong,
+        .dark .material-description-content b,
+        .dark .ql-editor strong,
+        .dark .ql-editor b {
+            color: #ffffff !important;
+        }
     </style>
 
     <!-- Alpine.js -->

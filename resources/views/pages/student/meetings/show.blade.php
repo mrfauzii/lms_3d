@@ -105,9 +105,9 @@
                                 <div class="pt-6 first:pt-0 space-y-4">
                                     <!-- Material Header & Description -->
                                     <div class="space-y-1.5">
-                                        <h3 class="text-base font-extrabold text-gray-900 dark:text-white">{{ $mat->title }}</h3>
+                                        <h3 class="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight">{{ $mat->title }}</h3>
                                         @if($mat->description)
-                                            <div class="text-xs text-gray-600 dark:text-gray-300 prose dark:prose-invert max-w-none leading-relaxed">{!! $mat->description !!}</div>
+                                            <div class="material-description-content mt-2">{!! $mat->description !!}</div>
                                         @endif
                                     </div>
 
