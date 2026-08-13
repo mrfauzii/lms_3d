@@ -22,11 +22,10 @@ class AttendanceController extends Controller
             ]
         );
 
-        // Populate students if records are empty
-        $students = User::where('role', 'mahasiswa')->orWhere('role', 'student')->get();
+        // Populate enrolled students for this course
+        $students = $meeting->course->students;
         if ($students->isEmpty()) {
-            // fallback: get non-dosen users
-            $students = User::where('role', '!=', 'dosen')->get();
+            $students = User::where('role', 'mahasiswa')->orWhere('role', 'student')->get();
         }
 
         foreach ($students as $student) {

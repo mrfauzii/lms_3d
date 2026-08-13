@@ -9,9 +9,7 @@ class MenuHelper
         $coursesSubItems = [];
 
         if (auth()->check()) {
-            $courses = \App\Models\Course::where('teacher_id', auth()->id())
-                ->orderBy('name')
-                ->get();
+            $courses = \App\Models\Course::orderBy('name')->get();
 
             foreach ($courses as $course) {
                 $coursesSubItems[] = [

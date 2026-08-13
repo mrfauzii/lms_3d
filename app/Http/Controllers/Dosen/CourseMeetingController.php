@@ -22,7 +22,21 @@ class CourseMeetingController extends Controller
             'is_pretest_required' => ['nullable', 'boolean'],
         ]);
 
-        $validated['is_pretest_required'] = $request->boolean('is_pretest_required');
+        $isPretestReq = $request->boolean('is_pretest_required');
+
+        if ($isPretestReq) {
+            $hasValidPretest = $meeting->quizzes()
+                ->where('type', 'pre_test')
+                ->where('status', 'published')
+                ->whereHas('questions')
+                ->exists();
+
+            if (!$hasValidPretest) {
+                return back()->with('error', 'Gagal mengaktifkan Gate Pre-Test: Pertemuan ini harus memiliki minimal 1 Kuis Pre-Test berstatus Published yang sudah terisi soal!');
+            }
+        }
+
+        $validated['is_pretest_required'] = $isPretestReq;
 
         $meeting->update($validated);
 

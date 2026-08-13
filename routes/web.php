@@ -105,6 +105,8 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
     Route::put('/assignments/{assignment}', [AssignmentController::class, 'update'])->name('assignments.update');
     Route::delete('/assignments/{assignment}', [AssignmentController::class, 'destroy'])->name('assignments.destroy');
     Route::get('/assignments/{assignment}/download', [AssignmentController::class, 'download'])->name('assignments.download');
+    Route::post('/submissions/{submission}/grade', [AssignmentController::class, 'gradeSubmission'])->name('submissions.grade');
+    Route::get('/submissions/{submission}/download', [AssignmentController::class, 'downloadSubmission'])->name('submissions.download');
 
     // Attendance
     Route::post('/meetings/{meeting}/attendance', [AttendanceController::class, 'store'])->name('meetings.attendance.store');

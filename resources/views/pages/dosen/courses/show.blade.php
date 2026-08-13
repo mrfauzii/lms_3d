@@ -55,6 +55,10 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             Overview & Deskripsi
         </button>
+        <button @click="activeTab = 'students'" :class="activeTab === 'students' ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 font-bold' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 font-medium'" class="pb-3 border-b-2 text-sm transition px-1 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            Daftar Peserta Kelas ({{ $course->students->count() }})
+        </button>
     </div>
 
     <!-- TAB 1: OVERVIEW -->
@@ -79,6 +83,75 @@
                 <span class="text-base font-bold text-gray-900 dark:text-white">{{ $course->academic_year }}</span>
             </div>
         </div>
+    </div>
+
+    <!-- TAB 3: DAFTAR PESERTA KELAS (MAHASISWA) -->
+    <div x-show="activeTab === 'students'" class="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs space-y-6">
+        <div class="flex justify-between items-center pb-4 border-b border-gray-100 dark:border-gray-700">
+            <div>
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    Daftar Peserta Terdaftar ({{ $course->students->count() }} Mahasiswa)
+                </h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Daftar mahasiswa yang secara resmi mengontrak mata kuliah ini.</p>
+            </div>
+        </div>
+
+        @if($course->students->isEmpty())
+            <div class="text-center py-8 text-gray-400 dark:text-gray-500 text-sm space-y-2">
+                <svg class="w-12 h-12 mx-auto text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                <p class="font-medium">Belum ada mahasiswa yang terdaftar di course ini.</p>
+            </div>
+        @else
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left text-gray-600 dark:text-gray-300">
+                    <thead class="bg-gray-50 dark:bg-gray-700/50 uppercase text-[11px] font-semibold text-gray-500 dark:text-gray-400">
+                        <tr>
+                            <th class="p-3">#</th>
+                            <th class="p-3">Nama Mahasiswa</th>
+                            <th class="p-3">NIM</th>
+                            <th class="p-3">Program Studi</th>
+                            <th class="p-3">Kelas</th>
+                            <th class="p-3">Kehadiran Presensi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                        @foreach($course->students as $index => $st)
+                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition">
+                                <td class="p-3 font-semibold text-gray-400">{{ $index + 1 }}</td>
+                                <td class="p-3">
+                                    <div class="font-bold text-gray-900 dark:text-white">{{ $st->name }}</div>
+                                    <div class="text-[11px] text-gray-400">{{ $st->email }}</div>
+                                </td>
+                                <td class="p-3 font-mono font-medium text-gray-700 dark:text-gray-300">{{ $st->nim ?? '-' }}</td>
+                                <td class="p-3">{{ $st->study_program ?? '-' }}</td>
+                                <td class="p-3">
+                                    <span class="px-2 py-0.5 font-bold bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 rounded-md">
+                                        {{ $st->class_name ?? 'Reguler' }}
+                                    </span>
+                                </td>
+                                <td class="p-3">
+                                    @php
+                                        $attendedCount = \App\Models\AttendanceRecord::where('student_id', $st->id)
+                                            ->whereHas('session.meeting', function($q) use ($course) {
+                                                $q->where('course_id', $course->id);
+                                            })
+                                            ->where('status', 'hadir')
+                                            ->count();
+                                        $totalSessions = \App\Models\AttendanceSession::whereHas('meeting', function($q) use ($course) {
+                                                $q->where('course_id', $course->id);
+                                            })->count();
+                                    @endphp
+                                    <span class="px-2 py-1 font-bold rounded-lg text-[11px] {{ $attendedCount > 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400' }}">
+                                        {{ $attendedCount }} / {{ $totalSessions }} Pertemuan
+                                    </span>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
     </div>
 
     <!-- TAB 2: PERTEMUAN 1-16 CONTENT -->
@@ -168,7 +241,7 @@
                         </form>
 
                         <!-- Action Toolbar: Tambah Materi, Pre-Test, Post-Test, Tugas, Absensi -->
-                        <div class="flex flex-wrap gap-2 pt-3 border-t-2 border-slate-900/80 dark:border-blue-800">
+                        <div class="flex flex-wrap gap-2 pt-3 border-t border-gray-200 dark:border-gray-700">
                             <button @click="openModal = 'add_material'" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                                 Upload Materi
@@ -332,7 +405,7 @@
                         </div>
 
                         <!-- SECTION 2: PRE-TEST & POST-TEST QUIZZES -->
-                        <div class="space-y-3 pt-4 border-t-2 border-slate-900/80 dark:border-blue-800">
+                        <div class="space-y-3 pt-4 border-t border-gray-200 dark:border-gray-700">
                             <h4 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
                                 <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                                 Kuis / Evaluasi (Pre-Test & Post-Test)
@@ -343,7 +416,7 @@
                             @else
                                 <div class="space-y-3">
                                     @foreach($meeting->quizzes as $quiz)
-                                        <div class="p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl space-y-3 shadow-2xs" x-data="{ showQuestions: false, addQ: false, editQuizModal: false }">
+                                        <div class="p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl space-y-3 shadow-2xs" x-data="{ showQuestions: false, addQ: false, editQuizModal: false, quizResultsModal: false }">
                                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                                 <div class="flex flex-wrap items-center gap-2">
                                                     <span class="px-2.5 py-0.5 text-xs font-bold uppercase rounded-md {{ $quiz->type === 'pre_test' ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300' : 'bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-300' }}">
@@ -353,6 +426,10 @@
                                                     <span class="text-xs text-gray-400">({{ $quiz->duration_minutes }} Menit • Max {{ $quiz->max_attempts }}x Percobaan)</span>
                                                 </div>
                                                 <div class="flex items-center gap-1.5 shrink-0">
+                                                    <button type="button" @click="quizResultsModal = true" class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200/60 dark:border-emerald-800/60 rounded-lg text-xs font-semibold transition">
+                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                                                        Hasil & Nilai ({{ $quiz->attempts->count() }})
+                                                    </button>
                                                     <button type="button" @click="showQuestions = !showQuestions" class="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200/60 dark:border-blue-800/60 rounded-lg text-xs font-semibold transition">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                                         <span x-show="!showQuestions">Soal ({{ $quiz->questions->count() }})</span>
@@ -370,6 +447,78 @@
                                                             Hapus
                                                         </button>
                                                     </form>
+                                                </div>
+                                            </div>
+
+                                            <!-- QUIZ RESULTS MODAL -->
+                                            <div x-show="quizResultsModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                                                <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-3xl w-full p-6 space-y-4 shadow-xl border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-y-auto" @click.outside="quizResultsModal = false">
+                                                    <div class="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-gray-700">
+                                                        <div>
+                                                            <h3 class="font-bold text-gray-900 dark:text-white text-base">Rekap Hasil Kuis — {{ $quiz->title }}</h3>
+                                                            <p class="text-xs text-gray-500">Tipe: {{ strtoupper(str_replace('_', ' ', $quiz->type)) }} • {{ $quiz->attempts->count() }} Percobaan Pengerjaan</p>
+                                                        </div>
+                                                        <button @click="quizResultsModal = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                                                    </div>
+
+                                                    @php
+                                                        $avgScore = $quiz->attempts->count() > 0 ? round($quiz->attempts->avg('score'), 1) : 0;
+                                                    @endphp
+
+                                                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-xl text-xs">
+                                                        <div>
+                                                            <span class="text-gray-400 block">Total Mengerjakan</span>
+                                                            <span class="font-bold text-gray-900 dark:text-white text-sm">{{ $quiz->attempts->count() }} Percobaan</span>
+                                                        </div>
+                                                        <div>
+                                                            <span class="text-gray-400 block">Rata-rata Nilai</span>
+                                                            <span class="font-bold text-emerald-600 dark:text-emerald-400 text-sm">{{ $avgScore }} / 100</span>
+                                                        </div>
+                                                        <div>
+                                                            <span class="text-gray-400 block">Durasi Kuis</span>
+                                                            <span class="font-bold text-gray-900 dark:text-white text-sm">{{ $quiz->duration_minutes }} Menit</span>
+                                                        </div>
+                                                    </div>
+
+                                                    @if($quiz->attempts->isEmpty())
+                                                        <div class="text-center py-6 text-gray-400 dark:text-gray-500 text-xs italic">
+                                                            Belum ada mahasiswa yang mengerjakan kuis ini.
+                                                        </div>
+                                                    @else
+                                                        <div class="overflow-x-auto">
+                                                            <table class="w-full text-xs text-left text-gray-600 dark:text-gray-300">
+                                                                <thead class="bg-gray-50 dark:bg-gray-700/50 uppercase text-[11px] font-semibold text-gray-500">
+                                                                    <tr>
+                                                                        <th class="p-3">#</th>
+                                                                        <th class="p-3">Mahasiswa</th>
+                                                                        <th class="p-3">Waktu Mulai</th>
+                                                                        <th class="p-3">Waktu Selesai</th>
+                                                                        <th class="p-3">Nilai Akhir</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                                                                    @foreach($quiz->attempts as $attIdx => $att)
+                                                                        <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition">
+                                                                            <td class="p-3 text-gray-400 font-semibold">{{ $attIdx + 1 }}</td>
+                                                                            <td class="p-3">
+                                                                                <div class="font-bold text-gray-900 dark:text-white">{{ $att->student->name ?? 'Mahasiswa' }}</div>
+                                                                                <div class="text-[11px] text-gray-400">{{ $att->student->email ?? '-' }}</div>
+                                                                            </td>
+                                                                            <td class="p-3 text-gray-500">{{ $att->started_at ? $att->started_at->format('d M Y H:i') : '-' }}</td>
+                                                                            <td class="p-3 text-gray-500">{{ $att->completed_at ? $att->completed_at->format('d M Y H:i') : 'Sedang Pengerjaan' }}</td>
+                                                                            <td class="p-3 font-bold text-emerald-600 dark:text-emerald-400 text-sm">
+                                                                                {{ $att->score }} <span class="text-xs text-gray-400 font-normal">/ 100</span>
+                                                                            </td>
+                                                                        </tr>
+                                                                    @endforeach
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    @endif
+
+                                                    <div class="flex justify-end pt-2 border-t border-gray-100 dark:border-gray-700">
+                                                        <button type="button" @click="quizResultsModal = false" class="px-4 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-semibold rounded-xl hover:bg-gray-200 transition">Tutup</button>
+                                                    </div>
                                                 </div>
                                             </div>
 
@@ -557,7 +706,7 @@
                         </div>
 
                         <!-- SECTION 3: TUGAS / ASSIGNMENT -->
-                        <div class="space-y-3 pt-4 border-t-2 border-slate-900/80 dark:border-blue-800">
+                        <div class="space-y-3 pt-4 border-t border-gray-200 dark:border-gray-700">
                             <h4 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
                                 <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
                                 Tugas Mahasiswa (Assignment)
@@ -568,7 +717,7 @@
                             @else
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                                     @foreach($meeting->assignments as $assignment)
-                                        <div class="p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl space-y-2 shadow-2xs" x-data="{ editAssignmentModal: false }">
+                                        <div class="p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl space-y-2 shadow-2xs" x-data="{ editAssignmentModal: false, submissionsModal: false }">
                                             <div class="flex justify-between items-start gap-3">
                                                 <div>
                                                     <h5 class="font-bold text-gray-900 dark:text-white text-sm">{{ $assignment->title }}</h5>
@@ -579,6 +728,10 @@
                                                     @endif
                                                 </div>
                                                 <div class="flex items-center gap-1.5 shrink-0">
+                                                    <button type="button" @click="submissionsModal = true" class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200/60 dark:border-indigo-800/60 rounded-lg text-xs font-semibold transition">
+                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 01-2-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                                        Pengumpulan & Penilaian ({{ $assignment->submissions->count() }})
+                                                    </button>
                                                     <button type="button" @click="editAssignmentModal = true" class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200/60 dark:border-amber-800/60 rounded-lg text-xs font-semibold transition">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                                         Edit
@@ -597,6 +750,84 @@
                                             <div class="flex items-center justify-between text-xs text-gray-600 dark:text-gray-300 pt-2 border-t border-gray-100 dark:border-gray-700">
                                                 <span>Deadline: <strong class="text-amber-600 dark:text-amber-400">{{ $assignment->deadline ? $assignment->deadline->format('d M Y H:i') : '-' }}</strong></span>
                                                 <span>Max Score: <strong>{{ $assignment->max_score }}</strong></span>
+                                            </div>
+
+                                            <!-- ASSIGNMENT SUBMISSIONS & GRADING MODAL -->
+                                            <div x-show="submissionsModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                                                <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-4xl w-full p-6 space-y-4 shadow-xl border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-y-auto" @click.outside="submissionsModal = false">
+                                                    <div class="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-gray-700">
+                                                        <div>
+                                                            <h3 class="font-bold text-gray-900 dark:text-white text-base">Pengumpulan Tugas — {{ $assignment->title }}</h3>
+                                                            <p class="text-xs text-gray-500">Max Score: {{ $assignment->max_score }} • Deadline: {{ $assignment->deadline ? $assignment->deadline->format('d M Y, H:i') : '-' }}</p>
+                                                        </div>
+                                                        <button @click="submissionsModal = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                                                    </div>
+
+                                                    @if($assignment->submissions->isEmpty())
+                                                        <div class="text-center py-6 text-gray-400 dark:text-gray-500 text-xs italic">
+                                                            Belum ada mahasiswa yang mengumpulkan tugas ini.
+                                                        </div>
+                                                    @else
+                                                        <div class="overflow-x-auto">
+                                                            <table class="w-full text-xs text-left text-gray-600 dark:text-gray-300">
+                                                                <thead class="bg-gray-50 dark:bg-gray-700/50 uppercase text-[11px] font-semibold text-gray-500">
+                                                                    <tr>
+                                                                        <th class="p-3">#</th>
+                                                                        <th class="p-3">Mahasiswa</th>
+                                                                        <th class="p-3">Waktu Pengiriman</th>
+                                                                        <th class="p-3">Jawaban / File</th>
+                                                                        <th class="p-3">Input Nilai</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                                                                    @foreach($assignment->submissions as $subIdx => $sub)
+                                                                        <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition">
+                                                                            <td class="p-3 text-gray-400 font-semibold">{{ $subIdx + 1 }}</td>
+                                                                            <td class="p-3">
+                                                                                <div class="font-bold text-gray-900 dark:text-white">{{ $sub->student->name ?? 'Mahasiswa' }}</div>
+                                                                                <div class="text-[11px] text-gray-400">{{ $sub->student->email ?? '-' }}</div>
+                                                                            </td>
+                                                                            <td class="p-3 text-gray-500">
+                                                                                {{ $sub->submitted_at ? $sub->submitted_at->format('d M Y H:i') : '-' }}
+                                                                                @if($assignment->deadline && $sub->submitted_at && $sub->submitted_at->gt($assignment->deadline))
+                                                                                    <span class="block text-[10px] text-rose-500 font-bold">Terlambat</span>
+                                                                                @endif
+                                                                            </td>
+                                                                            <td class="p-3">
+                                                                                @if($sub->submission_type === 'pdf' && $sub->file_path)
+                                                                                    <a href="{{ route('dosen.submissions.download', $sub) }}" target="_blank" class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-lg text-xs font-semibold hover:bg-red-100 transition">
+                                                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                                                                        Lihat File PDF ({{ $sub->file_name ?? 'Jawaban.pdf' }})
+                                                                                    </a>
+                                                                                @elseif($sub->content)
+                                                                                    <div class="p-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600 text-xs font-mono max-h-24 overflow-y-auto">
+                                                                                        {!! nl2br(e($sub->content)) !!}
+                                                                                    </div>
+                                                                                @else
+                                                                                    <span class="text-gray-400 italic">Tidak ada konten</span>
+                                                                                @endif
+                                                                            </td>
+                                                                            <td class="p-3">
+                                                                                <form action="{{ route('dosen.submissions.grade', $sub) }}" method="POST" class="flex items-center gap-2">
+                                                                                    @csrf
+                                                                                    <input type="number" name="score" value="{{ $sub->score }}" min="0" max="{{ $assignment->max_score }}" placeholder="0-{{ $assignment->max_score }}" required class="w-20 px-2 py-1 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-xs font-bold text-center">
+                                                                                    <span class="text-xs text-gray-400">/ {{ $assignment->max_score }}</span>
+                                                                                    <button type="submit" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition shrink-0">
+                                                                                        Simpan
+                                                                                    </button>
+                                                                                </form>
+                                                                            </td>
+                                                                        </tr>
+                                                                    @endforeach
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    @endif
+
+                                                    <div class="flex justify-end pt-2 border-t border-gray-100 dark:border-gray-700">
+                                                        <button type="button" @click="submissionsModal = false" class="px-4 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-semibold rounded-xl hover:bg-gray-200 transition">Tutup</button>
+                                                    </div>
+                                                </div>
                                             </div>
 
                                             <!-- EDIT ASSIGNMENT MODAL -->
@@ -650,7 +881,7 @@
                         </div>
 
                         <!-- SECTION 4: ABSENSI / ATTENDANCE -->
-                        <div class="space-y-3 pt-4 border-t-2 border-slate-900/80 dark:border-blue-800">
+                        <div class="space-y-3 pt-4 border-t border-gray-200 dark:border-gray-700">
                             <div class="flex justify-between items-center">
                                 <h4 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
                                     <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>

@@ -128,8 +128,8 @@ class LmsSeeder extends Seeder
             ],
         ];
 
-        foreach ($coursesData as $cData) {
-            $cData['teacher_id'] = $dosen->id;
+        foreach ($coursesData as $idx => $cData) {
+            $cData['teacher_id'] = ($idx === 1) ? $dosen2->id : $dosen->id;
             $course = Course::firstOrCreate(['code' => $cData['code']], $cData);
 
             // Enroll all demo students to published courses

@@ -26,7 +26,7 @@ class CourseController extends Controller
     {
         $this->ensureAuth();
 
-        $query = Course::where('teacher_id', Auth::id());
+        $query = Course::query();
 
         if ($request->filled('search')) {
             $search = $request->input('search');
@@ -100,8 +100,9 @@ class CourseController extends Controller
 
         $course->load([
             'teacher',
+            'students',
             'meetings' => function ($q) {
-                $q->with(['materials.arAssets', 'quizzes.questions', 'assignments', 'attendanceSession.records.student']);
+                $q->with(['materials.arAssets', 'quizzes.questions', 'quizzes.attempts.student', 'assignments.submissions.student', 'attendanceSession.records.student']);
             }
         ]);
 
@@ -161,7 +162,7 @@ class CourseController extends Controller
 
     private function authorizeCourse(Course $course)
     {
-        if ($course->teacher_id !== Auth::id()) {
+        if (Auth::check() && Auth::user()->role === 'mahasiswa') {
             abort(403, 'Anda tidak memiliki akses untuk mengelola course ini.');
         }
     }

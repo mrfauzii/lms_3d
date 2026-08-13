@@ -24,7 +24,6 @@ class ArAssetController extends Controller
     public function index(Request $request)
     {
         $this->ensureAuth();
-
         $tab = $request->input('tab', 'my');
 
         if ($tab === 'shared') {
@@ -53,8 +52,6 @@ class ArAssetController extends Controller
 
     public function create()
     {
-        $this->ensureAuth();
-
         return view('pages.dosen.ar_assets.create', [
             'title' => 'Tambah AR Asset Baru',
         ]);
@@ -62,8 +59,6 @@ class ArAssetController extends Controller
 
     public function store(Request $request)
     {
-        $this->ensureAuth();
-
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -104,7 +99,6 @@ class ArAssetController extends Controller
 
     public function show(ArAsset $arAsset)
     {
-        $this->ensureAuth();
         $this->authorizeView($arAsset);
 
         $arAsset->load(['owner', 'materials.meeting.course']);
@@ -117,7 +111,6 @@ class ArAssetController extends Controller
 
     public function edit(ArAsset $arAsset)
     {
-        $this->ensureAuth();
         $this->authorizeOwner($arAsset);
 
         return view('pages.dosen.ar_assets.edit', [
@@ -128,7 +121,6 @@ class ArAssetController extends Controller
 
     public function update(Request $request, ArAsset $arAsset)
     {
-        $this->ensureAuth();
         $this->authorizeOwner($arAsset);
 
         $validated = $request->validate([
@@ -197,7 +189,6 @@ class ArAssetController extends Controller
 
     public function downloadFile(ArAsset $arAsset, string $type)
     {
-        $this->ensureAuth();
         $this->authorizeView($arAsset);
 
         $pathMap = [
