@@ -800,8 +800,8 @@
                                                                                         Lihat File PDF ({{ $sub->file_name ?? 'Jawaban.pdf' }})
                                                                                     </a>
                                                                                 @elseif($sub->content)
-                                                                                    <div class="p-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600 text-xs font-mono max-h-24 overflow-y-auto">
-                                                                                        {!! nl2br(e($sub->content)) !!}
+                                                                                    <div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-xl border border-gray-200 dark:border-gray-600 text-xs prose dark:prose-invert max-w-none max-h-36 overflow-y-auto">
+                                                                                        {!! $sub->content !!}
                                                                                     </div>
                                                                                 @else
                                                                                     <span class="text-gray-400 italic">Tidak ada konten</span>
