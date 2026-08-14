@@ -18,44 +18,68 @@
 
     <!-- Quick Stats Cards Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <div class="p-5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <!-- Card 1: Course Saya -->
+        <div class="p-5 bg-white dark:bg-gray-800 border border-blue-200 dark:border-blue-800/60 rounded-2xl shadow-xs flex flex-col justify-between space-y-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Course Saya</p>
+                    <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">{{ $coursesWithProgress->count() }} Mata Kuliah</h3>
+                </div>
             </div>
-            <div>
-                <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Course Saya</p>
-                <h3 class="text-xl font-extrabold text-gray-900 dark:text-white">{{ $coursesWithProgress->count() }} Mata Kuliah</h3>
-            </div>
+            <a href="{{ route('student.courses.index') }}" class="w-full py-1.5 px-3 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/80 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1">
+                Semua Course Saya ➔
+            </a>
         </div>
 
-        <div class="p-5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        <!-- Card 2: Pre-Test Perlu Dikerjakan -->
+        <div class="p-5 bg-white dark:bg-gray-800 border border-amber-200 dark:border-amber-800/60 rounded-2xl shadow-xs flex flex-col justify-between space-y-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Pre-Test Perlu Dikerjakan</p>
+                    <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">{{ $pendingPreTests->count() }} Pre-Test</h3>
+                </div>
             </div>
-            <div>
-                <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Pre-Test Perlu Dikerjakan</p>
-                <h3 class="text-xl font-extrabold text-gray-900 dark:text-white">{{ $pendingPreTests->count() }} Pre-Test</h3>
-            </div>
+            <a href="#pretest-section" class="w-full py-1.5 px-3 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/80 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1">
+                Daftar Pre-Test ➔
+            </a>
         </div>
 
-        <div class="p-5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <!-- Card 3: Tugas Pembelajaran -->
+        <div class="p-5 bg-white dark:bg-gray-800 border border-purple-200 dark:border-purple-800/60 rounded-2xl shadow-xs flex flex-col justify-between space-y-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Tugas Pembelajaran</p>
+                    <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">{{ $unsubmittedAssignmentsCount }} Belum Submit</h3>
+                </div>
             </div>
-            <div>
-                <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Tugas Pembelajaran</p>
-                <h3 class="text-xl font-extrabold text-gray-900 dark:text-white">{{ $availableAssignments->count() }} Tugas</h3>
-            </div>
+            <a href="{{ route('student.assignments.index') }}" class="w-full py-1.5 px-3 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900/80 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1">
+                Fitur Tugas Pembelajaran ➔
+            </a>
         </div>
 
-        <div class="p-5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <!-- Card 4: Total Progress Saya -->
+        <div class="p-5 bg-white dark:bg-gray-800 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl shadow-xs flex flex-col justify-between space-y-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z"/></svg>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Total Progress Saya</p>
+                    <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">{{ $totalProgressPercentage }}% Selesai</h3>
+                </div>
             </div>
-            <div>
-                <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Post-Test Pembelajaran</p>
-                <h3 class="text-xl font-extrabold text-gray-900 dark:text-white">{{ $pendingPostTests->count() }} Post-Test</h3>
-            </div>
+            <a href="{{ route('student.progress') }}" class="w-full py-1.5 px-3 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1">
+                Progress Saya ➔
+            </a>
         </div>
     </div>
 
@@ -113,23 +137,23 @@
     <!-- Aktivitas Pembelajaran Section -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Pre-Test / Tasks Alert -->
-        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-6 shadow-xs space-y-4">
+        <div id="pretest-section" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-6 shadow-xs space-y-4 scroll-mt-6">
             <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
                 <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                 Pre-Test Perlu Dikerjakan
             </h2>
 
             @if($pendingPreTests->isEmpty())
-                <p class="text-xs text-gray-400 italic">Tidak ada Pre-Test yang tertunda saat ini.</p>
+                <p class="text-xs text-gray-400 italic py-4 text-center">Tidak ada Pre-Test yang tertunda saat ini.</p>
             @else
-                <div class="space-y-3 divide-y divide-gray-100 dark:divide-gray-700">
+                <div class="space-y-2.5">
                     @foreach($pendingPreTests as $quiz)
-                        <div class="pt-3 first:pt-0 flex items-center justify-between gap-4">
+                        <div class="p-3 bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/50 rounded-xl flex items-center justify-between gap-4 shadow-2xs hover:bg-amber-50 dark:hover:bg-amber-950/40 transition">
                             <div>
                                 <h4 class="text-xs font-bold text-gray-900 dark:text-white">{{ $quiz->title }}</h4>
                                 <p class="text-[11px] text-gray-500 dark:text-gray-400">{{ $quiz->meeting->course->name }} • Pertemuan {{ $quiz->meeting->meeting_number }}</p>
                             </div>
-                            <a href="{{ route('student.quizzes.show', $quiz) }}" class="shrink-0 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg transition shadow-xs">
+                            <a href="{{ route('student.quizzes.show', $quiz) }}" class="shrink-0 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg transition shadow-2xs">
                                 Kerjakan
                             </a>
                         </div>
@@ -138,38 +162,76 @@
             @endif
         </div>
 
-        <!-- Assignments Alert -->
-        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-6 shadow-xs space-y-4">
-            <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <svg class="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                Tugas Pembelajaran Terbaru
-            </h2>
+        <!-- Aktivitas Terbaru Feed (Paginated 4 items per page, max 20) -->
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-6 shadow-xs space-y-4"
+             x-data="{ page: 1, pageSize: 4, total: {{ $recentActivities->count() }} }">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Aktivitas Pembelajaran Terbaru
+                </h2>
+                <span class="text-[11px] font-medium text-gray-400">
+                    Hal <span x-text="page"></span>/<span x-text="Math.max(1, Math.ceil(total / pageSize))"></span>
+                </span>
+            </div>
 
-            @if($availableAssignments->isEmpty())
-                <p class="text-xs text-gray-400 italic">Belum ada tugas pembelajaran.</p>
+            @if($recentActivities->isEmpty())
+                <p class="text-xs text-gray-400 italic py-4 text-center">Belum ada aktivitas pembelajaran dari Dosen saat ini.</p>
             @else
-                <div class="space-y-3 divide-y divide-gray-100 dark:divide-gray-700">
-                    @foreach($availableAssignments as $assign)
-                        @php $sub = $assign->submissions->first(); @endphp
-                        <div class="pt-3 first:pt-0 flex items-center justify-between gap-4">
-                            <div>
-                                <h4 class="text-xs font-bold text-gray-900 dark:text-white">{{ $assign->title }}</h4>
-                                <p class="text-[11px] text-gray-500 dark:text-gray-400">{{ $assign->meeting->course->name }} • Deadline: {{ $assign->deadline ? $assign->deadline->format('d M Y, H:i') : '-' }}</p>
-                            </div>
-                            <div>
-                                @if($sub)
-                                    <span class="px-2.5 py-1 text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded-lg inline-flex items-center gap-1">
-                                        ✓ Submitted
+                <div class="space-y-2.5 min-h-[250px]">
+                    @foreach($recentActivities as $index => $act)
+                        <div x-show="Math.floor({{ $index }} / pageSize) + 1 === page" 
+                             x-cloak 
+                             class="p-3 bg-gray-50/70 dark:bg-gray-750 border border-gray-200/80 dark:border-gray-700/60 rounded-xl flex items-center justify-between gap-3 group hover:border-indigo-300 dark:hover:border-indigo-700/60 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20 transition shadow-2xs">
+                            <div class="space-y-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide border rounded-md {{ $act['badge_bg'] }}">
+                                        {{ $act['category'] }}
                                     </span>
-                                @else
-                                    <a href="{{ route('student.assignments.show', $assign) }}" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition shadow-xs">
-                                        Kirim Tugas
-                                    </a>
-                                @endif
+                                    <span class="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1 font-medium">
+                                        <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        {{ $act['time_formatted'] }} <span class="text-gray-400">({{ $act['diff_time'] }})</span>
+                                    </span>
+                                </div>
+                                <h4 class="text-xs font-bold text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition line-clamp-1">
+                                    <a href="{{ $act['url'] }}">{{ $act['title'] }}</a>
+                                </h4>
+                                <p class="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                                    {{ $act['course_name'] }} • {{ $act['meeting_name'] }}
+                                </p>
                             </div>
+
+                            <a href="{{ $act['url'] }}" class="shrink-0 px-3 py-1.5 bg-white dark:bg-gray-800 hover:bg-indigo-600 hover:text-white text-indigo-600 dark:text-indigo-300 text-xs font-bold rounded-lg transition border border-indigo-200 dark:border-indigo-800 shadow-2xs">
+                                Buka ↗
+                            </a>
                         </div>
                     @endforeach
                 </div>
+
+                <!-- Pagination Controls -->
+                @if($recentActivities->count() > 4)
+                    <div class="pt-3 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between text-xs">
+                        <button type="button" 
+                                @click="if (page > 1) page--" 
+                                :disabled="page === 1"
+                                :class="page === 1 ? 'opacity-30 cursor-not-allowed text-gray-400' : 'text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer font-bold'"
+                                class="inline-flex items-center gap-1 transition">
+                            ← Sebelumnya
+                        </button>
+
+                        <span class="text-[11px] text-gray-400 font-medium">
+                            <span x-text="(page - 1) * pageSize + 1"></span>-<span x-text="Math.min(page * pageSize, total)"></span> dari {{ $recentActivities->count() }} aktivitas
+                        </span>
+
+                        <button type="button" 
+                                @click="if (page * pageSize < total) page++" 
+                                :disabled="page * pageSize >= total"
+                                :class="page * pageSize >= total ? 'opacity-30 cursor-not-allowed text-gray-400' : 'text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer font-bold'"
+                                class="inline-flex items-center gap-1 transition">
+                            Berikutnya →
+                        </button>
+                    </div>
+                @endif
             @endif
         </div>
     </div>
