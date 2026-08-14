@@ -163,7 +163,7 @@
         <!-- 16 Meetings Accordion -->
         <div class="space-y-4">
             @foreach($course->meetings as $meeting)
-                <div class="bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-2xl shadow-xs overflow-hidden transition" x-data="{ openModal: null, editMeeting: false }">
+                <div class="bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-2xl shadow-xs overflow-hidden transition" x-data="{ showAddMaterial: false, showAddQuiz: false, showAddAssignment: false, editMeeting: false }">
 
                     <!-- Accordion Header -->
                     <div class="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer hover:bg-gray-50/70 dark:hover:bg-gray-700/30 select-none" @click="activeMeeting = (activeMeeting === {{ $meeting->meeting_number }} ? null : {{ $meeting->meeting_number }})">
@@ -242,28 +242,163 @@
 
                         <!-- Action Toolbar: Tambah Materi, Pre-Test, Post-Test, Tugas, Absensi -->
                         <div class="flex flex-wrap gap-2 pt-3 border-t border-gray-200 dark:border-gray-700">
-                            <button @click="openModal = 'add_material'" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5">
+                            <button type="button" @click="showAddMaterial = !showAddMaterial; showAddQuiz = false; showAddAssignment = false; if(showAddMaterial) $nextTick(() => $refs.addMaterialForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5 shadow-xs">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                Upload Materi
+                                <span x-text="showAddMaterial ? 'Tutup Form' : 'Upload Materi'"></span>
                             </button>
-                            <button @click="openModal = 'add_quiz'" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5">
+                            <button type="button" @click="showAddQuiz = !showAddQuiz; showAddMaterial = false; showAddAssignment = false; if(showAddQuiz) $nextTick(() => $refs.addQuizForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5 shadow-xs">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                Buat Pre/Post-Test
+                                <span x-text="showAddQuiz ? 'Tutup Form' : 'Buat Pre/Post-Test'"></span>
                             </button>
-                            <button @click="openModal = 'add_assignment'" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5">
+                            <button type="button" @click="showAddAssignment = !showAddAssignment; showAddMaterial = false; showAddQuiz = false; if(showAddAssignment) $nextTick(() => $refs.addAssignmentForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5 shadow-xs">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                Buat Tugas
+                                <span x-text="showAddAssignment ? 'Tutup Form' : 'Buat Tugas'"></span>
                             </button>
                             @if(!$meeting->attendanceSession)
                                 <form action="{{ route('dosen.meetings.attendance.store', $meeting) }}" method="POST" class="inline">
                                     @csrf
-                                    <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5">
+                                    <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5 shadow-xs">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                         Buka Sesi Absensi
                                     </button>
                                 </form>
                             @endif
                         </div>
+
+                        <!-- INLINE FORM 1: UPLOAD MATERI -->
+                        <form x-show="showAddMaterial" x-collapse x-ref="addMaterialForm" action="{{ route('dosen.meetings.materials.store', $meeting) }}" method="POST" enctype="multipart/form-data" class="p-5 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-2xl space-y-4 text-xs shadow-xs my-3">
+                            @csrf
+                            <div class="flex justify-between items-center pb-2 border-b border-blue-200 dark:border-blue-800">
+                                <h4 class="font-bold text-blue-900 dark:text-blue-200 text-sm">Upload Materi Pembelajaran Baru — Pertemuan {{ $meeting->meeting_number }}</h4>
+                                <button type="button" @click="showAddMaterial = false" class="text-gray-400 hover:text-gray-600 font-bold text-lg">&times;</button>
+                            </div>
+                            <div>
+                                <label class="font-bold text-gray-700 dark:text-gray-300">Judul Materi *</label>
+                                <input type="text" name="title" required placeholder="Contoh: Modul Transmisi Roda Gigi" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                            </div>
+                            <div>
+                                <x-form.rich-editor name="description" label="Deskripsi / Isi Materi" placeholder="Tuliskan rangkuman atau isi materi pembelajaran di sini..." />
+                            </div>
+                            <div>
+                                <label class="font-bold text-gray-700 dark:text-gray-300">Upload File (PDF, DOCX, PPTX, XLSX, ZIP, Gambar, Video)</label>
+                                <input type="file" name="file" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                            </div>
+                            <div>
+                                <label class="font-bold text-indigo-600 dark:text-indigo-400">Hubungkan AR Asset (Opsional)</label>
+                                <select name="ar_asset_id" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                    <option value="">-- Tidak menghubungkan AR Asset --</option>
+                                    @foreach($availableArAssets as $assetOpt)
+                                        <option value="{{ $assetOpt->id }}">{{ $assetOpt->title }} ({{ ucfirst($assetOpt->visibility) }})</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <input type="hidden" name="status" value="published">
+                            <div class="flex justify-end gap-2 pt-2 border-t border-blue-200 dark:border-blue-800">
+                                <button type="button" @click="showAddMaterial = false" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl hover:bg-gray-200 transition">Batal</button>
+                                <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition shadow-xs">Simpan Materi</button>
+                            </div>
+                        </form>
+
+                        <!-- INLINE FORM 2: BUAT KUIS -->
+                        <form x-show="showAddQuiz" x-collapse x-ref="addQuizForm" action="{{ route('dosen.meetings.quizzes.store', $meeting) }}" method="POST" class="p-5 bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-2xl space-y-4 text-xs shadow-xs my-3">
+                            @csrf
+                            <div class="flex justify-between items-center pb-2 border-b border-indigo-200 dark:border-indigo-800">
+                                <h4 class="font-bold text-indigo-900 dark:text-indigo-200 text-sm">Buat Pre/Post-Test Baru — Pertemuan {{ $meeting->meeting_number }}</h4>
+                                <button type="button" @click="showAddQuiz = false" class="text-gray-400 hover:text-gray-600 font-bold text-lg">&times;</button>
+                            </div>
+                            <div>
+                                <label class="font-bold text-gray-700 dark:text-gray-300">Judul Kuis *</label>
+                                <input type="text" name="title" required placeholder="Contoh: Pre-Test Pemahaman Komponen" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                            </div>
+                            <div>
+                                <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Kuis *</label>
+                                <select name="type" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                    <option value="pre_test">Pre-Test</option>
+                                    <option value="post_test">Post-Test</option>
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Durasi (Menit)</label>
+                                    <input type="number" name="duration_minutes" value="15" min="1" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Maks Percobaan</label>
+                                    <input type="number" name="max_attempts" value="1" min="1" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Tata Letak Soal</label>
+                                    <select name="layout" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                        <option value="all_in_one">Semua Soal (1 Halaman)</option>
+                                        <option value="one_per_page">1 Soal Per Halaman (Navigasi Grid)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Metode Penilaian</label>
+                                    <select name="grading_method" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                        <option value="highest">Nilai Tertinggi</option>
+                                        <option value="average">Nilai Rata-rata</option>
+                                        <option value="latest">Percobaan Terakhir</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="font-bold text-gray-700 dark:text-gray-300">Kata Sandi Masuk / Passcode (Opsional)</label>
+                                <input type="text" name="passcode" placeholder="Kosongkan jika tidak ada password" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl font-mono">
+                            </div>
+                            <div class="flex gap-4 pt-1">
+                                <label class="flex items-center gap-2 cursor-pointer font-semibold text-gray-700 dark:text-gray-300">
+                                    <input type="checkbox" name="shuffle_questions" value="1" class="w-4 h-4 text-indigo-600 rounded">
+                                    Acak Urutan Soal
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer font-semibold text-gray-700 dark:text-gray-300">
+                                    <input type="checkbox" name="shuffle_options" value="1" class="w-4 h-4 text-indigo-600 rounded">
+                                    Acak Urutan Opsi Jawaban
+                                </label>
+                            </div>
+                            <input type="hidden" name="status" value="published">
+                            <div class="flex justify-end gap-2 pt-2 border-t border-indigo-200 dark:border-indigo-800">
+                                <button type="button" @click="showAddQuiz = false" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl hover:bg-gray-200 transition">Batal</button>
+                                <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition shadow-xs">Simpan Kuis</button>
+                            </div>
+                        </form>
+
+                        <!-- INLINE FORM 3: BUAT TUGAS -->
+                        <form x-show="showAddAssignment" x-collapse x-ref="addAssignmentForm" action="{{ route('dosen.meetings.assignments.store', $meeting) }}" method="POST" enctype="multipart/form-data" class="p-5 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl space-y-4 text-xs shadow-xs my-3">
+                            @csrf
+                            <div class="flex justify-between items-center pb-2 border-b border-amber-200 dark:border-amber-800">
+                                <h4 class="font-bold text-amber-900 dark:text-amber-200 text-sm">Buat Tugas Baru — Pertemuan {{ $meeting->meeting_number }}</h4>
+                                <button type="button" @click="showAddAssignment = false" class="text-gray-400 hover:text-gray-600 font-bold text-lg">&times;</button>
+                            </div>
+                            <div>
+                                <label class="font-bold text-gray-700 dark:text-gray-300">Judul Tugas *</label>
+                                <input type="text" name="title" required placeholder="Contoh: Analisis Rasion Gear Transmisi" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                            </div>
+                            <div>
+                                <x-form.rich-editor name="instructions" label="Instruksi Tugas" placeholder="Tuliskan petunjuk pengerjaan tugas, kriteria penilaian, atau format jawaban..." required />
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Deadline *</label>
+                                    <input type="datetime-local" name="deadline" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Nilai Maksimal</label>
+                                    <input type="number" name="max_score" value="100" min="1" max="100" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="font-bold text-gray-700 dark:text-gray-300">Lampiran Soal/Panduan (Opsional)</label>
+                                <input type="file" name="file" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                            </div>
+                            <input type="hidden" name="status" value="published">
+                            <div class="flex justify-end gap-2 pt-2 border-t border-amber-200 dark:border-amber-800">
+                                <button type="button" @click="showAddAssignment = false" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl hover:bg-gray-200 transition">Batal</button>
+                                <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl transition shadow-xs">Simpan Tugas</button>
+                            </div>
+                        </form>
 
                         <!-- SECTION 1: MATERI & AR ATTACHMENTS -->
                         <div class="space-y-3">
@@ -277,7 +412,7 @@
                             @else
                                 <div class="space-y-4">
                                     @foreach($meeting->materials as $material)
-                                        <div class="p-5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl space-y-4 shadow-2xs" x-data="{ editMaterialModal: false }">
+                                        <div class="p-5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl space-y-4 shadow-2xs" x-data="{ editMaterial: false }">
                                             <!-- Top Bar: Badge, Title & Edit/Delete Buttons -->
                                             <div class="flex justify-between items-start gap-4 pb-3 border-b border-gray-100 dark:border-gray-700/60">
                                                 <div>
@@ -288,9 +423,9 @@
                                                 </div>
 
                                                 <div class="flex items-center gap-1.5 shrink-0">
-                                                    <button type="button" @click="editMaterialModal = true" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200/60 dark:border-amber-800/60 rounded-lg text-xs font-semibold transition">
+                                                    <button type="button" @click="editMaterial = !editMaterial; if(editMaterial) $nextTick(() => $refs.editMaterialForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200/60 dark:border-amber-800/60 rounded-lg text-xs font-semibold transition">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                        Edit
+                                                        <span x-text="editMaterial ? 'Batal' : 'Edit'"></span>
                                                     </button>
                                                     <form action="{{ route('dosen.materials.destroy', $material) }}" method="POST" onsubmit="return confirm('Hapus materi ini?')" class="inline">
                                                         @csrf
@@ -364,39 +499,37 @@
                                                 </form>
                                             </div>
 
-                                            <!-- EDIT MATERIAL MODAL -->
-                                            <div x-show="editMaterialModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                                                <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-3xl w-full p-6 space-y-4 shadow-xl border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-y-auto" @click.outside="editMaterialModal = false">
-                                                    <div class="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-gray-700">
-                                                        <h3 class="font-bold text-gray-900 dark:text-white text-base">Edit Materi — {{ $material->title }}</h3>
-                                                        <button @click="editMaterialModal = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
-                                                    </div>
-
-                                                    <form action="{{ route('dosen.materials.update', $material) }}" method="POST" enctype="multipart/form-data" class="space-y-4 text-xs">
-                                                        @csrf
-                                                        @method('PUT')
-                                                        <div>
-                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Judul Materi *</label>
-                                                            <input type="text" name="title" value="{{ $material->title }}" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                        </div>
-                                                        <div>
-                                                            <x-form.rich-editor name="description" label="Deskripsi / Isi Materi" :value="$material->description" placeholder="Tuliskan rangkuman atau isi materi pembelajaran di sini..." />
-                                                        </div>
-                                                        <div>
-                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Ganti File (Opsional)</label>
-                                                            @if($material->file_name)
-                                                                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">File saat ini: <strong class="text-gray-700 dark:text-gray-300">{{ $material->file_name }}</strong></p>
-                                                            @endif
-                                                            <input type="file" name="file" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                        </div>
-                                                        <input type="hidden" name="status" value="published">
-
-                                                        <div class="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
-                                                            <button type="button" @click="editMaterialModal = false" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition">Batal</button>
-                                                            <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition">Simpan Perubahan</button>
-                                                        </div>
-                                                    </form>
+                                            <!-- INLINE EDIT MATERIAL FORM -->
+                                            <div x-show="editMaterial" x-collapse x-ref="editMaterialForm" class="p-4 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl space-y-3 mt-3 text-xs">
+                                                <div class="flex justify-between items-center pb-2 border-b border-amber-200 dark:border-amber-800">
+                                                    <h5 class="font-bold text-amber-900 dark:text-amber-200 text-sm">Edit Materi — {{ $material->title }}</h5>
+                                                    <button type="button" @click="editMaterial = false" class="text-gray-400 hover:text-gray-600 font-bold">&times;</button>
                                                 </div>
+
+                                                <form action="{{ route('dosen.materials.update', $material) }}" method="POST" enctype="multipart/form-data" class="space-y-3">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    <div>
+                                                        <label class="font-bold text-gray-700 dark:text-gray-300">Judul Materi *</label>
+                                                        <input type="text" name="title" value="{{ $material->title }}" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                                    </div>
+                                                    <div>
+                                                        <x-form.rich-editor name="description" label="Deskripsi / Isi Materi" :value="$material->description" placeholder="Tuliskan rangkuman atau isi materi pembelajaran di sini..." />
+                                                    </div>
+                                                    <div>
+                                                        <label class="font-bold text-gray-700 dark:text-gray-300">Ganti File (Opsional)</label>
+                                                        @if($material->file_name)
+                                                            <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">File saat ini: <strong class="text-gray-700 dark:text-gray-300">{{ $material->file_name }}</strong></p>
+                                                        @endif
+                                                        <input type="file" name="file" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                                    </div>
+                                                    <input type="hidden" name="status" value="published">
+
+                                                    <div class="flex justify-end gap-2 pt-2 border-t border-amber-200 dark:border-amber-800">
+                                                        <button type="button" @click="editMaterial = false" class="px-4 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl hover:bg-gray-200 transition">Batal</button>
+                                                        <button type="submit" class="px-5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition">Simpan Perubahan</button>
+                                                    </div>
+                                                </form>
                                             </div>
                                         </div>
                                     @endforeach
@@ -426,18 +559,18 @@
                                                     <span class="text-xs text-gray-400">({{ $quiz->duration_minutes }} Menit • Max {{ $quiz->max_attempts }}x Percobaan)</span>
                                                 </div>
                                                 <div class="flex items-center gap-1.5 shrink-0">
-                                                    <button type="button" @click="quizResultsModal = true" class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200/60 dark:border-emerald-800/60 rounded-lg text-xs font-semibold transition">
+                                                    <button type="button" @click="quizResultsModal = !quizResultsModal; editQuizModal = false; showQuestions = false; if(quizResultsModal) $nextTick(() => $refs.quizResultsPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))" class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200/60 dark:border-emerald-800/60 rounded-lg text-xs font-semibold transition">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                                                        Hasil & Nilai ({{ $quiz->attempts->count() }})
+                                                        <span x-text="quizResultsModal ? 'Tutup Hasil' : 'Hasil & Nilai ({{ $quiz->attempts->count() }})'"></span>
                                                     </button>
-                                                    <button type="button" @click="showQuestions = !showQuestions" class="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200/60 dark:border-blue-800/60 rounded-lg text-xs font-semibold transition">
+                                                    <button type="button" @click="showQuestions = !showQuestions; quizResultsModal = false; editQuizModal = false; if(showQuestions) $nextTick(() => $refs.questionsPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))" class="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200/60 dark:border-blue-800/60 rounded-lg text-xs font-semibold transition">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                                         <span x-show="!showQuestions">Soal ({{ $quiz->questions->count() }})</span>
                                                         <span x-show="showQuestions">Tutup Soal</span>
                                                     </button>
-                                                    <button type="button" @click="editQuizModal = true" class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200/60 dark:border-amber-800/60 rounded-lg text-xs font-semibold transition">
+                                                    <button type="button" @click="editQuizModal = !editQuizModal; quizResultsModal = false; showQuestions = false; if(editQuizModal) $nextTick(() => $refs.editQuizForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))" class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200/60 dark:border-amber-800/60 rounded-lg text-xs font-semibold transition">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                        Edit
+                                                        <span x-text="editQuizModal ? 'Batal' : 'Edit'"></span>
                                                     </button>
                                                     <form action="{{ route('dosen.quizzes.destroy', $quiz) }}" method="POST" onsubmit="return confirm('Hapus kuis ini?')" class="inline">
                                                         @csrf
@@ -450,228 +583,219 @@
                                                 </div>
                                             </div>
 
-                                            <!-- QUIZ RESULTS MODAL -->
-                                            <div x-show="quizResultsModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                                                <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-3xl w-full p-6 space-y-4 shadow-xl border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-y-auto" @click.outside="quizResultsModal = false">
-                                                    <div class="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-gray-700">
-                                                        <div>
-                                                            <h3 class="font-bold text-gray-900 dark:text-white text-base">Rekap Hasil Kuis — {{ $quiz->title }}</h3>
-                                                            <p class="text-xs text-gray-500">Tipe: {{ strtoupper(str_replace('_', ' ', $quiz->type)) }} • {{ $quiz->attempts->count() }} Percobaan Pengerjaan</p>
-                                                        </div>
-                                                        <div class="flex items-center gap-2">
-                                                            <a href="{{ route('dosen.quizzes.export', $quiz) }}" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition inline-flex items-center gap-1">
-                                                                📥 Ekspor CSV
-                                                            </a>
-                                                            <button @click="quizResultsModal = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
-                                                        </div>
+                                            <!-- INLINE QUIZ RESULTS & REKAP PANEL -->
+                                            <div x-show="quizResultsModal" x-collapse x-ref="quizResultsPanel" class="p-5 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl space-y-4 my-3 text-xs shadow-xs">
+                                                <div class="flex justify-between items-center pb-2 border-b border-emerald-200 dark:border-emerald-800">
+                                                    <div>
+                                                        <h3 class="font-bold text-gray-900 dark:text-white text-base">Rekap Hasil Kuis — {{ $quiz->title }}</h3>
+                                                        <p class="text-xs text-gray-500">Tipe: {{ strtoupper(str_replace('_', ' ', $quiz->type)) }} • {{ $quiz->attempts->count() }} Percobaan Pengerjaan</p>
                                                     </div>
-
-                                                    @php
-                                                        $avgScore = $quiz->attempts->count() > 0 ? round($quiz->attempts->avg('score'), 1) : 0;
-                                                        $maxScore = $quiz->attempts->count() > 0 ? $quiz->attempts->max('score') : 0;
-                                                        $minScore = $quiz->attempts->count() > 0 ? $quiz->attempts->min('score') : 0;
-                                                    @endphp
-
-                                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-xl text-xs">
-                                                        <div>
-                                                            <span class="text-gray-400 block">Total Mengerjakan</span>
-                                                            <span class="font-bold text-gray-900 dark:text-white text-sm">{{ $quiz->attempts->count() }} Percobaan</span>
-                                                        </div>
-                                                        <div>
-                                                            <span class="text-gray-400 block">Rata-rata Nilai</span>
-                                                            <span class="font-bold text-emerald-600 dark:text-emerald-400 text-sm">{{ $avgScore }} / 100</span>
-                                                        </div>
-                                                        <div>
-                                                            <span class="text-gray-400 block">Nilai Tertinggi</span>
-                                                            <span class="font-bold text-indigo-600 dark:text-indigo-400 text-sm">{{ $maxScore }}</span>
-                                                        </div>
-                                                        <div>
-                                                            <span class="text-gray-400 block">Nilai Terendah</span>
-                                                            <span class="font-bold text-amber-600 dark:text-amber-400 text-sm">{{ $minScore }}</span>
-                                                        </div>
-                                                    </div>
-
-                                                    @if($quiz->attempts->isEmpty())
-                                                        <div class="text-center py-6 text-gray-400 dark:text-gray-500 text-xs italic">
-                                                            Belum ada mahasiswa yang mengerjakan kuis ini.
-                                                        </div>
-                                                    @else
-                                                        <div class="overflow-x-auto">
-                                                            <table class="w-full text-xs text-left text-gray-600 dark:text-gray-300">
-                                                                <thead class="bg-gray-50 dark:bg-gray-700/50 uppercase text-[11px] font-semibold text-gray-500">
-                                                                    <tr>
-                                                                        <th class="p-3">#</th>
-                                                                        <th class="p-3">Mahasiswa</th>
-                                                                        <th class="p-3">Waktu Selesai</th>
-                                                                        <th class="p-3">Status / Nilai</th>
-                                                                        <th class="p-3 text-right">Aksi</th>
-                                                                    </tr>
-                                                                </thead>
-                                                                <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-                                                                    @foreach($quiz->attempts as $attIdx => $att)
-                                                                        <tr x-data="{ gradeDrawer: false }" class="hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition">
-                                                                            <td colspan="5" class="p-0">
-                                                                                <div class="flex items-center justify-between p-3">
-                                                                                    <span class="text-gray-400 font-semibold w-6">{{ $attIdx + 1 }}</span>
-                                                                                    <div class="flex-1">
-                                                                                        <div class="font-bold text-gray-900 dark:text-white">{{ $att->student->name ?? 'Mahasiswa' }}</div>
-                                                                                        <div class="text-[11px] text-gray-400">{{ $att->student->email ?? '-' }}</div>
-                                                                                    </div>
-                                                                                    <div class="text-xs text-gray-500 w-32">{{ $att->completed_at ? $att->completed_at->format('d M H:i') : 'Sedang Pengerjaan' }}</div>
-                                                                                    <div class="w-32">
-                                                                                        @if($att->needs_manual_grading || $att->status === 'needs_grading')
-                                                                                            <span class="px-2 py-0.5 bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 text-[11px] font-bold rounded">Perlu Penilaian</span>
-                                                                                        @else
-                                                                                            <span class="font-bold text-emerald-600 dark:text-emerald-400 text-sm">{{ $att->score }} <span class="text-xs text-gray-400 font-normal">/ 100</span></span>
-                                                                                        @endif
-                                                                                    </div>
-                                                                                    <div class="w-24 text-right">
-                                                                                        <button type="button" @click="gradeDrawer = !gradeDrawer" class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 rounded-lg text-xs font-semibold">
-                                                                                            <span x-text="gradeDrawer ? 'Tutup' : 'Detail/Nilai'"></span>
-                                                                                        </button>
-                                                                                    </div>
-                                                                                </div>
-
-                                                                                <!-- Inline Grading / Detail Drawer -->
-                                                                                <div x-show="gradeDrawer" class="p-4 bg-gray-50/80 dark:bg-gray-700/40 border-t border-gray-200 dark:border-gray-600 space-y-3">
-                                                                                    <h6 class="font-bold text-xs text-gray-900 dark:text-white">Lembar Jawaban & Penilaian Dosen</h6>
-                                                                                    <form action="{{ route('dosen.attempts.grade', $att) }}" method="POST" class="space-y-3">
-                                                                                        @csrf
-                                                                                        @php
-                                                                                            $attAnswers = $att->user_answers ?? [];
-                                                                                            $attFeedback = $att->feedback['essay_grades'] ?? [];
-                                                                                        @endphp
-                                                                                        @foreach($quiz->questions as $qIdx => $qItem)
-                                                                                            <div class="p-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 text-xs space-y-2">
-                                                                                                <div class="flex justify-between items-start">
-                                                                                                    <span class="font-bold text-gray-800 dark:text-gray-200">{{ $qIdx + 1 }}. {{ $qItem->question }} (Bobot: {{ $qItem->weight }})</span>
-                                                                                                    <span class="px-1.5 py-0.5 text-[10px] uppercase font-bold rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
-                                                                                                        {{ str_replace('_', ' ', $qItem->type ?? 'single_choice') }}
-                                                                                                    </span>
-                                                                                                </div>
-
-                                                                                                <div class="p-2 bg-gray-50 dark:bg-gray-700/50 rounded text-gray-700 dark:text-gray-300">
-                                                                                                    <span class="text-[10px] text-gray-400 font-bold block">Jawaban Mahasiswa:</span>
-                                                                                                    @php $studentAnsVal = $attAnswers[$qItem->id] ?? null; @endphp
-                                                                                                    <strong>
-                                                                                                        @if(is_array($studentAnsVal))
-                                                                                                            {{ implode(', ', $studentAnsVal) }}
-                                                                                                        @else
-                                                                                                            {{ $studentAnsVal ?? '(Kosong)' }}
-                                                                                                        @endif
-                                                                                                    </strong>
-                                                                                                </div>
-
-                                                                                                @if($qItem->type === 'essay')
-                                                                                                    <div class="pt-1 flex items-center gap-2">
-                                                                                                        <label class="font-semibold text-indigo-600 dark:text-indigo-400">Beri Nilai (Max {{ $qItem->weight }} Poin):</label>
-                                                                                                        <input type="number" step="0.5" name="essay_grades[{{ $qItem->id }}]" value="{{ $attFeedback[$qItem->id] ?? $qItem->weight }}" min="0" max="{{ $qItem->weight }}" required class="w-20 px-2 py-1 bg-white dark:bg-gray-700 border rounded font-bold">
-                                                                                                    </div>
-                                                                                                @endif
-                                                                                            </div>
-                                                                                        @endforeach
-                                                                                        <div class="flex justify-end pt-1">
-                                                                                            <button type="submit" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition">Simpan Penilaian Nilai</button>
-                                                                                        </div>
-                                                                                    </form>
-                                                                                </div>
-                                                                            </td>
-                                                                        </tr>
-                                                                    @endforeach
-                                                                </tbody>
-                                                            </table>
-                                                        </div>
-                                                    @endif
-
-                                                    <div class="flex justify-end pt-2 border-t border-gray-100 dark:border-gray-700">
-                                                        <button type="button" @click="quizResultsModal = false" class="px-4 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-semibold rounded-xl hover:bg-gray-200 transition">Tutup</button>
+                                                    <div class="flex items-center gap-2">
+                                                        <a href="{{ route('dosen.quizzes.export', $quiz) }}" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition inline-flex items-center gap-1">
+                                                            📥 Ekspor CSV
+                                                        </a>
+                                                        <button type="button" @click="quizResultsModal = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
                                                     </div>
                                                 </div>
+
+                                                @php
+                                                    $avgScore = $quiz->attempts->count() > 0 ? round($quiz->attempts->avg('score'), 1) : 0;
+                                                    $maxScore = $quiz->attempts->count() > 0 ? $quiz->attempts->max('score') : 0;
+                                                    $minScore = $quiz->attempts->count() > 0 ? $quiz->attempts->min('score') : 0;
+                                                @endphp
+
+                                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-white dark:bg-gray-800 rounded-xl text-xs border border-emerald-100 dark:border-emerald-900">
+                                                    <div>
+                                                        <span class="text-gray-400 block">Total Mengerjakan</span>
+                                                        <span class="font-bold text-gray-900 dark:text-white text-sm">{{ $quiz->attempts->count() }} Percobaan</span>
+                                                    </div>
+                                                    <div>
+                                                        <span class="text-gray-400 block">Rata-rata Nilai</span>
+                                                        <span class="font-bold text-emerald-600 dark:text-emerald-400 text-sm">{{ $avgScore }} / 100</span>
+                                                    </div>
+                                                    <div>
+                                                        <span class="text-gray-400 block">Nilai Tertinggi</span>
+                                                        <span class="font-bold text-indigo-600 dark:text-indigo-400 text-sm">{{ $maxScore }}</span>
+                                                    </div>
+                                                    <div>
+                                                        <span class="text-gray-400 block">Nilai Terendah</span>
+                                                        <span class="font-bold text-amber-600 dark:text-amber-400 text-sm">{{ $minScore }}</span>
+                                                    </div>
+                                                </div>
+
+                                                @if($quiz->attempts->isEmpty())
+                                                    <div class="text-center py-6 text-gray-400 dark:text-gray-500 text-xs italic">
+                                                        Belum ada mahasiswa yang mengerjakan kuis ini.
+                                                    </div>
+                                                @else
+                                                    <div class="overflow-x-auto bg-white dark:bg-gray-800 rounded-xl border border-emerald-100 dark:border-emerald-900">
+                                                        <table class="w-full text-xs text-left text-gray-600 dark:text-gray-300">
+                                                            <thead class="bg-gray-50 dark:bg-gray-700/50 uppercase text-[11px] font-semibold text-gray-500">
+                                                                <tr>
+                                                                    <th class="p-3">#</th>
+                                                                    <th class="p-3">Mahasiswa</th>
+                                                                    <th class="p-3">Waktu Selesai</th>
+                                                                    <th class="p-3">Status / Nilai</th>
+                                                                    <th class="p-3 text-right">Aksi</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                                                                @foreach($quiz->attempts as $attIdx => $att)
+                                                                    <tr x-data="{ gradeDrawer: false }" class="hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition">
+                                                                        <td colspan="5" class="p-0">
+                                                                            <div class="flex items-center justify-between p-3">
+                                                                                <span class="text-gray-400 font-semibold w-6">{{ $attIdx + 1 }}</span>
+                                                                                <div class="flex-1">
+                                                                                    <div class="font-bold text-gray-900 dark:text-white">{{ $att->student->name ?? 'Mahasiswa' }}</div>
+                                                                                    <div class="text-[11px] text-gray-400">{{ $att->student->email ?? '-' }}</div>
+                                                                                </div>
+                                                                                <div class="text-xs text-gray-500 w-32">{{ $att->completed_at ? $att->completed_at->format('d M H:i') : 'Sedang Pengerjaan' }}</div>
+                                                                                <div class="w-32">
+                                                                                    @if($att->needs_manual_grading || $att->status === 'needs_grading')
+                                                                                        <span class="px-2 py-0.5 bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 text-[11px] font-bold rounded">Perlu Penilaian</span>
+                                                                                    @else
+                                                                                        <span class="font-bold text-emerald-600 dark:text-emerald-400 text-sm">{{ $att->score }} <span class="text-xs text-gray-400 font-normal">/ 100</span></span>
+                                                                                    @endif
+                                                                                </div>
+                                                                                <div class="w-24 text-right">
+                                                                                    <button type="button" @click="gradeDrawer = !gradeDrawer" class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 rounded-lg text-xs font-semibold">
+                                                                                        <span x-text="gradeDrawer ? 'Tutup' : 'Detail/Nilai'"></span>
+                                                                                    </button>
+                                                                                </div>
+                                                                            </div>
+
+                                                                            <!-- Inline Grading / Detail Drawer -->
+                                                                            <div x-show="gradeDrawer" class="p-4 bg-gray-50/80 dark:bg-gray-700/40 border-t border-gray-200 dark:border-gray-600 space-y-3">
+                                                                                <h6 class="font-bold text-xs text-gray-900 dark:text-white">Lembar Jawaban & Penilaian Dosen</h6>
+                                                                                <form action="{{ route('dosen.attempts.grade', $att) }}" method="POST" class="space-y-3">
+                                                                                    @csrf
+                                                                                    @php
+                                                                                        $attAnswers = $att->user_answers ?? [];
+                                                                                        $attFeedback = $att->feedback['essay_grades'] ?? [];
+                                                                                    @endphp
+                                                                                    @foreach($quiz->questions as $qIdx => $qItem)
+                                                                                        <div class="p-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 text-xs space-y-2">
+                                                                                            <div class="flex justify-between items-start">
+                                                                                                <span class="font-bold text-gray-800 dark:text-gray-200">{{ $qIdx + 1 }}. {{ $qItem->question }} (Bobot: {{ $qItem->weight }})</span>
+                                                                                                <span class="px-1.5 py-0.5 text-[10px] uppercase font-bold rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+                                                                                                    {{ str_replace('_', ' ', $qItem->type ?? 'single_choice') }}
+                                                                                                </span>
+                                                                                            </div>
+
+                                                                                            <div class="p-2 bg-gray-50 dark:bg-gray-700/50 rounded text-gray-700 dark:text-gray-300">
+                                                                                                <span class="text-[10px] text-gray-400 font-bold block">Jawaban Mahasiswa:</span>
+                                                                                                @php $studentAnsVal = $attAnswers[$qItem->id] ?? null; @endphp
+                                                                                                <strong>
+                                                                                                    @if(is_array($studentAnsVal))
+                                                                                                        {{ implode(', ', $studentAnsVal) }}
+                                                                                                    @else
+                                                                                                        {{ $studentAnsVal ?? '(Kosong)' }}
+                                                                                                    @endif
+                                                                                                </strong>
+                                                                                            </div>
+
+                                                                                            @if($qItem->type === 'essay')
+                                                                                                <div class="pt-1 flex items-center gap-2">
+                                                                                                    <label class="font-semibold text-indigo-600 dark:text-indigo-400">Beri Nilai (Max {{ $qItem->weight }} Poin):</label>
+                                                                                                    <input type="number" step="0.5" name="essay_grades[{{ $qItem->id }}]" value="{{ $attFeedback[$qItem->id] ?? $qItem->weight }}" min="0" max="{{ $qItem->weight }}" required class="w-20 px-2 py-1 bg-white dark:bg-gray-700 border rounded font-bold">
+                                                                                                </div>
+                                                                                            @endif
+                                                                                        </div>
+                                                                                    @endforeach
+                                                                                    <div class="flex justify-end pt-1">
+                                                                                        <button type="submit" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition">Simpan Penilaian Nilai</button>
+                                                                                    </div>
+                                                                                </form>
+                                                                            </div>
+                                                                        </td>
+                                                                    </tr>
+                                                                @endforeach
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                @endif
                                             </div>
 
-                                            <!-- EDIT QUIZ MODAL -->
-                                            <div x-show="editQuizModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                                                <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-y-auto" @click.outside="editQuizModal = false">
-                                                    <div class="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-gray-700">
-                                                        <h3 class="font-bold text-gray-900 dark:text-white text-base">Edit Kuis — {{ $quiz->title }}</h3>
-                                                        <button @click="editQuizModal = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                                            <!-- INLINE EDIT QUIZ FORM -->
+                                            <div x-show="editQuizModal" x-collapse x-ref="editQuizForm" class="p-5 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl space-y-4 my-3 text-xs shadow-xs">
+                                                <div class="flex justify-between items-center pb-2 border-b border-amber-200 dark:border-amber-800">
+                                                    <h5 class="font-bold text-amber-900 dark:text-amber-200 text-sm">Edit Kuis — {{ $quiz->title }}</h5>
+                                                    <button type="button" @click="editQuizModal = false" class="text-gray-400 hover:text-gray-600 font-bold">&times;</button>
+                                                </div>
+
+                                                <form action="{{ route('dosen.quizzes.update', $quiz) }}" method="POST" class="space-y-4">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    <div>
+                                                        <label class="font-bold text-gray-700 dark:text-gray-300">Judul Kuis *</label>
+                                                        <input type="text" name="title" value="{{ $quiz->title }}" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                                    </div>
+                                                    <div>
+                                                        <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Kuis *</label>
+                                                        <select name="type" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                                            <option value="pre_test" {{ $quiz->type === 'pre_test' ? 'selected' : '' }}>Pre-Test</option>
+                                                            <option value="post_test" {{ $quiz->type === 'post_test' ? 'selected' : '' }}>Post-Test</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="grid grid-cols-2 gap-3">
+                                                        <div>
+                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Durasi (Menit)</label>
+                                                            <input type="number" name="duration_minutes" value="{{ $quiz->duration_minutes }}" min="1" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                                        </div>
+                                                        <div>
+                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Maks Percobaan</label>
+                                                            <input type="number" name="max_attempts" value="{{ $quiz->max_attempts }}" min="1" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                                        </div>
                                                     </div>
 
-                                                    <form action="{{ route('dosen.quizzes.update', $quiz) }}" method="POST" class="space-y-4 text-xs">
-                                                        @csrf
-                                                        @method('PUT')
+                                                    <!-- Phase 2 Settings -->
+                                                    <div class="grid grid-cols-2 gap-3">
                                                         <div>
-                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Judul Kuis *</label>
-                                                            <input type="text" name="title" value="{{ $quiz->title }}" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                        </div>
-                                                        <div>
-                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Kuis *</label>
-                                                            <select name="type" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                                <option value="pre_test" {{ $quiz->type === 'pre_test' ? 'selected' : '' }}>Pre-Test</option>
-                                                                <option value="post_test" {{ $quiz->type === 'post_test' ? 'selected' : '' }}>Post-Test</option>
+                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Tata Letak Soal</label>
+                                                            <select name="layout" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                                                <option value="all_in_one" {{ ($quiz->layout ?? '') === 'all_in_one' ? 'selected' : '' }}>Semua Soal (1 Halaman)</option>
+                                                                <option value="one_per_page" {{ ($quiz->layout ?? '') === 'one_per_page' ? 'selected' : '' }}>1 Soal Per Halaman (Navigasi)</option>
                                                             </select>
                                                         </div>
-                                                        <div class="grid grid-cols-2 gap-3">
-                                                            <div>
-                                                                <label class="font-bold text-gray-700 dark:text-gray-300">Durasi (Menit)</label>
-                                                                <input type="number" name="duration_minutes" value="{{ $quiz->duration_minutes }}" min="1" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                            </div>
-                                                            <div>
-                                                                <label class="font-bold text-gray-700 dark:text-gray-300">Maks Percobaan</label>
-                                                                <input type="number" name="max_attempts" value="{{ $quiz->max_attempts }}" min="1" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                            </div>
-                                                        </div>
-
-                                                        <!-- Phase 2 Settings -->
-                                                        <div class="grid grid-cols-2 gap-3">
-                                                            <div>
-                                                                <label class="font-bold text-gray-700 dark:text-gray-300">Tata Letak Soal</label>
-                                                                <select name="layout" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                                    <option value="all_in_one" {{ ($quiz->layout ?? '') === 'all_in_one' ? 'selected' : '' }}>Semua Soal (1 Halaman)</option>
-                                                                    <option value="one_per_page" {{ ($quiz->layout ?? '') === 'one_per_page' ? 'selected' : '' }}>1 Soal Per Halaman (Navigasi)</option>
-                                                                </select>
-                                                            </div>
-                                                            <div>
-                                                                <label class="font-bold text-gray-700 dark:text-gray-300">Metode Penilaian</label>
-                                                                <select name="grading_method" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                                    <option value="highest" {{ ($quiz->grading_method ?? '') === 'highest' ? 'selected' : '' }}>Nilai Tertinggi</option>
-                                                                    <option value="average" {{ ($quiz->grading_method ?? '') === 'average' ? 'selected' : '' }}>Nilai Rata-rata</option>
-                                                                    <option value="latest" {{ ($quiz->grading_method ?? '') === 'latest' ? 'selected' : '' }}>Percobaan Terakhir</option>
-                                                                </select>
-                                                            </div>
-                                                        </div>
-
                                                         <div>
-                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Kata Sandi Masuk / Passcode (Opsional)</label>
-                                                            <input type="text" name="passcode" value="{{ $quiz->passcode ?? '' }}" placeholder="Misal: UJIAN2026" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl font-mono">
-                                                        </div>
-
-                                                        <div class="flex gap-4 pt-1">
-                                                            <label class="flex items-center gap-2 cursor-pointer font-semibold text-gray-700 dark:text-gray-300">
-                                                                <input type="checkbox" name="shuffle_questions" value="1" {{ ($quiz->shuffle_questions ?? false) ? 'checked' : '' }} class="w-4 h-4 text-indigo-600 rounded">
-                                                                Acak Urutan Soal
-                                                            </label>
-                                                            <label class="flex items-center gap-2 cursor-pointer font-semibold text-gray-700 dark:text-gray-300">
-                                                                <input type="checkbox" name="shuffle_options" value="1" {{ ($quiz->shuffle_options ?? false) ? 'checked' : '' }} class="w-4 h-4 text-indigo-600 rounded">
-                                                                Acak Urutan Opsi Jawaban
-                                                            </label>
-                                                        </div>
-
-                                                        <div>
-                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Status Kuis</label>
-                                                            <select name="status" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                                <option value="published" {{ $quiz->status === 'published' ? 'selected' : '' }}>Dipublikasikan</option>
-                                                                <option value="draft" {{ $quiz->status === 'draft' ? 'selected' : '' }}>Draft (Disembunyikan)</option>
+                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Metode Penilaian</label>
+                                                            <select name="grading_method" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                                                <option value="highest" {{ ($quiz->grading_method ?? '') === 'highest' ? 'selected' : '' }}>Nilai Tertinggi</option>
+                                                                <option value="average" {{ ($quiz->grading_method ?? '') === 'average' ? 'selected' : '' }}>Nilai Rata-rata</option>
+                                                                <option value="latest" {{ ($quiz->grading_method ?? '') === 'latest' ? 'selected' : '' }}>Percobaan Terakhir</option>
                                                             </select>
                                                         </div>
+                                                    </div>
 
-                                                        <div class="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
-                                                    <div class="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
-                                                            <button type="button" @click="editQuizModal = false" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition">Batal</button>
-                                                            <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition">Simpan Perubahan</button>
-                                                        </div>
-                                                    </form>
-                                                </div>
+                                                    <div>
+                                                        <label class="font-bold text-gray-700 dark:text-gray-300">Kata Sandi Masuk / Passcode (Opsional)</label>
+                                                        <input type="text" name="passcode" value="{{ $quiz->passcode }}" placeholder="Kosongkan jika tidak ada password" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl font-mono">
+                                                    </div>
+
+                                                    <div class="flex gap-4 pt-1">
+                                                        <label class="flex items-center gap-2 cursor-pointer font-semibold text-gray-700 dark:text-gray-300">
+                                                            <input type="checkbox" name="shuffle_questions" value="1" {{ $quiz->shuffle_questions ? 'checked' : '' }} class="w-4 h-4 text-indigo-600 rounded">
+                                                            Acak Urutan Soal
+                                                        </label>
+                                                        <label class="flex items-center gap-2 cursor-pointer font-semibold text-gray-700 dark:text-gray-300">
+                                                            <input type="checkbox" name="shuffle_options" value="1" {{ $quiz->shuffle_options ? 'checked' : '' }} class="w-4 h-4 text-indigo-600 rounded">
+                                                            Acak Urutan Opsi Jawaban
+                                                        </label>
+                                                    </div>
+
+                                                    <div>
+                                                        <label class="font-bold text-gray-700 dark:text-gray-300">Status Kuis</label>
+                                                        <select name="status" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                                            <option value="published" {{ $quiz->status === 'published' ? 'selected' : '' }}>Dipublikasikan</option>
+                                                            <option value="draft" {{ $quiz->status === 'draft' ? 'selected' : '' }}>Draft (Disembunyikan)</option>
+                                                        </select>
+                                                    </div>
+
+                                                    <div class="flex justify-end gap-2 pt-2 border-t border-amber-200 dark:border-amber-800">
+                                                        <button type="button" @click="editQuizModal = false" class="px-4 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl hover:bg-gray-200 transition">Batal</button>
+                                                        <button type="submit" class="px-5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition">Simpan Perubahan</button>
+                                                    </div>
+                                                </form>
                                             </div>
 
                                             <!-- Questions Drawer -->
@@ -946,13 +1070,13 @@
                                                     @endif
                                                 </div>
                                                 <div class="flex items-center gap-1.5 shrink-0">
-                                                    <button type="button" @click="submissionsModal = true" class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200/60 dark:border-indigo-800/60 rounded-lg text-xs font-semibold transition">
+                                                    <button type="button" @click="submissionsModal = !submissionsModal; editAssignmentModal = false; if(submissionsModal) $nextTick(() => $refs.submissionsPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))" class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200/60 dark:border-indigo-800/60 rounded-lg text-xs font-semibold transition">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 01-2-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                                        Pengumpulan & Penilaian ({{ $assignment->submissions->count() }})
+                                                        <span x-text="submissionsModal ? 'Tutup' : 'Pengumpulan & Penilaian ({{ $assignment->submissions->count() }})'"></span>
                                                     </button>
-                                                    <button type="button" @click="editAssignmentModal = true" class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200/60 dark:border-amber-800/60 rounded-lg text-xs font-semibold transition">
+                                                    <button type="button" @click="editAssignmentModal = !editAssignmentModal; submissionsModal = false; if(editAssignmentModal) $nextTick(() => $refs.editAssignmentForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))" class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200/60 dark:border-amber-800/60 rounded-lg text-xs font-semibold transition">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                        Edit
+                                                        <span x-text="editAssignmentModal ? 'Batal' : 'Edit'"></span>
                                                     </button>
                                                     <form action="{{ route('dosen.assignments.destroy', $assignment) }}" method="POST" onsubmit="return confirm('Hapus tugas ini?')" class="inline">
                                                         @csrf
@@ -970,127 +1094,119 @@
                                                 <span>Max Score: <strong>{{ $assignment->max_score }}</strong></span>
                                             </div>
 
-                                            <!-- ASSIGNMENT SUBMISSIONS & GRADING MODAL -->
-                                            <div x-show="submissionsModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                                                <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-4xl w-full p-6 space-y-4 shadow-xl border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-y-auto" @click.outside="submissionsModal = false">
-                                                    <div class="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-gray-700">
-                                                        <div>
-                                                            <h3 class="font-bold text-gray-900 dark:text-white text-base">Pengumpulan Tugas — {{ $assignment->title }}</h3>
-                                                            <p class="text-xs text-gray-500">Max Score: {{ $assignment->max_score }} • Deadline: {{ $assignment->deadline ? $assignment->deadline->format('d M Y, H:i') : '-' }}</p>
-                                                        </div>
-                                                        <button @click="submissionsModal = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                                            <!-- INLINE ASSIGNMENT SUBMISSIONS & GRADING PANEL -->
+                                            <div x-show="submissionsModal" x-collapse x-ref="submissionsPanel" class="p-5 bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-2xl space-y-4 my-3 text-xs shadow-xs">
+                                                <div class="flex justify-between items-center pb-2 border-b border-indigo-200 dark:border-indigo-800">
+                                                    <div>
+                                                        <h5 class="font-bold text-indigo-900 dark:text-indigo-200 text-sm">Pengumpulan Tugas — {{ $assignment->title }}</h5>
+                                                        <p class="text-xs text-gray-500">Max Score: {{ $assignment->max_score }} • Deadline: {{ $assignment->deadline ? $assignment->deadline->format('d M Y, H:i') : '-' }}</p>
                                                     </div>
-
-                                                    @if($assignment->submissions->isEmpty())
-                                                        <div class="text-center py-6 text-gray-400 dark:text-gray-500 text-xs italic">
-                                                            Belum ada mahasiswa yang mengumpulkan tugas ini.
-                                                        </div>
-                                                    @else
-                                                        <div class="overflow-x-auto">
-                                                            <table class="w-full text-xs text-left text-gray-600 dark:text-gray-300">
-                                                                <thead class="bg-gray-50 dark:bg-gray-700/50 uppercase text-[11px] font-semibold text-gray-500">
-                                                                    <tr>
-                                                                        <th class="p-3">#</th>
-                                                                        <th class="p-3">Mahasiswa</th>
-                                                                        <th class="p-3">Waktu Pengiriman</th>
-                                                                        <th class="p-3">Jawaban / File</th>
-                                                                        <th class="p-3">Input Nilai</th>
-                                                                    </tr>
-                                                                </thead>
-                                                                <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-                                                                    @foreach($assignment->submissions as $subIdx => $sub)
-                                                                        <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition">
-                                                                            <td class="p-3 text-gray-400 font-semibold">{{ $subIdx + 1 }}</td>
-                                                                            <td class="p-3">
-                                                                                <div class="font-bold text-gray-900 dark:text-white">{{ $sub->student->name ?? 'Mahasiswa' }}</div>
-                                                                                <div class="text-[11px] text-gray-400">{{ $sub->student->email ?? '-' }}</div>
-                                                                            </td>
-                                                                            <td class="p-3 text-gray-500">
-                                                                                {{ $sub->submitted_at ? $sub->submitted_at->format('d M Y H:i') : '-' }}
-                                                                                @if($assignment->deadline && $sub->submitted_at && $sub->submitted_at->gt($assignment->deadline))
-                                                                                    <span class="block text-[10px] text-rose-500 font-bold">Terlambat</span>
-                                                                                @endif
-                                                                            </td>
-                                                                            <td class="p-3">
-                                                                                @if($sub->submission_type === 'pdf' && $sub->file_path)
-                                                                                    <a href="{{ route('dosen.submissions.download', $sub) }}" target="_blank" class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-lg text-xs font-semibold hover:bg-red-100 transition">
-                                                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                                                                        Lihat File PDF ({{ $sub->file_name ?? 'Jawaban.pdf' }})
-                                                                                    </a>
-                                                                                @elseif($sub->content)
-                                                                                    <div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-xl border border-gray-200 dark:border-gray-600 text-xs prose dark:prose-invert max-w-none max-h-36 overflow-y-auto">
-                                                                                        {!! $sub->content !!}
-                                                                                    </div>
-                                                                                @else
-                                                                                    <span class="text-gray-400 italic">Tidak ada konten</span>
-                                                                                @endif
-                                                                            </td>
-                                                                            <td class="p-3">
-                                                                                <form action="{{ route('dosen.submissions.grade', $sub) }}" method="POST" class="flex items-center gap-2">
-                                                                                    @csrf
-                                                                                    <input type="number" name="score" value="{{ $sub->score }}" min="0" max="{{ $assignment->max_score }}" placeholder="0-{{ $assignment->max_score }}" required class="w-20 px-2 py-1 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-xs font-bold text-center">
-                                                                                    <span class="text-xs text-gray-400">/ {{ $assignment->max_score }}</span>
-                                                                                    <button type="submit" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition shrink-0">
-                                                                                        Simpan
-                                                                                    </button>
-                                                                                </form>
-                                                                            </td>
-                                                                        </tr>
-                                                                    @endforeach
-                                                                </tbody>
-                                                            </table>
-                                                        </div>
-                                                    @endif
-
-                                                    <div class="flex justify-end pt-2 border-t border-gray-100 dark:border-gray-700">
-                                                        <button type="button" @click="submissionsModal = false" class="px-4 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-semibold rounded-xl hover:bg-gray-200 transition">Tutup</button>
-                                                    </div>
+                                                    <button type="button" @click="submissionsModal = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
                                                 </div>
+
+                                                @if($assignment->submissions->isEmpty())
+                                                    <div class="text-center py-6 text-gray-400 dark:text-gray-500 text-xs italic">
+                                                        Belum ada mahasiswa yang mengumpulkan tugas ini.
+                                                    </div>
+                                                @else
+                                                    <div class="overflow-x-auto bg-white dark:bg-gray-800 rounded-xl border border-indigo-100 dark:border-indigo-900">
+                                                        <table class="w-full text-xs text-left text-gray-600 dark:text-gray-300">
+                                                            <thead class="bg-gray-50 dark:bg-gray-700/50 uppercase text-[11px] font-semibold text-gray-500">
+                                                                <tr>
+                                                                    <th class="p-3">#</th>
+                                                                    <th class="p-3">Mahasiswa</th>
+                                                                    <th class="p-3">Waktu Pengiriman</th>
+                                                                    <th class="p-3">Jawaban / File</th>
+                                                                    <th class="p-3">Input Nilai</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                                                                @foreach($assignment->submissions as $subIdx => $sub)
+                                                                    <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition">
+                                                                        <td class="p-3 text-gray-400 font-semibold">{{ $subIdx + 1 }}</td>
+                                                                        <td class="p-3">
+                                                                            <div class="font-bold text-gray-900 dark:text-white">{{ $sub->student->name ?? 'Mahasiswa' }}</div>
+                                                                            <div class="text-[11px] text-gray-400">{{ $sub->student->email ?? '-' }}</div>
+                                                                        </td>
+                                                                        <td class="p-3 text-gray-500">
+                                                                            {{ $sub->submitted_at ? $sub->submitted_at->format('d M Y H:i') : '-' }}
+                                                                            @if($assignment->deadline && $sub->submitted_at && $sub->submitted_at->gt($assignment->deadline))
+                                                                                <span class="block text-[10px] text-rose-500 font-bold">Terlambat</span>
+                                                                            @endif
+                                                                        </td>
+                                                                        <td class="p-3">
+                                                                            @if($sub->submission_type === 'pdf' && $sub->file_path)
+                                                                                <a href="{{ route('dosen.submissions.download', $sub) }}" target="_blank" class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-lg text-xs font-semibold hover:bg-red-100 transition">
+                                                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                                                                    Lihat File PDF ({{ $sub->file_name ?? 'Jawaban.pdf' }})
+                                                                                </a>
+                                                                            @elseif($sub->content)
+                                                                                <div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-xl border border-gray-200 dark:border-gray-600 text-xs prose dark:prose-invert max-w-none max-h-36 overflow-y-auto">
+                                                                                    {!! $sub->content !!}
+                                                                                </div>
+                                                                            @else
+                                                                                <span class="text-gray-400 italic">Tidak ada konten</span>
+                                                                            @endif
+                                                                        </td>
+                                                                        <td class="p-3">
+                                                                            <form action="{{ route('dosen.submissions.grade', $sub) }}" method="POST" class="flex items-center gap-2">
+                                                                                @csrf
+                                                                                <input type="number" name="score" value="{{ $sub->score }}" min="0" max="{{ $assignment->max_score }}" placeholder="0-{{ $assignment->max_score }}" required class="w-20 px-2 py-1 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-xs font-bold text-center">
+                                                                                <span class="text-xs text-gray-400">/ {{ $assignment->max_score }}</span>
+                                                                                <button type="submit" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition shrink-0">
+                                                                                    Simpan
+                                                                                </button>
+                                                                            </form>
+                                                                        </td>
+                                                                    </tr>
+                                                                @endforeach
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                @endif
                                             </div>
 
-                                            <!-- EDIT ASSIGNMENT MODAL -->
-                                            <div x-show="editAssignmentModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                                                <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-3xl w-full p-6 space-y-4 shadow-xl border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-y-auto" @click.outside="editAssignmentModal = false">
-                                                    <div class="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-gray-700">
-                                                        <h3 class="font-bold text-gray-900 dark:text-white text-base">Edit Tugas — {{ $assignment->title }}</h3>
-                                                        <button @click="editAssignmentModal = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
-                                                    </div>
-
-                                                    <form action="{{ route('dosen.assignments.update', $assignment) }}" method="POST" enctype="multipart/form-data" class="space-y-4 text-xs">
-                                                        @csrf
-                                                        @method('PUT')
-                                                        <div>
-                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Judul Tugas *</label>
-                                                            <input type="text" name="title" value="{{ $assignment->title }}" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                        </div>
-                                                        <div>
-                                                            <x-form.rich-editor name="instructions" label="Instruksi Tugas" :value="$assignment->instructions" placeholder="Tuliskan petunjuk pengerjaan tugas, kriteria penilaian, atau format jawaban..." required />
-                                                        </div>
-                                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                                            <div>
-                                                                <label class="font-bold text-gray-700 dark:text-gray-300">Deadline *</label>
-                                                                <input type="datetime-local" name="deadline" value="{{ $assignment->deadline ? $assignment->deadline->format('Y-m-d\TH:i') : '' }}" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                            </div>
-                                                            <div>
-                                                                <label class="font-bold text-gray-700 dark:text-gray-300">Nilai Maksimal</label>
-                                                                <input type="number" name="max_score" value="{{ $assignment->max_score }}" min="1" max="100" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                            </div>
-                                                        </div>
-                                                        <div>
-                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Ganti Lampiran Soal/Panduan (Opsional)</label>
-                                                            @if($assignment->file_name)
-                                                                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Lampiran saat ini: <strong class="text-gray-700 dark:text-gray-300">{{ $assignment->file_name }}</strong></p>
-                                                            @endif
-                                                            <input type="file" name="file" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                        </div>
-                                                        <input type="hidden" name="status" value="published">
-
-                                                        <div class="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
-                                                            <button type="button" @click="editAssignmentModal = false" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition">Batal</button>
-                                                            <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl transition">Simpan Perubahan</button>
-                                                        </div>
-                                                    </form>
+                                            <!-- INLINE EDIT ASSIGNMENT FORM -->
+                                            <div x-show="editAssignmentModal" x-collapse x-ref="editAssignmentForm" class="p-5 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl space-y-4 my-3 text-xs shadow-xs">
+                                                <div class="flex justify-between items-center pb-2 border-b border-amber-200 dark:border-amber-800">
+                                                    <h5 class="font-bold text-amber-900 dark:text-amber-200 text-sm">Edit Tugas — {{ $assignment->title }}</h5>
+                                                    <button type="button" @click="editAssignmentModal = false" class="text-gray-400 hover:text-gray-600 font-bold">&times;</button>
                                                 </div>
+
+                                                <form action="{{ route('dosen.assignments.update', $assignment) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    <div>
+                                                        <label class="font-bold text-gray-700 dark:text-gray-300">Judul Tugas *</label>
+                                                        <input type="text" name="title" value="{{ $assignment->title }}" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                                    </div>
+                                                    <div>
+                                                        <x-form.rich-editor name="instructions" label="Instruksi Tugas" :value="$assignment->instructions" placeholder="Tuliskan petunjuk pengerjaan tugas, kriteria penilaian, atau format jawaban..." required />
+                                                    </div>
+                                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                        <div>
+                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Deadline *</label>
+                                                            <input type="datetime-local" name="deadline" value="{{ $assignment->deadline ? $assignment->deadline->format('Y-m-d\TH:i') : '' }}" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                                        </div>
+                                                        <div>
+                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Nilai Maksimal</label>
+                                                            <input type="number" name="max_score" value="{{ $assignment->max_score }}" min="1" max="100" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <label class="font-bold text-gray-700 dark:text-gray-300">Ganti Lampiran Soal/Panduan (Opsional)</label>
+                                                        @if($assignment->file_name)
+                                                            <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Lampiran saat ini: <strong class="text-gray-700 dark:text-gray-300">{{ $assignment->file_name }}</strong></p>
+                                                        @endif
+                                                        <input type="file" name="file" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                                    </div>
+                                                    <input type="hidden" name="status" value="published">
+
+                                                    <div class="flex justify-end gap-2 pt-2 border-t border-amber-200 dark:border-amber-800">
+                                                        <button type="button" @click="editAssignmentModal = false" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl hover:bg-gray-200 transition">Batal</button>
+                                                        <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl transition">Simpan Perubahan</button>
+                                                    </div>
+                                                </form>
                                             </div>
                                         </div>
                                     @endforeach
@@ -1154,165 +1270,6 @@
                         </div>
 
                     </div>
-
-                    <!-- MODAL 1: ADD MATERIAL MODAL -->
-                    <div x-show="openModal === 'add_material'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                        <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-3xl w-full p-6 space-y-4 shadow-xl border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-y-auto">
-                            <div class="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-gray-700">
-                                <h3 class="font-bold text-gray-900 dark:text-white text-base">Tambah Materi — Pertemuan {{ $meeting->meeting_number }}</h3>
-                                <button @click="openModal = null" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
-                            </div>
-
-                            <form action="{{ route('dosen.meetings.materials.store', $meeting) }}" method="POST" enctype="multipart/form-data" class="space-y-4 text-xs">
-                                @csrf
-                                <div>
-                                    <label class="font-bold text-gray-700 dark:text-gray-300">Judul Materi *</label>
-                                    <input type="text" name="title" required placeholder="Contoh: Modul Transmisi Roda Gigi" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                </div>
-                                <div>
-                                    <x-form.rich-editor name="description" label="Deskripsi / Isi Materi" placeholder="Tuliskan rangkuman atau isi materi pembelajaran di sini..." />
-                                </div>
-                                <div>
-                                    <label class="font-bold text-gray-700 dark:text-gray-300">Upload File (PDF, DOCX, PPTX, XLSX, ZIP, Gambar, Video)</label>
-                                    <input type="file" name="file" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                </div>
-                                <div>
-                                    <label class="font-bold text-indigo-600 dark:text-indigo-400">Hubungkan AR Asset (Opsional)</label>
-                                    <select name="ar_asset_id" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                        <option value="">-- Tidak menghubungkan AR Asset --</option>
-                                        @foreach($availableArAssets as $assetOpt)
-                                            <option value="{{ $assetOpt->id }}">{{ $assetOpt->title }} ({{ ucfirst($assetOpt->visibility) }})</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <input type="hidden" name="status" value="published">
-
-                                <div class="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
-                                    <button type="button" @click="openModal = null" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 dark:text-gray-200 text-gray-700 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition">Batal</button>
-                                    <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition">Simpan Materi</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-
-                    <!-- MODAL 2: ADD QUIZ MODAL -->
-                    <div x-show="openModal === 'add_quiz'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                        <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-y-auto">
-                            <div class="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-gray-700">
-                                <h3 class="font-bold text-gray-900 dark:text-white text-base">Buat Kuis — Pertemuan {{ $meeting->meeting_number }}</h3>
-                                <button @click="openModal = null" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
-                            </div>
-
-                            <form action="{{ route('dosen.meetings.quizzes.store', $meeting) }}" method="POST" class="space-y-4 text-xs">
-                                @csrf
-                                <div>
-                                    <label class="font-bold text-gray-700 dark:text-gray-300">Judul Kuis *</label>
-                                    <input type="text" name="title" required placeholder="Contoh: Pre-Test Pemahaman Komponen" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                </div>
-                                <div>
-                                    <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Kuis *</label>
-                                    <select name="type" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                        <option value="pre_test">Pre-Test</option>
-                                        <option value="post_test">Post-Test</option>
-                                    </select>
-                                </div>
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="font-bold text-gray-700 dark:text-gray-300">Durasi (Menit)</label>
-                                        <input type="number" name="duration_minutes" value="15" min="1" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                    </div>
-                                    <div>
-                                        <label class="font-bold text-gray-700 dark:text-gray-300">Maks Percobaan</label>
-                                        <input type="number" name="max_attempts" value="1" min="1" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                    </div>
-                                </div>
-
-                                <!-- Phase 2 Settings -->
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="font-bold text-gray-700 dark:text-gray-300">Tata Letak Soal</label>
-                                        <select name="layout" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                            <option value="all_in_one">Semua Soal (1 Halaman)</option>
-                                            <option value="one_per_page">1 Soal Per Halaman (Navigasi Grid)</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label class="font-bold text-gray-700 dark:text-gray-300">Metode Penilaian</label>
-                                        <select name="grading_method" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                            <option value="highest">Nilai Tertinggi</option>
-                                            <option value="average">Nilai Rata-rata</option>
-                                            <option value="latest">Percobaan Terakhir</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label class="font-bold text-gray-700 dark:text-gray-300">Kata Sandi Masuk / Passcode (Opsional)</label>
-                                    <input type="text" name="passcode" placeholder="Kosongkan jika tidak ada password" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl font-mono">
-                                </div>
-
-                                <div class="flex gap-4 pt-1">
-                                    <label class="flex items-center gap-2 cursor-pointer font-semibold text-gray-700 dark:text-gray-300">
-                                        <input type="checkbox" name="shuffle_questions" value="1" class="w-4 h-4 text-indigo-600 rounded">
-                                        Acak Urutan Soal
-                                    </label>
-                                    <label class="flex items-center gap-2 cursor-pointer font-semibold text-gray-700 dark:text-gray-300">
-                                        <input type="checkbox" name="shuffle_options" value="1" class="w-4 h-4 text-indigo-600 rounded">
-                                        Acak Urutan Opsi Jawaban
-                                    </label>
-                                </div>
-
-                                <input type="hidden" name="status" value="published">
-
-                                <div class="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
-                                    <button type="button" @click="openModal = null" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 dark:text-gray-200 text-gray-700 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition">Batal</button>
-                                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition">Simpan Kuis</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-
-                    <!-- MODAL 3: ADD ASSIGNMENT MODAL -->
-                    <div x-show="openModal === 'add_assignment'" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                        <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-3xl w-full p-6 space-y-4 shadow-xl border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-y-auto">
-                            <div class="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-gray-700">
-                                <h3 class="font-bold text-gray-900 dark:text-white text-base">Buat Tugas — Pertemuan {{ $meeting->meeting_number }}</h3>
-                                <button @click="openModal = null" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
-                            </div>
-
-                            <form action="{{ route('dosen.meetings.assignments.store', $meeting) }}" method="POST" enctype="multipart/form-data" class="space-y-4 text-xs">
-                                @csrf
-                                <div>
-                                    <label class="font-bold text-gray-700 dark:text-gray-300">Judul Tugas *</label>
-                                    <input type="text" name="title" required placeholder="Contoh: Analisis Rasion Gear Transmisi" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                </div>
-                                <div>
-                                    <x-form.rich-editor name="instructions" label="Instruksi Tugas" placeholder="Tuliskan petunjuk pengerjaan tugas, kriteria penilaian, atau format jawaban..." required />
-                                </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="font-bold text-gray-700 dark:text-gray-300">Deadline *</label>
-                                        <input type="datetime-local" name="deadline" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                    </div>
-                                    <div>
-                                        <label class="font-bold text-gray-700 dark:text-gray-300">Nilai Maksimal</label>
-                                        <input type="number" name="max_score" value="100" min="1" max="100" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="font-bold text-gray-700 dark:text-gray-300">Lampiran Soal/Panduan (Opsional)</label>
-                                    <input type="file" name="file" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                </div>
-                                <input type="hidden" name="status" value="published">
-
-                                <div class="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
-                                    <button type="button" @click="openModal = null" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 dark:text-gray-200 text-gray-700 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition">Batal</button>
-                                    <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl transition">Simpan Tugas</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-
                 </div>
             @endforeach
         </div>
