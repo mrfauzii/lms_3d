@@ -29,13 +29,24 @@ class QuizController extends Controller
 
         $quiz->load('questions');
 
-        $alreadyAttempted = $quiz->isCompletedBy($student);
+        $latestAttempt = QuizAttempt::where('user_id', $student->id)
+            ->where('quiz_id', $quiz->id)
+            ->latest()
+            ->first();
+
+        $completedCount = QuizAttempt::where('user_id', $student->id)
+            ->where('quiz_id', $quiz->id)
+            ->whereIn('status', ['completed', 'needs_grading'])
+            ->count();
+
+        $alreadyAttempted = ($quiz->max_attempts > 0 && $completedCount >= $quiz->max_attempts);
 
         return view('pages.student.quizzes.show', [
             'title' => $quiz->title,
             'quiz' => $quiz,
             'meeting' => $meeting,
             'course' => $course,
+            'latestAttempt' => $latestAttempt,
             'alreadyAttempted' => $alreadyAttempted,
         ]);
     }
@@ -59,37 +70,44 @@ class QuizController extends Controller
 
         $quiz->load('questions');
 
-        // Check if student already completed max attempts
-        $existingAttempts = QuizAttempt::where('user_id', $student->id)
+        // Check max attempts
+        $completedCount = QuizAttempt::where('user_id', $student->id)
             ->where('quiz_id', $quiz->id)
-            ->where('status', 'completed')
+            ->whereIn('status', ['completed', 'needs_grading'])
             ->count();
 
-        if ($quiz->max_attempts > 0 && $existingAttempts >= $quiz->max_attempts) {
+        if ($quiz->max_attempts > 0 && $completedCount >= $quiz->max_attempts) {
             return redirect()->route('student.meetings.show', $meeting)
-                ->with('info', "Anda sudah menyelesaikan quiz ini.");
+                ->with('info', "Anda sudah mencapai batas maksimal percobaan quiz ini.");
         }
 
-        // Validate answers
-        $answers = $request->input('answers', []);
-        $calculatedScore = 0;
-        $totalWeight = 0;
+        $userAnswers = $request->input('answers', []);
+        $totalEarnedWeight = 0;
+        $totalMaxWeight = 0;
+        $hasEssay = false;
 
         foreach ($quiz->questions as $question) {
-            $totalWeight += $question->weight;
-            if (isset($answers[$question->id]) && strtolower($answers[$question->id]) === strtolower($question->correct_answer)) {
-                $calculatedScore += $question->weight;
+            $totalMaxWeight += $question->weight;
+            $userAns = $userAnswers[$question->id] ?? null;
+
+            $eval = $question->evaluateAnswer($userAns);
+            if ($eval === true) {
+                $totalEarnedWeight += $question->weight;
+            } elseif ($eval === null) {
+                $hasEssay = true;
             }
         }
 
-        $finalScore = $totalWeight > 0 ? round(($calculatedScore / $totalWeight) * 100) : 0;
+        $finalScore = $totalMaxWeight > 0 ? round(($totalEarnedWeight / $totalMaxWeight) * 100, 1) : 0;
+        $status = $hasEssay ? 'needs_grading' : 'completed';
 
-        // Record attempt silently (score saved in DB for teacher, hidden from student)
-        QuizAttempt::create([
+        $attempt = QuizAttempt::create([
             'user_id' => $student->id,
             'quiz_id' => $quiz->id,
             'score' => $finalScore,
-            'status' => 'completed',
+            'user_answers' => $userAnswers,
+            'needs_manual_grading' => $hasEssay,
+            'status' => $status,
             'started_at' => now()->subMinutes($quiz->duration_minutes),
             'completed_at' => now(),
         ]);
@@ -98,6 +116,35 @@ class QuizController extends Controller
             ? '✓ Pre-Test selesai! Materi pertemuan sudah dapat diakses.'
             : '✓ Post-Test selesai!';
 
-        return redirect()->route('student.meetings.show', $meeting)->with('success', $message);
+        if ($hasEssay) {
+            $message .= ' Jawaban esai Anda tersimpan dan menunggu penilaian dosen.';
+        }
+
+        return redirect()->route('student.quizzes.review', [$quiz, $attempt->id])
+            ->with('success', $message);
+    }
+
+    public function review(Quiz $quiz, ?QuizAttempt $attempt = null)
+    {
+        $student = Auth::user();
+        $meeting = $quiz->meeting;
+        $course = $meeting->course;
+
+        if (!$attempt || $attempt->user_id !== $student->id) {
+            $attempt = QuizAttempt::where('user_id', $student->id)
+                ->where('quiz_id', $quiz->id)
+                ->latest()
+                ->firstOrFail();
+        }
+
+        $quiz->load('questions');
+
+        return view('pages.student.quizzes.review', [
+            'title' => 'Hasil & Pembahasan Kuis',
+            'quiz' => $quiz,
+            'attempt' => $attempt,
+            'meeting' => $meeting,
+            'course' => $course,
+        ]);
     }
 }

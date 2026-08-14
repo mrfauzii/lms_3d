@@ -491,23 +491,79 @@
                                                                     <tr>
                                                                         <th class="p-3">#</th>
                                                                         <th class="p-3">Mahasiswa</th>
-                                                                        <th class="p-3">Waktu Mulai</th>
                                                                         <th class="p-3">Waktu Selesai</th>
-                                                                        <th class="p-3">Nilai Akhir</th>
+                                                                        <th class="p-3">Status / Nilai</th>
+                                                                        <th class="p-3 text-right">Aksi</th>
                                                                     </tr>
                                                                 </thead>
                                                                 <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                                                                     @foreach($quiz->attempts as $attIdx => $att)
-                                                                        <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition">
-                                                                            <td class="p-3 text-gray-400 font-semibold">{{ $attIdx + 1 }}</td>
-                                                                            <td class="p-3">
-                                                                                <div class="font-bold text-gray-900 dark:text-white">{{ $att->student->name ?? 'Mahasiswa' }}</div>
-                                                                                <div class="text-[11px] text-gray-400">{{ $att->student->email ?? '-' }}</div>
-                                                                            </td>
-                                                                            <td class="p-3 text-gray-500">{{ $att->started_at ? $att->started_at->format('d M Y H:i') : '-' }}</td>
-                                                                            <td class="p-3 text-gray-500">{{ $att->completed_at ? $att->completed_at->format('d M Y H:i') : 'Sedang Pengerjaan' }}</td>
-                                                                            <td class="p-3 font-bold text-emerald-600 dark:text-emerald-400 text-sm">
-                                                                                {{ $att->score }} <span class="text-xs text-gray-400 font-normal">/ 100</span>
+                                                                        <tr x-data="{ gradeDrawer: false }" class="hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition">
+                                                                            <td colspan="5" class="p-0">
+                                                                                <div class="flex items-center justify-between p-3">
+                                                                                    <span class="text-gray-400 font-semibold w-6">{{ $attIdx + 1 }}</span>
+                                                                                    <div class="flex-1">
+                                                                                        <div class="font-bold text-gray-900 dark:text-white">{{ $att->student->name ?? 'Mahasiswa' }}</div>
+                                                                                        <div class="text-[11px] text-gray-400">{{ $att->student->email ?? '-' }}</div>
+                                                                                    </div>
+                                                                                    <div class="text-xs text-gray-500 w-32">{{ $att->completed_at ? $att->completed_at->format('d M H:i') : 'Sedang Pengerjaan' }}</div>
+                                                                                    <div class="w-32">
+                                                                                        @if($att->needs_manual_grading || $att->status === 'needs_grading')
+                                                                                            <span class="px-2 py-0.5 bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 text-[11px] font-bold rounded">Perlu Penilaian</span>
+                                                                                        @else
+                                                                                            <span class="font-bold text-emerald-600 dark:text-emerald-400 text-sm">{{ $att->score }} <span class="text-xs text-gray-400 font-normal">/ 100</span></span>
+                                                                                        @endif
+                                                                                    </div>
+                                                                                    <div class="w-24 text-right">
+                                                                                        <button type="button" @click="gradeDrawer = !gradeDrawer" class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 rounded-lg text-xs font-semibold">
+                                                                                            <span x-text="gradeDrawer ? 'Tutup' : 'Detail/Nilai'"></span>
+                                                                                        </button>
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                <!-- Inline Grading / Detail Drawer -->
+                                                                                <div x-show="gradeDrawer" class="p-4 bg-gray-50/80 dark:bg-gray-700/40 border-t border-gray-200 dark:border-gray-600 space-y-3">
+                                                                                    <h6 class="font-bold text-xs text-gray-900 dark:text-white">Lembar Jawaban & Penilaian Dosen</h6>
+                                                                                    <form action="{{ route('dosen.attempts.grade', $att) }}" method="POST" class="space-y-3">
+                                                                                        @csrf
+                                                                                        @php
+                                                                                            $attAnswers = $att->user_answers ?? [];
+                                                                                            $attFeedback = $att->feedback['essay_grades'] ?? [];
+                                                                                        @endphp
+                                                                                        @foreach($quiz->questions as $qIdx => $qItem)
+                                                                                            <div class="p-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 text-xs space-y-2">
+                                                                                                <div class="flex justify-between items-start">
+                                                                                                    <span class="font-bold text-gray-800 dark:text-gray-200">{{ $qIdx + 1 }}. {{ $qItem->question }} (Bobot: {{ $qItem->weight }})</span>
+                                                                                                    <span class="px-1.5 py-0.5 text-[10px] uppercase font-bold rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+                                                                                                        {{ str_replace('_', ' ', $qItem->type ?? 'single_choice') }}
+                                                                                                    </span>
+                                                                                                </div>
+
+                                                                                                <div class="p-2 bg-gray-50 dark:bg-gray-700/50 rounded text-gray-700 dark:text-gray-300">
+                                                                                                    <span class="text-[10px] text-gray-400 font-bold block">Jawaban Mahasiswa:</span>
+                                                                                                    @php $studentAnsVal = $attAnswers[$qItem->id] ?? null; @endphp
+                                                                                                    <strong>
+                                                                                                        @if(is_array($studentAnsVal))
+                                                                                                            {{ implode(', ', $studentAnsVal) }}
+                                                                                                        @else
+                                                                                                            {{ $studentAnsVal ?? '(Kosong)' }}
+                                                                                                        @endif
+                                                                                                    </strong>
+                                                                                                </div>
+
+                                                                                                @if($qItem->type === 'essay')
+                                                                                                    <div class="pt-1 flex items-center gap-2">
+                                                                                                        <label class="font-semibold text-indigo-600 dark:text-indigo-400">Beri Nilai (Max {{ $qItem->weight }} Poin):</label>
+                                                                                                        <input type="number" step="0.5" name="essay_grades[{{ $qItem->id }}]" value="{{ $attFeedback[$qItem->id] ?? $qItem->weight }}" min="0" max="{{ $qItem->weight }}" required class="w-20 px-2 py-1 bg-white dark:bg-gray-700 border rounded font-bold">
+                                                                                                    </div>
+                                                                                                @endif
+                                                                                            </div>
+                                                                                        @endforeach
+                                                                                        <div class="flex justify-end pt-1">
+                                                                                            <button type="submit" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition">Simpan Penilaian Nilai</button>
+                                                                                        </div>
+                                                                                    </form>
+                                                                                </div>
                                                                             </td>
                                                                         </tr>
                                                                     @endforeach
@@ -571,48 +627,130 @@
                                                     <button @click="addQ = !addQ" class="text-xs px-2.5 py-1 bg-indigo-600 text-white rounded font-medium">+ Tambah Soal</button>
                                                 </div>
 
-                                                <!-- Form Tambah Soal -->
-                                                <form x-show="addQ" action="{{ route('dosen.quizzes.questions.store', $quiz) }}" method="POST" class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg space-y-2 text-xs border border-gray-200 dark:border-gray-600">
+                                                <!-- Form Tambah Soal (Dynamic 5 Types) -->
+                                                <form x-show="addQ" x-data="{ qType: 'single_choice' }" action="{{ route('dosen.quizzes.questions.store', $quiz) }}" method="POST" class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg space-y-3 text-xs border border-gray-200 dark:border-gray-600">
                                                     @csrf
-                                                    <div>
-                                                        <label class="font-semibold">Pertanyaan *</label>
-                                                        <input type="text" name="question" required placeholder="Tuliskan soal..." class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded">
-                                                    </div>
-                                                    <div class="grid grid-cols-2 gap-2">
-                                                        <div>
-                                                            <label>Pilihan A *</label>
-                                                            <input type="text" name="option_a" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                    <div class="grid grid-cols-3 gap-2">
+                                                        <div class="col-span-2">
+                                                            <label class="font-semibold">Pertanyaan *</label>
+                                                            <input type="text" name="question" required placeholder="Tuliskan teks pertanyaan..." class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded">
                                                         </div>
                                                         <div>
-                                                            <label>Pilihan B *</label>
-                                                            <input type="text" name="option_b" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                        </div>
-                                                        <div>
-                                                            <label>Pilihan C *</label>
-                                                            <input type="text" name="option_c" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                        </div>
-                                                        <div>
-                                                            <label>Pilihan D *</label>
-                                                            <input type="text" name="option_d" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                        </div>
-                                                    </div>
-                                                    <div class="flex gap-4">
-                                                        <div>
-                                                            <label class="font-semibold">Jawaban Benar *</label>
-                                                            <select name="correct_answer" required class="mt-0.5 px-2 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                                <option value="a">A</option>
-                                                                <option value="b">B</option>
-                                                                <option value="c">C</option>
-                                                                <option value="d">D</option>
+                                                            <label class="font-semibold">Tipe Soal *</label>
+                                                            <select name="type" x-model="qType" class="w-full mt-1 px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded font-semibold text-indigo-600 dark:text-indigo-400">
+                                                                <option value="single_choice">Pilihan Ganda (1 Jawaban)</option>
+                                                                <option value="multiple_choice">Jawaban Berganda (Checkbox)</option>
+                                                                <option value="true_false">Benar / Salah (True/False)</option>
+                                                                <option value="short_answer">Isian Singkat (Kata Kunci)</option>
+                                                                <option value="essay">Esai / Uraian (Manual)</option>
                                                             </select>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- INPUT OPSI BERDASARKAN TIPE -->
+                                                    <!-- Single Choice -->
+                                                    <template x-if="qType === 'single_choice'">
+                                                        <div class="space-y-2">
+                                                            <div class="grid grid-cols-2 gap-2">
+                                                                <div>
+                                                                    <label>Pilihan A *</label>
+                                                                    <input type="text" name="option_a" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                                </div>
+                                                                <div>
+                                                                    <label>Pilihan B *</label>
+                                                                    <input type="text" name="option_b" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                                </div>
+                                                                <div>
+                                                                    <label>Pilihan C *</label>
+                                                                    <input type="text" name="option_c" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                                </div>
+                                                                <div>
+                                                                    <label>Pilihan D *</label>
+                                                                    <input type="text" name="option_d" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                                </div>
+                                                            </div>
+                                                            <div class="w-48">
+                                                                <label class="font-semibold">Jawaban Benar *</label>
+                                                                <select name="correct_answer" required class="w-full mt-0.5 px-2 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                                    <option value="a">A</option>
+                                                                    <option value="b">B</option>
+                                                                    <option value="c">C</option>
+                                                                    <option value="d">D</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                    </template>
+
+                                                    <!-- Multiple Choice (Checkboxes) -->
+                                                    <template x-if="qType === 'multiple_choice'">
+                                                        <div class="space-y-2">
+                                                            <div class="grid grid-cols-2 gap-2">
+                                                                <div>
+                                                                    <label>Pilihan A *</label>
+                                                                    <input type="text" name="options_text[]" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                                </div>
+                                                                <div>
+                                                                    <label>Pilihan B *</label>
+                                                                    <input type="text" name="options_text[]" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                                </div>
+                                                                <div>
+                                                                    <label>Pilihan C *</label>
+                                                                    <input type="text" name="options_text[]" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                                </div>
+                                                                <div>
+                                                                    <label>Pilihan D *</label>
+                                                                    <input type="text" name="options_text[]" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                                </div>
+                                                            </div>
+                                                            <div>
+                                                                <label class="font-semibold block mb-1">Centang Jawaban yang Benar (Bisa lebih dari 1):</label>
+                                                                <div class="flex gap-4">
+                                                                    <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="correct_answers[]" value="a"> A</label>
+                                                                    <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="correct_answers[]" value="b"> B</label>
+                                                                    <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="correct_answers[]" value="c"> C</label>
+                                                                    <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="correct_answers[]" value="d"> D</label>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </template>
+
+                                                    <!-- True / False -->
+                                                    <template x-if="qType === 'true_false'">
+                                                        <div class="w-48">
+                                                            <label class="font-semibold">Kunci Jawaban Benar *</label>
+                                                            <select name="correct_answer" required class="w-full mt-0.5 px-2 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                                <option value="true">Benar (True)</option>
+                                                                <option value="false">Salah (False)</option>
+                                                            </select>
+                                                        </div>
+                                                    </template>
+
+                                                    <!-- Short Answer -->
+                                                    <template x-if="qType === 'short_answer'">
+                                                        <div>
+                                                            <label class="font-semibold">Kata Kunci Jawaban Benar (Pisahkan dengan koma jika ada opsi padanan kata) *</label>
+                                                            <input type="text" name="short_answer_keywords" required placeholder="Contoh: internet, dunia maya, web" class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-800 border rounded">
+                                                        </div>
+                                                    </template>
+
+                                                    <!-- Essay -->
+                                                    <template x-if="qType === 'essay'">
+                                                        <p class="text-xs text-gray-500 italic">Soal esai membutuhkan penilaian manual oleh Dosen setelah kuis diselesaikan mahasiswa.</p>
+                                                    </template>
+
+                                                    <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-200 dark:border-gray-600">
+                                                        <div class="col-span-2">
+                                                            <label class="font-semibold">Pembahasan / Explanation (Opsional)</label>
+                                                            <input type="text" name="explanation" placeholder="Penjelasan jawaban untuk mahasiswa..." class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
                                                         </div>
                                                         <div>
                                                             <label class="font-semibold">Bobot Nilai</label>
-                                                            <input type="number" name="weight" value="1" min="1" class="mt-0.5 w-20 px-2 py-1 bg-white dark:bg-gray-800 border rounded">
+                                                            <input type="number" name="weight" value="1" min="1" class="w-full mt-0.5 px-2 py-1 bg-white dark:bg-gray-800 border rounded">
                                                         </div>
                                                     </div>
+
                                                     <div class="flex justify-end pt-1">
-                                                        <button type="submit" class="px-3 py-1 bg-indigo-600 text-white rounded font-medium">Simpan Soal</button>
+                                                        <button type="submit" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-bold transition">Simpan Soal</button>
                                                     </div>
                                                 </form>
 
@@ -624,7 +762,13 @@
                                                         @foreach($quiz->questions as $idx => $q)
                                                             <div class="p-2.5 bg-gray-50 dark:bg-gray-700/30 rounded border border-gray-100 dark:border-gray-700 text-xs space-y-2" x-data="{ editQ: false }">
                                                                 <div class="flex justify-between items-start gap-2 font-semibold">
-                                                                    <span class="text-gray-900 dark:text-white">{{ $idx + 1 }}. {{ $q->question }}</span>
+                                                                    <div>
+                                                                        <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 uppercase mr-1">
+                                                                            {{ str_replace('_', ' ', $q->type ?? 'single_choice') }}
+                                                                        </span>
+                                                                        <span class="text-gray-900 dark:text-white">{{ $idx + 1 }}. {{ $q->question }}</span>
+                                                                        <span class="text-[10px] text-gray-400 font-normal ml-2">(Bobot: {{ $q->weight }})</span>
+                                                                    </div>
                                                                     <div class="flex items-center gap-1.5 shrink-0">
                                                                         <button type="button" @click="editQ = !editQ" class="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200/60 dark:border-amber-800/60 rounded-md text-[11px] font-semibold transition">
                                                                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>

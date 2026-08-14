@@ -53,6 +53,7 @@ Route::middleware(['web', 'role:mahasiswa'])->prefix('student')->name('student.'
     // Quizzes (Pre-Test & Post-Test)
     Route::get('/quizzes/{quiz}', [StudentQuizController::class, 'show'])->name('quizzes.show');
     Route::post('/quizzes/{quiz}/submit', [StudentQuizController::class, 'submit'])->name('quizzes.submit');
+    Route::get('/quizzes/{quiz}/review/{attempt?}', [StudentQuizController::class, 'review'])->name('quizzes.review');
 
     // Assignments
     Route::get('/assignments', [StudentAssignmentController::class, 'index'])->name('assignments.index');
@@ -99,6 +100,7 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
     Route::post('/quizzes/{quiz}/questions', [QuizController::class, 'storeQuestion'])->name('quizzes.questions.store');
     Route::put('/questions/{question}', [QuizController::class, 'updateQuestion'])->name('questions.update');
     Route::delete('/questions/{question}', [QuizController::class, 'destroyQuestion'])->name('questions.destroy');
+    Route::post('/attempts/{attempt}/grade', [QuizController::class, 'gradeAttempt'])->name('attempts.grade');
 
     // Assignments
     Route::post('/meetings/{meeting}/assignments', [AssignmentController::class, 'store'])->name('meetings.assignments.store');

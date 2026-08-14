@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dosen;
 use App\Http\Controllers\Controller;
 use App\Models\CourseMeeting;
 use App\Models\Quiz;
+use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
 use Illuminate\Http\Request;
 
@@ -59,45 +60,171 @@ class QuizController extends Controller
 
     public function storeQuestion(Request $request, Quiz $quiz)
     {
+        $type = $request->input('type', 'single_choice');
+
         $validated = $request->validate([
+            'type' => ['required', 'in:single_choice,multiple_choice,true_false,short_answer,essay'],
             'question' => ['required', 'string'],
-            'option_a' => ['required', 'string'],
-            'option_b' => ['required', 'string'],
-            'option_c' => ['required', 'string'],
-            'option_d' => ['required', 'string'],
-            'correct_answer' => ['required', 'in:a,b,c,d'],
             'weight' => ['required', 'integer', 'min:1'],
+            'explanation' => ['nullable', 'string'],
+            'options_text' => ['nullable', 'array'],
+            'options_text.*' => ['nullable', 'string'],
+            'option_a' => ['nullable', 'string'],
+            'option_b' => ['nullable', 'string'],
+            'option_c' => ['nullable', 'string'],
+            'option_d' => ['nullable', 'string'],
+            'correct_answer' => ['nullable', 'string'],
+            'correct_answers' => ['nullable', 'array'],
+            'short_answer_keywords' => ['nullable', 'string'],
         ]);
+
+        $options = null;
+        $correctAnswers = [];
+
+        if ($type === 'single_choice') {
+            if (!empty($request->options_text)) {
+                $options = [];
+                foreach ($request->options_text as $idx => $txt) {
+                    if (trim((string)$txt) !== '') {
+                        $key = chr(97 + $idx);
+                        $options[] = ['id' => $key, 'text' => trim($txt)];
+                    }
+                }
+            } else {
+                $options = array_values(array_filter([
+                    ['id' => 'a', 'text' => $validated['option_a'] ?? ''],
+                    ['id' => 'b', 'text' => $validated['option_b'] ?? ''],
+                    ['id' => 'c', 'text' => $validated['option_c'] ?? ''],
+                    ['id' => 'd', 'text' => $validated['option_d'] ?? ''],
+                ], fn($opt) => !empty($opt['text'])));
+            }
+            $correctAnswers = [$request->input('correct_answer') ?: ($request->input('correct_answers')[0] ?? 'a')];
+        } elseif ($type === 'multiple_choice') {
+            $options = [];
+            if (!empty($request->options_text)) {
+                foreach ($request->options_text as $idx => $txt) {
+                    if (trim((string)$txt) !== '') {
+                        $key = chr(97 + $idx);
+                        $options[] = ['id' => $key, 'text' => trim($txt)];
+                    }
+                }
+            }
+            $correctAnswers = array_values((array) $request->input('correct_answers', []));
+        } elseif ($type === 'true_false') {
+            $options = [
+                ['id' => 'true', 'text' => 'Benar (True)'],
+                ['id' => 'false', 'text' => 'Salah (False)'],
+            ];
+            $correctAnswers = [$request->input('correct_answer', 'true')];
+        } elseif ($type === 'short_answer') {
+            $options = null;
+            $raw = $request->input('short_answer_keywords', '');
+            $correctAnswers = array_values(array_filter(array_map('trim', explode(',', $raw))));
+        } elseif ($type === 'essay') {
+            $options = null;
+            $correctAnswers = [];
+        }
 
         QuizQuestion::create([
             'quiz_id' => $quiz->id,
+            'type' => $type,
             'question' => $validated['question'],
-            'option_a' => $validated['option_a'],
-            'option_b' => $validated['option_b'],
-            'option_c' => $validated['option_c'],
-            'option_d' => $validated['option_d'],
-            'correct_answer' => $validated['correct_answer'],
-            'weight' => $validated['weight'],
+            'options' => $options,
+            'correct_answers' => $correctAnswers,
+            'explanation' => $validated['explanation'] ?? null,
+            'weight' => $validated['weight'] ?? 1,
+            'option_a' => $validated['option_a'] ?? ($options[0]['text'] ?? null),
+            'option_b' => $validated['option_b'] ?? ($options[1]['text'] ?? null),
+            'option_c' => $validated['option_c'] ?? ($options[2]['text'] ?? null),
+            'option_d' => $validated['option_d'] ?? ($options[3]['text'] ?? null),
+            'correct_answer' => $correctAnswers[0] ?? 'a',
         ]);
 
-        return back()->with('success', 'Soal berhasil ditambahkan ke kuis!');
+        return back()->with('success', 'Soal kuis (' . strtoupper(str_replace('_', ' ', $type)) . ') berhasil ditambahkan!');
     }
 
     public function updateQuestion(Request $request, QuizQuestion $question)
     {
+        $type = $request->input('type', $question->type ?? 'single_choice');
+
         $validated = $request->validate([
+            'type' => ['required', 'in:single_choice,multiple_choice,true_false,short_answer,essay'],
             'question' => ['required', 'string'],
-            'option_a' => ['required', 'string'],
-            'option_b' => ['required', 'string'],
-            'option_c' => ['required', 'string'],
-            'option_d' => ['required', 'string'],
-            'correct_answer' => ['required', 'in:a,b,c,d'],
             'weight' => ['required', 'integer', 'min:1'],
+            'explanation' => ['nullable', 'string'],
+            'options_text' => ['nullable', 'array'],
+            'options_text.*' => ['nullable', 'string'],
+            'option_a' => ['nullable', 'string'],
+            'option_b' => ['nullable', 'string'],
+            'option_c' => ['nullable', 'string'],
+            'option_d' => ['nullable', 'string'],
+            'correct_answer' => ['nullable', 'string'],
+            'correct_answers' => ['nullable', 'array'],
+            'short_answer_keywords' => ['nullable', 'string'],
         ]);
 
-        $question->update($validated);
+        $options = null;
+        $correctAnswers = [];
 
-        return back()->with('success', 'Soal berhasil diperbarui!');
+        if ($type === 'single_choice') {
+            if (!empty($request->options_text)) {
+                $options = [];
+                foreach ($request->options_text as $idx => $txt) {
+                    if (trim((string)$txt) !== '') {
+                        $key = chr(97 + $idx);
+                        $options[] = ['id' => $key, 'text' => trim($txt)];
+                    }
+                }
+            } else {
+                $options = array_values(array_filter([
+                    ['id' => 'a', 'text' => $validated['option_a'] ?? ''],
+                    ['id' => 'b', 'text' => $validated['option_b'] ?? ''],
+                    ['id' => 'c', 'text' => $validated['option_c'] ?? ''],
+                    ['id' => 'd', 'text' => $validated['option_d'] ?? ''],
+                ], fn($opt) => !empty($opt['text'])));
+            }
+            $correctAnswers = [$request->input('correct_answer') ?: ($request->input('correct_answers')[0] ?? 'a')];
+        } elseif ($type === 'multiple_choice') {
+            $options = [];
+            if (!empty($request->options_text)) {
+                foreach ($request->options_text as $idx => $txt) {
+                    if (trim((string)$txt) !== '') {
+                        $key = chr(97 + $idx);
+                        $options[] = ['id' => $key, 'text' => trim($txt)];
+                    }
+                }
+            }
+            $correctAnswers = array_values((array) $request->input('correct_answers', []));
+        } elseif ($type === 'true_false') {
+            $options = [
+                ['id' => 'true', 'text' => 'Benar (True)'],
+                ['id' => 'false', 'text' => 'Salah (False)'],
+            ];
+            $correctAnswers = [$request->input('correct_answer', 'true')];
+        } elseif ($type === 'short_answer') {
+            $options = null;
+            $raw = $request->input('short_answer_keywords', '');
+            $correctAnswers = array_values(array_filter(array_map('trim', explode(',', $raw))));
+        } elseif ($type === 'essay') {
+            $options = null;
+            $correctAnswers = [];
+        }
+
+        $question->update([
+            'type' => $type,
+            'question' => $validated['question'],
+            'options' => $options,
+            'correct_answers' => $correctAnswers,
+            'explanation' => $validated['explanation'] ?? null,
+            'weight' => $validated['weight'] ?? 1,
+            'option_a' => $validated['option_a'] ?? ($options[0]['text'] ?? null),
+            'option_b' => $validated['option_b'] ?? ($options[1]['text'] ?? null),
+            'option_c' => $validated['option_c'] ?? ($options[2]['text'] ?? null),
+            'option_d' => $validated['option_d'] ?? ($options[3]['text'] ?? null),
+            'correct_answer' => $correctAnswers[0] ?? 'a',
+        ]);
+
+        return back()->with('success', 'Soal kuis berhasil diperbarui!');
     }
 
     public function destroyQuestion(QuizQuestion $question)
@@ -105,5 +232,50 @@ class QuizController extends Controller
         $question->delete();
 
         return back()->with('success', 'Soal berhasil dihapus.');
+    }
+
+    public function gradeAttempt(Request $request, QuizAttempt $attempt)
+    {
+        $quiz = $attempt->quiz->load('questions');
+        $essayGrades = $request->input('essay_grades', []); // [question_id => score]
+        $feedbackComments = $request->input('feedback_comments', []); // [question_id => text]
+
+        $userAnswers = $attempt->user_answers ?? [];
+        $totalEarnedWeight = 0;
+        $totalMaxWeight = 0;
+        $hasPendingEssay = false;
+
+        foreach ($quiz->questions as $q) {
+            $totalMaxWeight += $q->weight;
+            $userAns = $userAnswers[$q->id] ?? null;
+
+            if ($q->type === 'essay') {
+                if (isset($essayGrades[$q->id])) {
+                    $earned = min((float)$essayGrades[$q->id], $q->weight);
+                    $totalEarnedWeight += max(0, $earned);
+                } else {
+                    $hasPendingEssay = true;
+                }
+            } else {
+                $eval = $q->evaluateAnswer($userAns);
+                if ($eval === true) {
+                    $totalEarnedWeight += $q->weight;
+                }
+            }
+        }
+
+        $finalScore = $totalMaxWeight > 0 ? round(($totalEarnedWeight / $totalMaxWeight) * 100, 1) : 0;
+
+        $attempt->update([
+            'score' => $finalScore,
+            'feedback' => [
+                'comments' => $feedbackComments,
+                'essay_grades' => $essayGrades,
+            ],
+            'needs_manual_grading' => $hasPendingEssay,
+            'status' => $hasPendingEssay ? 'needs_grading' : 'completed',
+        ]);
+
+        return back()->with('success', 'Penilaian kuis berhasil diperbarui!');
     }
 }
