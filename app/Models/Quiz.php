@@ -23,6 +23,7 @@ class Quiz extends Model
         'expired_at',
         'shuffle_questions',
         'shuffle_options',
+        'feedback_visibility', // after_submit, after_close, hidden
         'status',
     ];
 

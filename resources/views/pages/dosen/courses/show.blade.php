@@ -458,14 +458,21 @@
                                                             <h3 class="font-bold text-gray-900 dark:text-white text-base">Rekap Hasil Kuis — {{ $quiz->title }}</h3>
                                                             <p class="text-xs text-gray-500">Tipe: {{ strtoupper(str_replace('_', ' ', $quiz->type)) }} • {{ $quiz->attempts->count() }} Percobaan Pengerjaan</p>
                                                         </div>
-                                                        <button @click="quizResultsModal = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                                                        <div class="flex items-center gap-2">
+                                                            <a href="{{ route('dosen.quizzes.export', $quiz) }}" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition inline-flex items-center gap-1">
+                                                                📥 Ekspor CSV
+                                                            </a>
+                                                            <button @click="quizResultsModal = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                                                        </div>
                                                     </div>
 
                                                     @php
                                                         $avgScore = $quiz->attempts->count() > 0 ? round($quiz->attempts->avg('score'), 1) : 0;
+                                                        $maxScore = $quiz->attempts->count() > 0 ? $quiz->attempts->max('score') : 0;
+                                                        $minScore = $quiz->attempts->count() > 0 ? $quiz->attempts->min('score') : 0;
                                                     @endphp
 
-                                                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-xl text-xs">
+                                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-xl text-xs">
                                                         <div>
                                                             <span class="text-gray-400 block">Total Mengerjakan</span>
                                                             <span class="font-bold text-gray-900 dark:text-white text-sm">{{ $quiz->attempts->count() }} Percobaan</span>
@@ -475,8 +482,12 @@
                                                             <span class="font-bold text-emerald-600 dark:text-emerald-400 text-sm">{{ $avgScore }} / 100</span>
                                                         </div>
                                                         <div>
-                                                            <span class="text-gray-400 block">Durasi Kuis</span>
-                                                            <span class="font-bold text-gray-900 dark:text-white text-sm">{{ $quiz->duration_minutes }} Menit</span>
+                                                            <span class="text-gray-400 block">Nilai Tertinggi</span>
+                                                            <span class="font-bold text-indigo-600 dark:text-indigo-400 text-sm">{{ $maxScore }}</span>
+                                                        </div>
+                                                        <div>
+                                                            <span class="text-gray-400 block">Nilai Terendah</span>
+                                                            <span class="font-bold text-amber-600 dark:text-amber-400 text-sm">{{ $minScore }}</span>
                                                         </div>
                                                     </div>
 
@@ -655,6 +666,7 @@
                                                         </div>
 
                                                         <div class="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
+                                                    <div class="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
                                                             <button type="button" @click="editQuizModal = false" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition">Batal</button>
                                                             <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition">Simpan Perubahan</button>
                                                         </div>
@@ -663,11 +675,31 @@
                                             </div>
 
                                             <!-- Questions Drawer -->
-                                            <div x-show="showQuestions" class="pt-3 border-t border-gray-100 dark:border-gray-700 space-y-3">
+                                            <div x-show="showQuestions" x-data="{ importQ: false }" class="pt-3 border-t border-gray-100 dark:border-gray-700 space-y-3">
                                                 <div class="flex justify-between items-center">
-                                                    <span class="text-xs font-bold text-gray-600 dark:text-gray-300">Daftar Pertanyaan</span>
-                                                    <button @click="addQ = !addQ" class="text-xs px-2.5 py-1 bg-indigo-600 text-white rounded font-medium">+ Tambah Soal</button>
+                                                    <span class="text-xs font-bold text-gray-600 dark:text-gray-300">Daftar Pertanyaan ({{ $quiz->questions->count() }})</span>
+                                                    <div class="flex gap-2">
+                                                        <button type="button" @click="importQ = !importQ" class="text-xs px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-medium inline-flex items-center gap-1">
+                                                            📥 Impor Soal (CSV/Txt)
+                                                        </button>
+                                                        <button type="button" @click="addQ = !addQ" class="text-xs px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-medium">
+                                                            + Tambah Soal
+                                                        </button>
+                                                    </div>
                                                 </div>
+
+                                                <!-- Form Impor Soal -->
+                                                <form x-show="importQ" action="{{ route('dosen.quizzes.import-questions', $quiz) }}" method="POST" enctype="multipart/form-data" class="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 rounded-lg space-y-2 text-xs border border-emerald-200 dark:border-emerald-800">
+                                                    @csrf
+                                                    <div class="font-bold text-emerald-800 dark:text-emerald-300">Impor Soal Massal (Format CSV / Aiken TXT)</div>
+                                                    <p class="text-[11px] text-gray-600 dark:text-gray-400">
+                                                        Upload file <code>.csv</code> (header: question, option_a, option_b, option_c, option_d, correct_answer) atau format <code>.txt</code> Aiken Moodle.
+                                                    </p>
+                                                    <div class="flex items-center gap-2">
+                                                        <input type="file" name="file" required accept=".csv,.txt" class="px-2 py-1 bg-white dark:bg-gray-800 border rounded text-xs">
+                                                        <button type="submit" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded">Upload & Impor</button>
+                                                    </div>
+                                                </form>
 
                                                 <!-- Form Tambah Soal (Dynamic 5 Types) -->
                                                 <form x-show="addQ" x-data="{ qType: 'single_choice' }" action="{{ route('dosen.quizzes.questions.store', $quiz) }}" method="POST" class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg space-y-3 text-xs border border-gray-200 dark:border-gray-600">

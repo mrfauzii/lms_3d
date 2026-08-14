@@ -97,6 +97,8 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
     Route::post('/meetings/{meeting}/quizzes', [QuizController::class, 'store'])->name('meetings.quizzes.store');
     Route::put('/quizzes/{quiz}', [QuizController::class, 'update'])->name('quizzes.update');
     Route::delete('/quizzes/{quiz}', [QuizController::class, 'destroy'])->name('quizzes.destroy');
+    Route::get('/quizzes/{quiz}/export', [QuizController::class, 'exportResults'])->name('quizzes.export');
+    Route::post('/quizzes/{quiz}/import-questions', [QuizController::class, 'importQuestions'])->name('quizzes.import-questions');
     Route::post('/quizzes/{quiz}/questions', [QuizController::class, 'storeQuestion'])->name('quizzes.questions.store');
     Route::put('/questions/{question}', [QuizController::class, 'updateQuestion'])->name('questions.update');
     Route::delete('/questions/{question}', [QuizController::class, 'destroyQuestion'])->name('questions.destroy');

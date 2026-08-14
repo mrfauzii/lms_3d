@@ -313,4 +313,143 @@ class QuizController extends Controller
 
         return back()->with('success', 'Penilaian kuis berhasil diperbarui!');
     }
+
+    public function exportResults(Quiz $quiz)
+    {
+        $quiz->load(['attempts.student', 'questions']);
+        $filename = 'Rekap_Kuis_' . \Illuminate\Support\Str::slug($quiz->title) . '_' . date('Y-m-d') . '.csv';
+
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ];
+
+        $callback = function () use ($quiz) {
+            $file = fopen('php://output', 'w');
+            fputs($file, "\xEF\xBB\xBF");
+
+            fputcsv($file, [
+                'No',
+                'Nama Mahasiswa',
+                'Email',
+                'Nilai Akhir',
+                'Status Penilaian',
+                'Peringatan Pindah Tab',
+                'Waktu Mulai',
+                'Waktu Selesai',
+            ]);
+
+            foreach ($quiz->attempts as $index => $attempt) {
+                fputcsv($file, [
+                    $index + 1,
+                    $attempt->student->name ?? 'N/A',
+                    $attempt->student->email ?? 'N/A',
+                    $attempt->score ?? 0,
+                    $attempt->status === 'needs_grading' ? 'Perlu Penilaian Esai' : 'Selesai',
+                    $attempt->tab_switch_count ?? 0,
+                    $attempt->started_at ? $attempt->started_at->format('d/m/Y H:i') : '-',
+                    $attempt->completed_at ? $attempt->completed_at->format('d/m/Y H:i') : '-',
+                ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    public function importQuestions(Request $request, Quiz $quiz)
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt', 'max:2048'],
+        ]);
+
+        $file = $request->file('file');
+        $content = file_get_contents($file->getRealPath());
+        $lines = explode("\n", str_replace("\r", "", $content));
+
+        $importedCount = 0;
+
+        if (!empty($lines) && str_contains(strtolower($lines[0]), 'question') && str_contains(strtolower($lines[0]), 'option')) {
+            $data = array_map('str_getcsv', $lines);
+            $header = array_map('trim', array_shift($data));
+
+            foreach ($data as $row) {
+                if (count($row) < 3) continue;
+                $rowData = array_combine(array_slice($header, 0, count($row)), $row);
+                if (empty($rowData['question'])) continue;
+
+                $qText = trim($rowData['question']);
+                $type = $rowData['type'] ?? 'single_choice';
+                $optA = $rowData['option_a'] ?? '';
+                $optB = $rowData['option_b'] ?? '';
+                $optC = $rowData['option_c'] ?? '';
+                $optD = $rowData['option_d'] ?? '';
+                $correctAns = strtolower(trim($rowData['correct_answer'] ?? 'a'));
+                $weight = (int)($rowData['weight'] ?? 1);
+                $explanation = $rowData['explanation'] ?? null;
+
+                $options = array_values(array_filter([
+                    ['id' => 'a', 'text' => $optA],
+                    ['id' => 'b', 'text' => $optB],
+                    ['id' => 'c', 'text' => $optC],
+                    ['id' => 'd', 'text' => $optD],
+                ], fn($o) => !empty($o['text'])));
+
+                QuizQuestion::create([
+                    'quiz_id' => $quiz->id,
+                    'type' => $type,
+                    'question' => $qText,
+                    'options' => $options,
+                    'correct_answers' => [$correctAns],
+                    'explanation' => $explanation,
+                    'weight' => max(1, $weight),
+                    'option_a' => $optA,
+                    'option_b' => $optB,
+                    'option_c' => $optC,
+                    'option_d' => $optD,
+                    'correct_answer' => $correctAns,
+                ]);
+                $importedCount++;
+            }
+        } else {
+            $currentQ = null;
+            $options = [];
+            foreach ($lines as $line) {
+                $line = trim($line);
+                if (empty($line)) continue;
+
+                if (preg_match('/^([A-D])[\.\)]\s*(.+)$/i', $line, $matches)) {
+                    $key = strtolower($matches[1]);
+                    $options[] = ['id' => $key, 'text' => trim($matches[2])];
+                } elseif (preg_match('/^ANSWER:\s*([A-D])/i', $line, $matches)) {
+                    $correctAns = strtolower($matches[1]);
+                    if ($currentQ && !empty($options)) {
+                        QuizQuestion::create([
+                            'quiz_id' => $quiz->id,
+                            'type' => 'single_choice',
+                            'question' => $currentQ,
+                            'options' => $options,
+                            'correct_answers' => [$correctAns],
+                            'weight' => 1,
+                            'option_a' => $options[0]['text'] ?? null,
+                            'option_b' => $options[1]['text'] ?? null,
+                            'option_c' => $options[2]['text'] ?? null,
+                            'option_d' => $options[3]['text'] ?? null,
+                            'correct_answer' => $correctAns,
+                        ]);
+                        $importedCount++;
+                    }
+                    $currentQ = null;
+                    $options = [];
+                } else {
+                    if ($currentQ === null) {
+                        $currentQ = $line;
+                    }
+                }
+            }
+        }
+
+        return back()->with('success', "Berhasil mengimpor {$importedCount} soal ke kuis!");
+    }
 }
