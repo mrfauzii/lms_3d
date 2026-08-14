@@ -610,7 +610,49 @@
                                                                 <input type="number" name="max_attempts" value="{{ $quiz->max_attempts }}" min="1" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
                                                             </div>
                                                         </div>
-                                                        <input type="hidden" name="status" value="published">
+
+                                                        <!-- Phase 2 Settings -->
+                                                        <div class="grid grid-cols-2 gap-3">
+                                                            <div>
+                                                                <label class="font-bold text-gray-700 dark:text-gray-300">Tata Letak Soal</label>
+                                                                <select name="layout" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                                                    <option value="all_in_one" {{ ($quiz->layout ?? '') === 'all_in_one' ? 'selected' : '' }}>Semua Soal (1 Halaman)</option>
+                                                                    <option value="one_per_page" {{ ($quiz->layout ?? '') === 'one_per_page' ? 'selected' : '' }}>1 Soal Per Halaman (Navigasi)</option>
+                                                                </select>
+                                                            </div>
+                                                            <div>
+                                                                <label class="font-bold text-gray-700 dark:text-gray-300">Metode Penilaian</label>
+                                                                <select name="grading_method" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                                                    <option value="highest" {{ ($quiz->grading_method ?? '') === 'highest' ? 'selected' : '' }}>Nilai Tertinggi</option>
+                                                                    <option value="average" {{ ($quiz->grading_method ?? '') === 'average' ? 'selected' : '' }}>Nilai Rata-rata</option>
+                                                                    <option value="latest" {{ ($quiz->grading_method ?? '') === 'latest' ? 'selected' : '' }}>Percobaan Terakhir</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+
+                                                        <div>
+                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Kata Sandi Masuk / Passcode (Opsional)</label>
+                                                            <input type="text" name="passcode" value="{{ $quiz->passcode ?? '' }}" placeholder="Misal: UJIAN2026" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl font-mono">
+                                                        </div>
+
+                                                        <div class="flex gap-4 pt-1">
+                                                            <label class="flex items-center gap-2 cursor-pointer font-semibold text-gray-700 dark:text-gray-300">
+                                                                <input type="checkbox" name="shuffle_questions" value="1" {{ ($quiz->shuffle_questions ?? false) ? 'checked' : '' }} class="w-4 h-4 text-indigo-600 rounded">
+                                                                Acak Urutan Soal
+                                                            </label>
+                                                            <label class="flex items-center gap-2 cursor-pointer font-semibold text-gray-700 dark:text-gray-300">
+                                                                <input type="checkbox" name="shuffle_options" value="1" {{ ($quiz->shuffle_options ?? false) ? 'checked' : '' }} class="w-4 h-4 text-indigo-600 rounded">
+                                                                Acak Urutan Opsi Jawaban
+                                                            </label>
+                                                        </div>
+
+                                                        <div>
+                                                            <label class="font-bold text-gray-700 dark:text-gray-300">Status Kuis</label>
+                                                            <select name="status" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                                                <option value="published" {{ $quiz->status === 'published' ? 'selected' : '' }}>Dipublikasikan</option>
+                                                                <option value="draft" {{ $quiz->status === 'draft' ? 'selected' : '' }}>Draft (Disembunyikan)</option>
+                                                            </select>
+                                                        </div>
 
                                                         <div class="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
                                                             <button type="button" @click="editQuizModal = false" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition">Batal</button>
@@ -1152,6 +1194,42 @@
                                         <input type="number" name="max_attempts" value="1" min="1" required class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
                                     </div>
                                 </div>
+
+                                <!-- Phase 2 Settings -->
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="font-bold text-gray-700 dark:text-gray-300">Tata Letak Soal</label>
+                                        <select name="layout" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                            <option value="all_in_one">Semua Soal (1 Halaman)</option>
+                                            <option value="one_per_page">1 Soal Per Halaman (Navigasi Grid)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="font-bold text-gray-700 dark:text-gray-300">Metode Penilaian</label>
+                                        <select name="grading_method" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl">
+                                            <option value="highest">Nilai Tertinggi</option>
+                                            <option value="average">Nilai Rata-rata</option>
+                                            <option value="latest">Percobaan Terakhir</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">Kata Sandi Masuk / Passcode (Opsional)</label>
+                                    <input type="text" name="passcode" placeholder="Kosongkan jika tidak ada password" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border rounded-xl font-mono">
+                                </div>
+
+                                <div class="flex gap-4 pt-1">
+                                    <label class="flex items-center gap-2 cursor-pointer font-semibold text-gray-700 dark:text-gray-300">
+                                        <input type="checkbox" name="shuffle_questions" value="1" class="w-4 h-4 text-indigo-600 rounded">
+                                        Acak Urutan Soal
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer font-semibold text-gray-700 dark:text-gray-300">
+                                        <input type="checkbox" name="shuffle_options" value="1" class="w-4 h-4 text-indigo-600 rounded">
+                                        Acak Urutan Opsi Jawaban
+                                    </label>
+                                </div>
+
                                 <input type="hidden" name="status" value="published">
 
                                 <div class="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
 
 class QuizController extends Controller
 {
-    public function show(Quiz $quiz)
+    public function show(Request $request, Quiz $quiz)
     {
         $student = Auth::user();
         $meeting = $quiz->meeting;
@@ -27,7 +27,37 @@ class QuizController extends Controller
                 ->with('error', 'Pertemuan ini masih terkunci. Selesaikan Pre-Test terlebih dahulu.');
         }
 
+        // Check availability schedule
+        if (!$quiz->isAvailable()) {
+            return redirect()->route('student.meetings.show', $meeting)
+                ->with('error', 'Kuis ini tidak tersedia atau jadwal pengerjaan telah berakhir.');
+        }
+
+        // Passcode verification
+        if ($quiz->passcode) {
+            $submittedPasscode = $request->input('passcode') ?? session("quiz_passcode_{$quiz->id}");
+            if ($submittedPasscode === $quiz->passcode) {
+                session(["quiz_passcode_{$quiz->id}" => $quiz->passcode]);
+            } else {
+                if ($request->isMethod('post')) {
+                    return back()->with('error', 'Kata sandi kuis salah. Silakan minta kata sandi ke dosen.');
+                }
+                return view('pages.student.quizzes.passcode', [
+                    'title' => 'Verifikasi Kata Sandi Kuis',
+                    'quiz' => $quiz,
+                    'meeting' => $meeting,
+                    'course' => $course,
+                ]);
+            }
+        }
+
         $quiz->load('questions');
+
+        // Randomize questions if configured
+        $questions = $quiz->questions;
+        if ($quiz->shuffle_questions) {
+            $questions = $questions->shuffle();
+        }
 
         $latestAttempt = QuizAttempt::where('user_id', $student->id)
             ->where('quiz_id', $quiz->id)
@@ -44,6 +74,7 @@ class QuizController extends Controller
         return view('pages.student.quizzes.show', [
             'title' => $quiz->title,
             'quiz' => $quiz,
+            'questions' => $questions,
             'meeting' => $meeting,
             'course' => $course,
             'latestAttempt' => $latestAttempt,
@@ -82,6 +113,7 @@ class QuizController extends Controller
         }
 
         $userAnswers = $request->input('answers', []);
+        $tabSwitchCount = (int) $request->input('tab_switch_count', 0);
         $totalEarnedWeight = 0;
         $totalMaxWeight = 0;
         $hasEssay = false;
@@ -107,6 +139,7 @@ class QuizController extends Controller
             'score' => $finalScore,
             'user_answers' => $userAnswers,
             'needs_manual_grading' => $hasEssay,
+            'tab_switch_count' => $tabSwitchCount,
             'status' => $status,
             'started_at' => now()->subMinutes($quiz->duration_minutes),
             'completed_at' => now(),

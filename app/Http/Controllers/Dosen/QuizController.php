@@ -19,6 +19,13 @@ class QuizController extends Controller
             'type' => ['required', 'in:pre_test,post_test'],
             'duration_minutes' => ['required', 'integer', 'min:1'],
             'max_attempts' => ['required', 'integer', 'min:1'],
+            'layout' => ['nullable', 'in:all_in_one,one_per_page'],
+            'grading_method' => ['nullable', 'in:highest,average,latest'],
+            'passcode' => ['nullable', 'string', 'max:50'],
+            'available_at' => ['nullable', 'date'],
+            'expired_at' => ['nullable', 'date'],
+            'shuffle_questions' => ['nullable', 'boolean'],
+            'shuffle_options' => ['nullable', 'boolean'],
             'status' => ['required', 'in:draft,published'],
         ]);
 
@@ -29,6 +36,13 @@ class QuizController extends Controller
             'type' => $validated['type'],
             'duration_minutes' => $validated['duration_minutes'],
             'max_attempts' => $validated['max_attempts'],
+            'layout' => $validated['layout'] ?? 'all_in_one',
+            'grading_method' => $validated['grading_method'] ?? 'highest',
+            'passcode' => $validated['passcode'] ?? null,
+            'available_at' => $validated['available_at'] ?? null,
+            'expired_at' => $validated['expired_at'] ?? null,
+            'shuffle_questions' => $request->boolean('shuffle_questions'),
+            'shuffle_options' => $request->boolean('shuffle_options'),
             'status' => $validated['status'],
         ]);
 
@@ -43,10 +57,31 @@ class QuizController extends Controller
             'type' => ['required', 'in:pre_test,post_test'],
             'duration_minutes' => ['required', 'integer', 'min:1'],
             'max_attempts' => ['required', 'integer', 'min:1'],
+            'layout' => ['nullable', 'in:all_in_one,one_per_page'],
+            'grading_method' => ['nullable', 'in:highest,average,latest'],
+            'passcode' => ['nullable', 'string', 'max:50'],
+            'available_at' => ['nullable', 'date'],
+            'expired_at' => ['nullable', 'date'],
+            'shuffle_questions' => ['nullable', 'boolean'],
+            'shuffle_options' => ['nullable', 'boolean'],
             'status' => ['required', 'in:draft,published'],
         ]);
 
-        $quiz->update($validated);
+        $quiz->update([
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'type' => $validated['type'],
+            'duration_minutes' => $validated['duration_minutes'],
+            'max_attempts' => $validated['max_attempts'],
+            'layout' => $validated['layout'] ?? 'all_in_one',
+            'grading_method' => $validated['grading_method'] ?? 'highest',
+            'passcode' => $validated['passcode'] ?? null,
+            'available_at' => $validated['available_at'] ?? null,
+            'expired_at' => $validated['expired_at'] ?? null,
+            'shuffle_questions' => $request->boolean('shuffle_questions'),
+            'shuffle_options' => $request->boolean('shuffle_options'),
+            'status' => $validated['status'],
+        ]);
 
         return back()->with('success', 'Kuis berhasil diperbarui!');
     }

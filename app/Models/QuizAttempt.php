@@ -17,6 +17,7 @@ class QuizAttempt extends Model
         'user_answers',
         'feedback',
         'needs_manual_grading',
+        'tab_switch_count',
         'started_at',
         'completed_at',
     ];
@@ -25,6 +26,7 @@ class QuizAttempt extends Model
         'user_answers' => 'array',
         'feedback' => 'array',
         'needs_manual_grading' => 'boolean',
+        'tab_switch_count' => 'integer',
         'started_at' => 'datetime',
         'completed_at' => 'datetime',
         'score' => 'float',

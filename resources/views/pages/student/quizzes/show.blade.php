@@ -1,30 +1,76 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="space-y-6 max-w-3xl mx-auto">
+<div class="space-y-6 max-w-4xl mx-auto" x-data="{
+    tabSwitchCount: 0,
+    showWarning: false,
+    init() {
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                this.tabSwitchCount++;
+                this.showWarning = true;
+            }
+        });
+    }
+}">
     <!-- Back button -->
     <a href="{{ route('student.meetings.show', $meeting) }}" class="inline-flex items-center gap-2 text-xs font-semibold text-gray-500 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400 transition">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
         Kembali ke Pertemuan {{ $meeting->meeting_number }}
     </a>
 
-    <!-- Header Card -->
-    <div class="p-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs space-y-3">
-        <div class="flex items-center gap-2">
-            <span class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider {{ $quiz->type === 'pre_test' ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300' : 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300' }} rounded-lg">
-                {{ $quiz->type === 'pre_test' ? 'Pre-Test Pembelajaran' : 'Post-Test Pembelajaran' }}
-            </span>
-            <span class="text-xs text-gray-500 dark:text-gray-400">• {{ $course->name }}</span>
+    <!-- Warning Anti-Cheating Toast -->
+    <div x-show="showWarning" x-cloak class="p-4 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded-2xl flex items-center justify-between shadow-md">
+        <div class="flex items-center gap-3 text-rose-700 dark:text-rose-300 text-xs font-semibold">
+            <svg class="w-5 h-5 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <span>Peringatan: Kamu terdeteksi berpindah tab! (Total Peringatan: <strong x-text="tabSwitchCount"></strong>x). Aktivitas dicatat sistem.</span>
         </div>
+        <button type="button" @click="showWarning = false" class="text-rose-400 hover:text-rose-600 font-bold text-base">&times;</button>
+    </div>
+
+    <!-- Header Card with Live Countdown Timer -->
+    <div class="p-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs space-y-4"
+         x-data="{
+             timeLeft: {{ $quiz->duration_minutes * 60 }},
+             timerText: '',
+             startTimer() {
+                 let timer = setInterval(() => {
+                     if (this.timeLeft <= 0) {
+                         clearInterval(timer);
+                         alert('Waktu pengerjaan kuis telah habis! Jawaban Anda akan di-submit secara otomatis.');
+                         document.getElementById('quizForm').submit();
+                     } else {
+                         this.timeLeft--;
+                         let mins = Math.floor(this.timeLeft / 60);
+                         let secs = this.timeLeft % 60;
+                         this.timerText = (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
+                     }
+                 }, 1000);
+             }
+         }"
+         x-init="startTimer()">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider {{ $quiz->type === 'pre_test' ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300' : 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300' }} rounded-lg">
+                    {{ $quiz->type === 'pre_test' ? 'Pre-Test' : 'Post-Test' }}
+                </span>
+                <span class="text-xs text-gray-500 dark:text-gray-400">• {{ $course->name }}</span>
+            </div>
+
+            <!-- LIVE TIMER BADGE -->
+            @if(!$alreadyAttempted)
+                <div class="flex items-center gap-2 px-4 py-2 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded-xl text-rose-700 dark:text-rose-300 shadow-xs">
+                    <svg class="w-4 h-4 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span class="text-xs font-bold uppercase tracking-wider">Sisa Waktu:</span>
+                    <span class="text-base font-black font-mono" x-text="timerText">--:--</span>
+                </div>
+            @endif
+        </div>
+
         <h1 class="text-2xl font-extrabold text-gray-900 dark:text-white">{{ $quiz->title }}</h1>
         @if($quiz->description)
             <p class="text-xs text-gray-600 dark:text-gray-400">{{ $quiz->description }}</p>
         @endif
-
-        <div class="pt-2 flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-gray-700">
-            <span>Durasi: <strong>{{ $quiz->duration_minutes }} Menit</strong></span>
-            <span>Jumlah Soal: <strong>{{ $quiz->questions->count() }} Pertanyaan</strong></span>
-        </div>
     </div>
 
     @if($alreadyAttempted)
@@ -50,18 +96,49 @@
             </div>
         </div>
     @else
-        <!-- QUIZ TAKER FORM (Supports 5 Question Types) -->
-        <form method="POST" action="{{ route('student.quizzes.submit', $quiz) }}" class="space-y-6">
-            @csrf
+        <!-- QUIZ TAKER FORM -->
+        @php
+            $displayQuestions = isset($questions) ? $questions : $quiz->questions;
+        @endphp
 
+        <form id="quizForm" method="POST" action="{{ route('student.quizzes.submit', $quiz) }}" class="space-y-6"
+              x-data="{
+                  currentIndex: 0,
+                  totalQuestions: {{ $displayQuestions->count() }},
+                  layout: '{{ $quiz->layout ?? 'all_in_one' }}'
+              }">
+            @csrf
+            <input type="hidden" name="tab_switch_count" :value="tabSwitchCount">
+
+            <!-- Question Navigation Grid (for One Per Page layout or quick jump) -->
+            <div class="p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs space-y-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-gray-400 block">Navigasi Nomor Soal:</span>
+                <div class="flex flex-wrap gap-2">
+                    @foreach($displayQuestions as $index => $q)
+                        <button type="button"
+                                @click="currentIndex = {{ $index }}"
+                                :class="currentIndex === {{ $index }} ? 'bg-indigo-600 text-white ring-2 ring-indigo-300' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200'"
+                                class="w-8 h-8 rounded-lg font-bold text-xs flex items-center justify-center transition">
+                            {{ $index + 1 }}
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+
+            <!-- Questions Render List -->
             <div class="space-y-6">
-                @foreach($quiz->questions as $index => $q)
+                @foreach($displayQuestions as $index => $q)
                     @php
                         $options = $q->formatted_options;
+                        if ($quiz->shuffle_options && is_array($options)) {
+                            shuffle($options);
+                        }
                         $type = $q->type ?? 'single_choice';
                     @endphp
 
-                    <div class="p-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs space-y-4">
+                    <div x-show="layout === 'all_in_one' || currentIndex === {{ $index }}"
+                         x-transition
+                         class="p-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs space-y-4">
                         <div class="flex items-start gap-3">
                             <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 font-extrabold text-xs flex items-center justify-center shrink-0">
                                 {{ $index + 1 }}
@@ -74,12 +151,12 @@
                             </div>
                         </div>
 
-                        <!-- Options / Inputs depending on type -->
+                        <!-- Options per type -->
                         <div class="pl-10 space-y-2">
                             @if($type === 'single_choice')
                                 @foreach($options as $opt)
                                     <label class="flex items-center gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition">
-                                        <input type="radio" name="answers[{{ $q->id }}]" value="{{ $opt['id'] }}" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600" required>
+                                        <input type="radio" name="answers[{{ $q->id }}]" value="{{ $opt['id'] }}" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600">
                                         <span class="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase w-4">{{ $opt['id'] }}.</span>
                                         <span class="text-xs text-gray-800 dark:text-gray-200">{{ $opt['text'] }}</span>
                                     </label>
@@ -98,23 +175,23 @@
                             @elseif($type === 'true_false')
                                 <div class="grid grid-cols-2 gap-3">
                                     <label class="flex items-center gap-3 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer transition">
-                                        <input type="radio" name="answers[{{ $q->id }}]" value="true" class="w-4 h-4 text-emerald-600 focus:ring-emerald-500 border-gray-300" required>
+                                        <input type="radio" name="answers[{{ $q->id }}]" value="true" class="w-4 h-4 text-emerald-600 focus:ring-emerald-500 border-gray-300">
                                         <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400">✓ BENAR (TRUE)</span>
                                     </label>
                                     <label class="flex items-center gap-3 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer transition">
-                                        <input type="radio" name="answers[{{ $q->id }}]" value="false" class="w-4 h-4 text-rose-600 focus:ring-rose-500 border-gray-300" required>
+                                        <input type="radio" name="answers[{{ $q->id }}]" value="false" class="w-4 h-4 text-rose-600 focus:ring-rose-500 border-gray-300">
                                         <span class="text-xs font-bold text-rose-700 dark:text-rose-400">✕ SALAH (FALSE)</span>
                                     </label>
                                 </div>
 
                             @elseif($type === 'short_answer')
                                 <div class="pt-1">
-                                    <input type="text" name="answers[{{ $q->id }}]" required placeholder="Ketikkan jawaban singkat Anda..." class="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl text-xs text-gray-900 dark:text-white focus:ring-indigo-500 focus:border-indigo-500">
+                                    <input type="text" name="answers[{{ $q->id }}]" placeholder="Ketikkan jawaban singkat Anda..." class="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl text-xs text-gray-900 dark:text-white focus:ring-indigo-500 focus:border-indigo-500">
                                 </div>
 
                             @elseif($type === 'essay')
                                 <div class="pt-1">
-                                    <textarea name="answers[{{ $q->id }}]" rows="4" required placeholder="Ketikkan uraian/penjelasan jawaban Anda secara lengkap..." class="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl text-xs text-gray-900 dark:text-white focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+                                    <textarea name="answers[{{ $q->id }}]" rows="4" placeholder="Ketikkan uraian/penjelasan jawaban Anda secara lengkap..." class="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl text-xs text-gray-900 dark:text-white focus:ring-indigo-500 focus:border-indigo-500"></textarea>
                                 </div>
                             @endif
                         </div>
@@ -122,10 +199,24 @@
                 @endforeach
             </div>
 
-            <!-- Submit Button -->
+            <!-- Bottom Navigation & Submit Bar -->
             <div class="p-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs flex justify-between items-center">
-                <span class="text-xs text-gray-500">Pastikan seluruh pertanyaan telah dijawab dengan teliti.</span>
-                <button type="submit" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition shadow-md flex items-center gap-2">
+                <template x-if="layout === 'one_per_page'">
+                    <div class="flex gap-2">
+                        <button type="button" @click="if (currentIndex > 0) currentIndex--" :disabled="currentIndex === 0" class="px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-semibold rounded-xl hover:bg-gray-200 disabled:opacity-50">
+                            ← Sebelumnya
+                        </button>
+                        <button type="button" @click="if (currentIndex < totalQuestions - 1) currentIndex++" :disabled="currentIndex === totalQuestions - 1" class="px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-semibold rounded-xl hover:bg-gray-200 disabled:opacity-50">
+                            Selanjutnya →
+                        </button>
+                    </div>
+                </template>
+
+                <template x-if="layout === 'all_in_one'">
+                    <span class="text-xs text-gray-500">Pastikan seluruh pertanyaan telah dijawab dengan teliti.</span>
+                </template>
+
+                <button type="submit" onclick="return confirm('Kirimkan seluruh jawaban kuis?')" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition shadow-md flex items-center gap-2">
                     Submit Jawaban Kuis
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                 </button>
