@@ -102,9 +102,10 @@ class CourseMeeting extends Model
         $totalItems = 0;
         $completedItems = 0;
 
-        // 1. Pre-Test
-        $preTest = $this->preTest;
-        if ($preTest && $preTest->status === 'published') {
+        // 1. Quizzes (Pre-Test first)
+        $allQuizzes = $this->quizzes()->where('status', 'published')->get();
+        $preTests = $allQuizzes->where('type', 'pre_test');
+        foreach ($preTests as $preTest) {
             $totalItems++;
             $isDone = $preTest->isCompletedBy($student);
             if ($isDone) $completedItems++;
@@ -183,18 +184,26 @@ class CourseMeeting extends Model
             ];
         }
 
-        // 5. Post-Test
-        $postTest = $this->postTest;
-        if ($postTest && $postTest->status === 'published') {
+        // 5. Other Quizzes (Post-Test, Quiz, UTS, UAS)
+        $otherQuizzes = $allQuizzes->where('type', '!=', 'pre_test');
+        foreach ($otherQuizzes as $qItem) {
             $totalItems++;
-            $isDone = $postTest->isCompletedBy($student);
+            $isDone = $qItem->isCompletedBy($student);
             if ($isDone) $completedItems++;
 
+            $qPrefix = match($qItem->type) {
+                'post_test' => 'Post-Test: ',
+                'quiz' => 'Kuis: ',
+                'uts' => 'UTS: ',
+                'uas' => 'UAS: ',
+                default => 'Evaluasi: ',
+            };
+
             $items[] = [
-                'type' => 'post_test',
-                'title' => 'Post-Test: ' . $postTest->title,
+                'type' => $qItem->type,
+                'title' => $qPrefix . $qItem->title,
                 'is_completed' => $isDone,
-                'model' => $postTest,
+                'model' => $qItem,
             ];
         }
 

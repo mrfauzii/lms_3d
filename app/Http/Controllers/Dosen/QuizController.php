@@ -16,7 +16,7 @@ class QuizController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'type' => ['required', 'in:pre_test,post_test'],
+            'type' => ['required', 'in:pre_test,post_test,quiz,uts,uas,latihan,evaluasi'],
             'duration_minutes' => ['required', 'integer', 'min:1'],
             'max_attempts' => ['required', 'integer', 'min:1'],
             'layout' => ['nullable', 'in:all_in_one,one_per_page'],
@@ -46,7 +46,138 @@ class QuizController extends Controller
             'status' => $validated['status'],
         ]);
 
-        return back()->with('success', "Kuis ({$quiz->type}) berhasil dibuat!");
+        // 1. Process imported file if uploaded during quiz creation
+        if ($request->hasFile('import_file') || $request->hasFile('file')) {
+            $file = $request->file('import_file') ?: $request->file('file');
+            if ($file->isValid()) {
+                $this->parseAndImportFile($file, $quiz);
+            }
+        }
+
+        // 2. Process array of questions if submitted from dynamic multi-soal builder
+        if ($request->has('questions') && is_array($request->input('questions'))) {
+            foreach ($request->input('questions') as $qData) {
+                if (empty($qData['question'])) continue;
+                $qType = $qData['type'] ?? 'single_choice';
+                $qText = $qData['question'];
+                $qWeight = (int)($qData['weight'] ?? 1);
+                $qExp = $qData['explanation'] ?? null;
+
+                $options = null;
+                $correctAnswers = [];
+
+                if ($qType === 'single_choice') {
+                    $optA = $qData['option_a'] ?? '';
+                    $optB = $qData['option_b'] ?? '';
+                    $optC = $qData['option_c'] ?? '';
+                    $optD = $qData['option_d'] ?? '';
+                    $options = array_values(array_filter([
+                        ['id' => 'a', 'text' => $optA],
+                        ['id' => 'b', 'text' => $optB],
+                        ['id' => 'c', 'text' => $optC],
+                        ['id' => 'd', 'text' => $optD],
+                    ], fn($opt) => !empty($opt['text'])));
+                    $correctAnswers = [$qData['correct_answer'] ?? 'a'];
+                } elseif ($qType === 'multiple_choice') {
+                    $optsText = (array)($qData['options_text'] ?? []);
+                    $options = [];
+                    foreach ($optsText as $idx => $txt) {
+                        if (trim((string)$txt) !== '') {
+                            $key = chr(97 + $idx);
+                            $options[] = ['id' => $key, 'text' => trim($txt)];
+                        }
+                    }
+                    $correctAnswers = array_values((array)($qData['correct_answers'] ?? []));
+                } elseif ($qType === 'true_false') {
+                    $options = [
+                        ['id' => 'true', 'text' => 'Benar (True)'],
+                        ['id' => 'false', 'text' => 'Salah (False)'],
+                    ];
+                    $correctAnswers = [$qData['correct_answer'] ?? 'true'];
+                } elseif ($qType === 'short_answer') {
+                    $raw = $qData['short_answer_keywords'] ?? '';
+                    $correctAnswers = array_values(array_filter(array_map('trim', explode(',', $raw))));
+                }
+
+                QuizQuestion::create([
+                    'quiz_id' => $quiz->id,
+                    'type' => $qType,
+                    'question' => $qText,
+                    'options' => $options,
+                    'correct_answers' => $correctAnswers,
+                    'explanation' => $qExp,
+                    'weight' => max(1, $qWeight),
+                    'option_a' => $qData['option_a'] ?? ($options[0]['text'] ?? null),
+                    'option_b' => $qData['option_b'] ?? ($options[1]['text'] ?? null),
+                    'option_c' => $qData['option_c'] ?? ($options[2]['text'] ?? null),
+                    'option_d' => $qData['option_d'] ?? ($options[3]['text'] ?? null),
+                    'correct_answer' => $correctAnswers[0] ?? 'a',
+                ]);
+            }
+        }
+
+        // 3. Process initial single question if provided
+        if ($request->filled('initial_question')) {
+            $qType = $request->input('initial_type', 'single_choice');
+            $qQuestion = $request->input('initial_question');
+            $qWeight = (int)$request->input('initial_weight', 1);
+            $qExp = $request->input('initial_explanation');
+
+            $options = null;
+            $correctAnswers = [];
+
+            if ($qType === 'single_choice') {
+                $optA = $request->input('initial_option_a');
+                $optB = $request->input('initial_option_b');
+                $optC = $request->input('initial_option_c');
+                $optD = $request->input('initial_option_d');
+                $options = array_values(array_filter([
+                    ['id' => 'a', 'text' => $optA ?? ''],
+                    ['id' => 'b', 'text' => $optB ?? ''],
+                    ['id' => 'c', 'text' => $optC ?? ''],
+                    ['id' => 'd', 'text' => $optD ?? ''],
+                ], fn($opt) => !empty($opt['text'])));
+                $correctAnswers = [$request->input('initial_correct_answer', 'a')];
+            } elseif ($qType === 'multiple_choice') {
+                $optsText = (array)$request->input('initial_options_text', []);
+                $options = [];
+                foreach ($optsText as $idx => $txt) {
+                    if (trim((string)$txt) !== '') {
+                        $key = chr(97 + $idx);
+                        $options[] = ['id' => $key, 'text' => trim($txt)];
+                    }
+                }
+                $correctAnswers = array_values((array)$request->input('initial_correct_answers', []));
+            } elseif ($qType === 'true_false') {
+                $options = [
+                    ['id' => 'true', 'text' => 'Benar (True)'],
+                    ['id' => 'false', 'text' => 'Salah (False)'],
+                ];
+                $correctAnswers = [$request->input('initial_correct_answer', 'true')];
+            } elseif ($qType === 'short_answer') {
+                $raw = $request->input('initial_short_answer_keywords', '');
+                $correctAnswers = array_values(array_filter(array_map('trim', explode(',', $raw))));
+            }
+
+            QuizQuestion::create([
+                'quiz_id' => $quiz->id,
+                'type' => $qType,
+                'question' => $qQuestion,
+                'options' => $options,
+                'correct_answers' => $correctAnswers,
+                'explanation' => $qExp,
+                'weight' => max(1, $qWeight),
+                'option_a' => $request->input('initial_option_a'),
+                'option_b' => $request->input('initial_option_b'),
+                'option_c' => $request->input('initial_option_c'),
+                'option_d' => $request->input('initial_option_d'),
+                'correct_answer' => $correctAnswers[0] ?? 'a',
+            ]);
+        }
+
+        $typeLabel = strtoupper(str_replace('_', ' ', $quiz->type));
+        $totalQ = $quiz->questions()->count();
+        return back()->with('success', "Kuis ({$typeLabel}) berhasil dibuat dengan {$totalQ} soal!");
     }
 
     public function update(Request $request, Quiz $quiz)
@@ -54,7 +185,7 @@ class QuizController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'type' => ['required', 'in:pre_test,post_test'],
+            'type' => ['required', 'in:pre_test,post_test,quiz,uts,uas,latihan,evaluasi'],
             'duration_minutes' => ['required', 'integer', 'min:1'],
             'max_attempts' => ['required', 'integer', 'min:1'],
             'layout' => ['nullable', 'in:all_in_one,one_per_page'],
@@ -364,10 +495,15 @@ class QuizController extends Controller
             'file' => ['required', 'file', 'mimes:csv,txt', 'max:2048'],
         ]);
 
-        $file = $request->file('file');
+        $importedCount = $this->parseAndImportFile($request->file('file'), $quiz);
+
+        return back()->with('success', "Berhasil mengimpor {$importedCount} soal ke kuis!");
+    }
+
+    private function parseAndImportFile($file, Quiz $quiz): int
+    {
         $content = file_get_contents($file->getRealPath());
         $lines = explode("\n", str_replace("\r", "", $content));
-
         $importedCount = 0;
 
         if (!empty($lines) && str_contains(strtolower($lines[0]), 'question') && str_contains(strtolower($lines[0]), 'option')) {
@@ -450,6 +586,6 @@ class QuizController extends Controller
             }
         }
 
-        return back()->with('success', "Berhasil mengimpor {$importedCount} soal ke kuis!");
+        return $importedCount;
     }
 }

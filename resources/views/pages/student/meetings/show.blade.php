@@ -221,57 +221,57 @@
             <!-- Right Column: Quizzes & Assignments (1 col) -->
             <div class="space-y-6">
                 <!-- Quizzes Card -->
-                @if($preTest || $postTest)
+                @if($meeting->quizzes->count() > 0)
                     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-6 shadow-xs space-y-4">
                         <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
                             <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                            Evaluasi & Kuis
+                            Kerjakan Soal
                         </h2>
 
                         <div class="space-y-3">
-                            <!-- Pre-Test -->
-                            @if($preTest)
-                                <div class="p-3 border border-gray-200 dark:border-gray-700 rounded-xl space-y-2">
-                                    <div class="flex justify-between items-center">
-                                        <span class="text-xs font-bold text-gray-900 dark:text-white">Pre-Test</span>
-                                        @if($preTestCompleted)
-                                            <span class="px-2 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 rounded-md">
+                            @foreach($meeting->quizzes as $qItem)
+                                @php
+                                    $isQDone = $qItem->isCompletedBy(Auth::user());
+                                    $qTypeLabel = match($qItem->type) {
+                                        'pre_test' => 'Pre-Test (Pembuka Pertemuan)',
+                                        'post_test' => 'Post-Test (Evaluasi)',
+                                        'quiz' => 'Kuis',
+                                        'uts' => 'UTS',
+                                        'uas' => 'UAS',
+                                        default => strtoupper(str_replace('_', ' ', $qItem->type))
+                                    };
+                                    $qBadgeClass = match($qItem->type) {
+                                        'pre_test' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300',
+                                        'post_test' => 'bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-300',
+                                        'uts' => 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
+                                        'uas' => 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300',
+                                        default => 'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300'
+                                    };
+                                @endphp
+                                <div class="p-4 border border-gray-200 dark:border-gray-700 rounded-xl space-y-2">
+                                    <div class="flex justify-between items-center gap-2">
+                                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-md {{ $qBadgeClass }}">
+                                            {{ $qTypeLabel }}
+                                        </span>
+                                        @if($isQDone)
+                                            <span class="px-2 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 rounded-md shrink-0">
                                                 ✓ Selesai
                                             </span>
                                         @else
-                                            <span class="px-2 py-0.5 text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 rounded-md">
-                                                Belum dikerjakan
+                                            <span class="px-2 py-0.5 text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 rounded-md shrink-0">
+                                                Belum Dikerjakan
                                             </span>
                                         @endif
                                     </div>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $preTest->title }}</p>
-                                    <a href="{{ route('student.quizzes.show', $preTest) }}" class="w-full inline-flex justify-center text-xs font-semibold px-3 py-1.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 rounded-lg transition">
-                                        {{ $preTestCompleted ? 'Lihat Pre-Test' : 'Mulai Pre-Test' }}
+                                    <h3 class="text-xs font-bold text-gray-900 dark:text-white">{{ $qItem->title }}</h3>
+                                    <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                                        ⏱️ {{ $qItem->duration_minutes }} Menit • {{ $qItem->questions->count() }} Soal
+                                    </p>
+                                    <a href="{{ route('student.quizzes.show', $qItem) }}" class="w-full inline-flex justify-center text-xs font-semibold px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition shadow-xs">
+                                        {{ $isQDone ? 'Lihat Hasil & Pembahasan' : 'Mulai Pengerjaan →' }}
                                     </a>
                                 </div>
-                            @endif
-
-                            <!-- Post-Test -->
-                            @if($postTest)
-                                <div class="p-3 border border-gray-200 dark:border-gray-700 rounded-xl space-y-2">
-                                    <div class="flex justify-between items-center">
-                                        <span class="text-xs font-bold text-gray-900 dark:text-white">Post-Test</span>
-                                        @if($postTestCompleted)
-                                            <span class="px-2 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 rounded-md">
-                                                ✓ Selesai
-                                            </span>
-                                        @else
-                                            <span class="px-2 py-0.5 text-[11px] font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300 rounded-md">
-                                                Tersedia
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $postTest->title }}</p>
-                                    <a href="{{ route('student.quizzes.show', $postTest) }}" class="w-full inline-flex justify-center text-xs font-semibold px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition shadow-xs">
-                                        {{ $postTestCompleted ? 'Lihat Post-Test' : 'Mulai Post-Test' }}
-                                    </a>
-                                </div>
-                            @endif
+                            @endforeach
                         </div>
                     </div>
                 @endif
