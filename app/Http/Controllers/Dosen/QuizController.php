@@ -175,9 +175,20 @@ class QuizController extends Controller
             ]);
         }
 
+        // Auto-balance question weights to total 100 points if questions exist
+        $allQs = $quiz->questions;
+        $totalQ = $allQs->count();
+        if ($totalQ > 0) {
+            $baseWeight = (int)floor(100 / $totalQ);
+            $remainder = 100 % $totalQ;
+            foreach ($allQs as $index => $q) {
+                $q->update(['weight' => max(1, $baseWeight + ($index < $remainder ? 1 : 0))]);
+            }
+        }
+
         $typeLabel = strtoupper(str_replace('_', ' ', $quiz->type));
-        $totalQ = $quiz->questions()->count();
-        return back()->with('success', "Kuis ({$typeLabel}) berhasil dibuat dengan {$totalQ} soal!");
+        $avgW = $totalQ > 0 ? round(100 / $totalQ, 1) : 0;
+        return back()->with('success', "Kuis ({$typeLabel}) berhasil dibuat dengan {$totalQ} soal (Total Nilai: 100 Poin, ~{$avgW} Poin/Soal)!");
     }
 
     public function update(Request $request, Quiz $quiz)
@@ -587,5 +598,31 @@ class QuizController extends Controller
         }
 
         return $importedCount;
+    }
+
+    public function equalizeWeights(Request $request, Quiz $quiz)
+    {
+        $targetTotal = (int)$request->input('target_total', 100);
+        if ($targetTotal < 1) {
+            $targetTotal = 100;
+        }
+
+        $questions = $quiz->questions;
+        $count = $questions->count();
+
+        if ($count === 0) {
+            return back()->with('error', 'Kuis ini belum memiliki soal untuk dibobotkan.');
+        }
+
+        $baseWeight = (int)floor($targetTotal / $count);
+        $remainder = $targetTotal % $count;
+
+        foreach ($questions as $index => $question) {
+            $assignedWeight = $baseWeight + ($index < $remainder ? 1 : 0);
+            $question->update(['weight' => max(1, $assignedWeight)]);
+        }
+
+        $avgStr = round($targetTotal / $count, 1);
+        return back()->with('success', "Berhasil meratakan bobot {$count} soal menjadi Total Nilai Maksimum {$targetTotal} Poin (Rata-rata ~{$avgStr} poin per soal)!");
     }
 }

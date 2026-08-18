@@ -310,15 +310,58 @@
                                 <label class="font-bold text-gray-700 dark:text-gray-300">Judul Kuis *</label>
                                 <input type="text" name="title" required placeholder="Contoh: Kuis Evaluasi Transmisi Roda Gigi" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
                             </div>
-                            <div>
+                            <div x-data="{ selectedType: 'pre_test' }">
+                                @php
+                                    $hasPreTest = $meeting->quizzes->where('type', 'pre_test')->first();
+                                    $hasPostTest = $meeting->quizzes->where('type', 'post_test')->first();
+                                    $quizCount = $meeting->quizzes->where('type', 'quiz')->count();
+                                    $utsCount = $meeting->quizzes->where('type', 'uts')->count();
+                                    $uasCount = $meeting->quizzes->where('type', 'uas')->count();
+                                @endphp
                                 <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Kuis *</label>
-                                <select name="type" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl font-semibold">
+                                <select name="type" x-model="selectedType" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-xl font-semibold text-gray-900 dark:text-white shadow-2xs">
                                     <option value="pre_test">1. Pre-Test (Pembuka Pertemuan)</option>
                                     <option value="post_test">2. Post-Test (Evaluasi)</option>
                                     <option value="quiz">3. Kuis</option>
                                     <option value="uts">4. UTS</option>
                                     <option value="uas">5. UAS</option>
                                 </select>
+
+                                <!-- LIVE COLORFUL STATUS BADGES ROW -->
+                                <div class="mt-2.5 space-y-1.5">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Status Kuis Pertemuan {{ $meeting->meeting_number }}:</span>
+                                    <div class="flex flex-wrap gap-1.5 text-[11px]">
+                                        <!-- Pre-Test Badge -->
+                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $hasPreTest ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
+                                            <span>{{ $hasPreTest ? '✅' : '⚪' }} Pre-Test:</span>
+                                            <strong class="{{ $hasPreTest ? 'text-indigo-900 dark:text-indigo-200' : 'text-gray-400' }}">{{ $hasPreTest ? 'Sudah Ada' : 'Belum' }}</strong>
+                                        </span>
+
+                                        <!-- Post-Test Badge -->
+                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $hasPostTest ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
+                                            <span>{{ $hasPostTest ? '✅' : '⚪' }} Post-Test:</span>
+                                            <strong class="{{ $hasPostTest ? 'text-purple-900 dark:text-purple-200' : 'text-gray-400' }}">{{ $hasPostTest ? 'Sudah Ada' : 'Belum' }}</strong>
+                                        </span>
+
+                                        <!-- Kuis Badge -->
+                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $quizCount > 0 ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
+                                            <span>{{ $quizCount > 0 ? '✅' : '⚪' }} Kuis:</span>
+                                            <strong class="{{ $quizCount > 0 ? 'text-blue-900 dark:text-blue-200' : 'text-gray-400' }}">{{ $quizCount > 0 ? $quizCount . ' Kuis' : 'Belum' }}</strong>
+                                        </span>
+
+                                        <!-- UTS Badge -->
+                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $utsCount > 0 ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
+                                            <span>{{ $utsCount > 0 ? '✅' : '⚪' }} UTS:</span>
+                                            <strong class="{{ $utsCount > 0 ? 'text-amber-900 dark:text-amber-200' : 'text-gray-400' }}">{{ $utsCount > 0 ? $utsCount . ' UTS' : 'Belum' }}</strong>
+                                        </span>
+
+                                        <!-- UAS Badge -->
+                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $uasCount > 0 ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
+                                            <span>{{ $uasCount > 0 ? '✅' : '⚪' }} UAS:</span>
+                                            <strong class="{{ $uasCount > 0 ? 'text-rose-900 dark:text-rose-200' : 'text-gray-400' }}">{{ $uasCount > 0 ? $uasCount . ' UAS' : 'Belum' }}</strong>
+                                        </span>
+                                    </div>
+                                </div>
                             </div>
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
@@ -1038,18 +1081,58 @@
                                             </div>
 
                                             <!-- Questions Drawer -->
-                                            <div x-show="showQuestions" x-data="{ importQ: false }" class="pt-3 border-t border-gray-100 dark:border-gray-700 space-y-3">
-                                                <div class="flex justify-between items-center">
-                                                    <span class="text-xs font-bold text-gray-600 dark:text-gray-300">Daftar Pertanyaan ({{ $quiz->questions->count() }})</span>
-                                                    <div class="flex gap-2">
-                                                        <button type="button" @click="importQ = !importQ" class="text-xs px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-medium inline-flex items-center gap-1">
+                                            <div x-show="showQuestions" x-data="{ importQ: false, equalizeQ: false }" class="pt-3 border-t border-gray-100 dark:border-gray-700 space-y-3">
+                                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                                    <div class="flex items-center gap-2">
+                                                        <span class="text-xs font-bold text-gray-700 dark:text-gray-200">Daftar Pertanyaan ({{ $quiz->questions->count() }})</span>
+                                                        <span class="px-2 py-0.5 text-[11px] font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 rounded-md border border-amber-300/60 dark:border-amber-800/60">
+                                                            Total Bobot: {{ $quiz->questions->sum('weight') }} Poin
+                                                        </span>
+                                                    </div>
+                                                    <div class="flex flex-wrap gap-1.5">
+                                                        <button type="button" @click="equalizeQ = !equalizeQ; importQ = false; addQ = false" class="text-xs px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold inline-flex items-center gap-1 shadow-2xs transition">
+                                                            ⚡ Normalisasi Bobot (Total 100)
+                                                        </button>
+                                                        <button type="button" @click="importQ = !importQ; equalizeQ = false; addQ = false" class="text-xs px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold inline-flex items-center gap-1 shadow-2xs transition">
                                                             📥 Impor Soal (CSV/Txt)
                                                         </button>
-                                                        <button type="button" @click="addQ = !addQ" class="text-xs px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-medium">
+                                                        <button type="button" @click="addQ = !addQ; equalizeQ = false; importQ = false" class="text-xs px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold shadow-2xs transition">
                                                             + Tambah Soal
                                                         </button>
                                                     </div>
                                                 </div>
+
+                                                <!-- Form / Konfirmasi Rata-ratakan Bobot Soal -->
+                                                <form x-show="equalizeQ" action="{{ route('dosen.quizzes.equalize-weights', $quiz) }}" method="POST" class="p-4 bg-amber-50/90 dark:bg-amber-950/50 rounded-xl space-y-3 text-xs border border-amber-300 dark:border-amber-700 shadow-2xs">
+                                                    @csrf
+                                                    <div class="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-200 text-xs">
+                                                        <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                                                        <span>Konfirmasi Pembobotan Otomatis Soal Kuis (Nilai Maksimum 100)</span>
+                                                    </div>
+                                                    
+                                                    <p class="text-gray-700 dark:text-gray-300 leading-relaxed">
+                                                        Sistem akan secara otomatis meratakan bobot seluruh <strong>{{ $quiz->questions->count() }} soal</strong> agar akumulasi bobot menghasilkan total <strong>100 Poin</strong> (Rata-rata <strong>~{{ $quiz->questions->count() > 0 ? round(100 / $quiz->questions->count(), 1) : 0 }} Poin per soal</strong>).
+                                                    </p>
+
+                                                    <div class="flex items-center gap-3 bg-white dark:bg-gray-800 p-2.5 rounded-lg border border-amber-200 dark:border-amber-800">
+                                                        <label class="font-bold text-gray-700 dark:text-gray-300">Target Nilai Maksimum Kuis:</label>
+                                                        <input type="number" name="target_total" value="100" min="1" max="1000" class="w-24 px-3 py-1 bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 rounded-lg font-extrabold text-amber-700 dark:text-amber-300 text-center">
+                                                        <span class="font-semibold text-gray-500">Poin</span>
+                                                    </div>
+
+                                                    <div class="p-2.5 bg-amber-100/70 dark:bg-amber-900/50 rounded-lg text-[11px] font-semibold text-amber-900 dark:text-amber-200">
+                                                        ⚠️ Apakah Anda yakin ingin memperbarui dan meratakan bobot {{ $quiz->questions->count() }} soal ke total nilai di atas?
+                                                    </div>
+
+                                                    <div class="flex justify-end gap-2 pt-1">
+                                                        <button type="button" @click="equalizeQ = false" class="px-3.5 py-1.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold rounded-lg hover:bg-gray-300 transition">
+                                                            ✕ Tidak, Batal
+                                                        </button>
+                                                        <button type="submit" class="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg transition shadow-xs flex items-center gap-1">
+                                                            ✓ Ya, Terapkan Pembobotan Otomatis
+                                                        </button>
+                                                    </div>
+                                                </form>
 
                                                 <!-- Form Impor Soal -->
                                                 <form x-show="importQ" action="{{ route('dosen.quizzes.import-questions', $quiz) }}" method="POST" enctype="multipart/form-data" class="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 rounded-lg space-y-2 text-xs border border-emerald-200 dark:border-emerald-800">

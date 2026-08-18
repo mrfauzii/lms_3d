@@ -50,8 +50,8 @@ Route::middleware(['web', 'role:mahasiswa'])->prefix('student')->name('student.'
     Route::get('/meetings/{meeting}', [StudentMeetingController::class, 'show'])->name('meetings.show');
     Route::get('/materials/{material}/download', [StudentMeetingController::class, 'downloadMaterial'])->name('materials.download');
 
-    // Quizzes (Pre-Test & Post-Test)
-    Route::get('/quizzes/{quiz}', [StudentQuizController::class, 'show'])->name('quizzes.show');
+    // Quizzes (Pre-Test & Post-Test, UTS, UAS, Quiz)
+    Route::match(['get', 'post'], '/quizzes/{quiz}', [StudentQuizController::class, 'show'])->name('quizzes.show');
     Route::post('/quizzes/{quiz}/submit', [StudentQuizController::class, 'submit'])->name('quizzes.submit');
     Route::get('/quizzes/{quiz}/review/{attempt?}', [StudentQuizController::class, 'review'])->name('quizzes.review');
 
@@ -99,6 +99,7 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
     Route::delete('/quizzes/{quiz}', [QuizController::class, 'destroy'])->name('quizzes.destroy');
     Route::get('/quizzes/{quiz}/export', [QuizController::class, 'exportResults'])->name('quizzes.export');
     Route::post('/quizzes/{quiz}/import-questions', [QuizController::class, 'importQuestions'])->name('quizzes.import-questions');
+    Route::post('/quizzes/{quiz}/equalize-weights', [QuizController::class, 'equalizeWeights'])->name('quizzes.equalize-weights');
     Route::post('/quizzes/{quiz}/questions', [QuizController::class, 'storeQuestion'])->name('quizzes.questions.store');
     Route::put('/questions/{question}', [QuizController::class, 'updateQuestion'])->name('questions.update');
     Route::delete('/questions/{question}', [QuizController::class, 'destroyQuestion'])->name('questions.destroy');
