@@ -10,6 +10,7 @@ use App\Http\Controllers\Dosen\QuizController;
 use App\Http\Controllers\Dosen\AssignmentController;
 use App\Http\Controllers\Dosen\AttendanceController;
 use App\Http\Controllers\Dosen\ArAssetController;
+use App\Http\Controllers\Dosen\QuestionBankController;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
@@ -121,6 +122,11 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
     // Modul 3: AR Assets Library
     Route::resource('ar-assets', ArAssetController::class);
     Route::get('/ar-assets/{arAsset}/download/{type}', [ArAssetController::class, 'downloadFile'])->name('ar-assets.download');
+
+    // Modul 4: Question Bank (Bank Soal)
+    Route::resource('question-banks', QuestionBankController::class)->except(['create', 'edit', 'show']);
+    Route::post('/question-banks/copy-to-quiz', [QuestionBankController::class, 'copyToQuiz'])->name('question-banks.copy-to-quiz');
+    Route::post('/question-banks/import-from-quiz', [QuestionBankController::class, 'importFromQuiz'])->name('question-banks.import-from-quiz');
 });
 
 // Extra template routes

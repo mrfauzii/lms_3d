@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('course_id')->constrained('courses')->onDelete('cascade');
             $table->string('category')->default('Umum');
+            $table->string('difficulty')->default('sedang'); // mudah, sedang, sulit
             $table->string('type')->default('single_choice'); // single_choice, multiple_choice, true_false, short_answer, essay
             $table->text('question');
             $table->json('options')->nullable();

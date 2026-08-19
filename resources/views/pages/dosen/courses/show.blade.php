@@ -1122,6 +1122,9 @@
                                                         <button type="button" @click="importQ = !importQ; equalizeQ = false; addQ = false" class="text-xs px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold inline-flex items-center gap-1 shadow-2xs transition">
                                                             📥 Impor Soal (CSV/Txt)
                                                         </button>
+                                                        <a href="{{ route('dosen.question-banks.index', ['course_id' => $meeting->course_id]) }}" class="text-xs px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold inline-flex items-center gap-1 shadow-2xs transition">
+                                                            🏦 Bank Soal
+                                                        </a>
                                                         <button type="button" @click="addQ = !addQ; equalizeQ = false; importQ = false" class="text-xs px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold shadow-2xs transition">
                                                             + Tambah Soal
                                                         </button>

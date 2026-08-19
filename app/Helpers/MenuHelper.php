@@ -47,6 +47,11 @@ class MenuHelper
                 'name' => 'AR Asset Library',
                 'path' => '/dosen/ar-assets',
             ],
+            [
+                'icon' => 'forms',
+                'name' => 'Bank Soal',
+                'path' => '/dosen/question-banks',
+            ],
         ];
     }
 

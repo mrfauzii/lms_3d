@@ -12,6 +12,7 @@ class QuestionBank extends Model
     protected $fillable = [
         'course_id',
         'category',
+        'difficulty',
         'type',
         'question',
         'options',
@@ -29,5 +30,15 @@ class QuestionBank extends Model
     public function course()
     {
         return $this->belongsTo(Course::class, 'course_id');
+    }
+
+    public function getFormattedOptionsAttribute(): array
+    {
+        return is_array($this->options) ? $this->options : [];
+    }
+
+    public function getFormattedCorrectAnswersAttribute(): array
+    {
+        return is_array($this->correct_answers) ? $this->correct_answers : [];
     }
 }
