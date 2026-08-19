@@ -88,7 +88,7 @@
 
             <div class="pt-2 flex justify-center gap-3">
                 <a href="{{ route('student.quizzes.review', $quiz) }}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl transition shadow-xs">
-                    💡 Lihat Hasil & Pembahasan
+                    💡 Lihat Hasil
                 </a>
                 <a href="{{ route('student.meetings.show', $meeting) }}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 text-gray-700 dark:text-gray-200 font-semibold text-xs rounded-xl transition">
                     Masuk ke Pertemuan →

@@ -163,6 +163,10 @@ class QuizController extends Controller
             ? '✓ Pre-Test selesai! Materi pertemuan sudah dapat diakses.'
             : '✓ Post-Test selesai!';
 
+        if ($quiz->type === 'pre_test') {
+            session(["pretest_just_done_{$meeting->id}" => true]);
+        }
+
         if ($hasEssay) {
             $message .= ' Jawaban esai Anda tersimpan dan menunggu penilaian dosen.';
         }

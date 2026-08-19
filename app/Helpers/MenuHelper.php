@@ -9,12 +9,23 @@ class MenuHelper
         $coursesSubItems = [];
 
         if (auth()->check()) {
-            $courses = \App\Models\Course::orderBy('name')->get();
+            $courses = \App\Models\Course::with('meetings')->orderBy('name')->get();
 
             foreach ($courses as $course) {
+                $meetingsSubItems = [];
+                foreach ($course->meetings->sortBy('meeting_number') as $m) {
+                    $meetingsSubItems[] = [
+                        'name' => 'Pertemuan ' . $m->meeting_number . ': ' . $m->title,
+                        'path' => '/dosen/courses/' . $course->id . '#meeting-' . $m->id,
+                        'meeting_id' => $m->id,
+                    ];
+                }
+
                 $coursesSubItems[] = [
                     'name' => $course->name . ' (' . $course->code . ')',
                     'path' => '/dosen/courses/' . $course->id,
+                    'course_id' => $course->id,
+                    'subItems' => $meetingsSubItems,
                 ];
             }
         }
@@ -44,11 +55,22 @@ class MenuHelper
         $studentCoursesSubItems = [];
 
         if (auth()->check()) {
-            $studentCourses = auth()->user()->enrolledCourses()->orderBy('name')->get();
+            $studentCourses = auth()->user()->enrolledCourses()->with('meetings')->orderBy('name')->get();
             foreach ($studentCourses as $course) {
+                $meetingsSubItems = [];
+                foreach ($course->meetings->sortBy('meeting_number') as $m) {
+                    $meetingsSubItems[] = [
+                        'name' => 'Pertemuan ' . $m->meeting_number . ': ' . $m->title,
+                        'path' => '/student/meetings/' . $m->id,
+                        'meeting_id' => $m->id,
+                    ];
+                }
+
                 $studentCoursesSubItems[] = [
                     'name' => $course->name . ' (' . $course->code . ')',
                     'path' => '/student/courses/' . $course->id,
+                    'course_id' => $course->id,
+                    'subItems' => $meetingsSubItems,
                 ];
             }
         }

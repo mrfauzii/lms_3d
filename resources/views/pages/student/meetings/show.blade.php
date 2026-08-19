@@ -79,15 +79,16 @@
     @else
         <!-- UNLOCKED MEETING CONTENT -->
 
-        <!-- Status pretest info if was required -->
-        @if($preTestCompleted && isset($preTest))
+        <!-- Status pretest notification (Shows ONCE right after finishing Pre-Test) -->
+        @if(session("pretest_just_done_{$meeting->id}") && isset($preTest))
+            @php session()->forget("pretest_just_done_{$meeting->id}"); @endphp
             <div class="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-xl text-xs flex flex-col sm:flex-row items-center justify-between gap-2">
                 <span class="flex items-center gap-2 font-semibold">
                     <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                     ✓ Pre-Test selesai. Materi pertemuan sudah dapat diakses.
                 </span>
                 <a href="{{ route('student.quizzes.review', $preTest) }}" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition shrink-0 inline-flex items-center gap-1 shadow-2xs">
-                    💡 Lihat Hasil & Pembahasan
+                    💡 Lihat Hasil
                 </a>
             </div>
         @endif
@@ -271,7 +272,7 @@
                                         ⏱️ {{ $qItem->duration_minutes }} Menit • {{ $qItem->questions->count() }} Soal
                                     </p>
                                     <a href="{{ $isQDone ? route('student.quizzes.review', $qItem) : route('student.quizzes.show', $qItem) }}" class="w-full inline-flex justify-center items-center gap-1 text-xs font-semibold px-3 py-2 {{ $isQDone ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-indigo-600 hover:bg-indigo-700' }} text-white rounded-lg transition shadow-2xs">
-                                        {{ $isQDone ? '💡 Lihat Hasil & Pembahasan' : 'Mulai Pengerjaan →' }}
+                                        {{ $isQDone ? '💡 Lihat Hasil' : 'Mulai Pengerjaan →' }}
                                     </a>
                                 </div>
                             @endforeach

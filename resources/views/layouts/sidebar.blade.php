@@ -1,33 +1,92 @@
-
 @php
     use App\Helpers\MenuHelper;
     $menuGroups = MenuHelper::getMenuGroups();
 
     // Get current path
     $currentPath = request()->path();
+
+    // Detect active course & meeting IDs for automatic dropdown expansion
+    $activeCourseId = null;
+    $activeMeetingId = null;
+
+    $route = request()->route();
+    if ($route) {
+        $meetingParam = $route->parameter('meeting');
+        $quizParam = $route->parameter('quiz');
+        $courseParam = $route->parameter('course');
+
+        if ($meetingParam) {
+            if ($meetingParam instanceof \App\Models\CourseMeeting) {
+                $activeMeetingId = $meetingParam->id;
+                $activeCourseId = $meetingParam->course_id;
+            } else {
+                $mModel = \App\Models\CourseMeeting::find($meetingParam);
+                if ($mModel) {
+                    $activeMeetingId = $mModel->id;
+                    $activeCourseId = $mModel->course_id;
+                }
+            }
+        } elseif ($quizParam) {
+            if ($quizParam instanceof \App\Models\Quiz) {
+                $activeMeetingId = $quizParam->course_meeting_id;
+                $activeCourseId = $quizParam->meeting?->course_id;
+            } else {
+                $qModel = \App\Models\Quiz::find($quizParam);
+                if ($qModel) {
+                    $activeMeetingId = $qModel->course_meeting_id;
+                    $activeCourseId = $qModel->meeting?->course_id;
+                }
+            }
+        } elseif ($courseParam) {
+            if ($courseParam instanceof \App\Models\Course) {
+                $activeCourseId = $courseParam->id;
+            } else {
+                $activeCourseId = (int)$courseParam;
+            }
+        }
+    }
 @endphp
 
 <aside id="sidebar"
     class="fixed flex flex-col mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-99999 border-r border-gray-200"
     x-data="{
         openSubmenus: {},
+        openCourseSubmenus: {},
         init() {
-            // Auto-open Dashboard menu on page load
             this.initializeActiveMenus();
         },
         initializeActiveMenus() {
             const currentPath = '{{ $currentPath }}';
+            const activeCourseId = {{ $activeCourseId ? $activeCourseId : 'null' }};
+            const activeMeetingId = {{ $activeMeetingId ? $activeMeetingId : 'null' }};
 
             @foreach ($menuGroups as $groupIndex => $menuGroup)
                 @foreach ($menuGroup['items'] as $itemIndex => $item)
                     @if (isset($item['subItems']))
-                        // Check if any submenu item matches current path
                         @foreach ($item['subItems'] as $subItem)
                             if (currentPath === '{{ ltrim($subItem['path'], '/') }}' ||
                                 window.location.pathname === '{{ $subItem['path'] }}' ||
-                                window.location.pathname.startsWith('{{ $subItem['path'] }}/')) {
+                                window.location.pathname.startsWith('{{ $subItem['path'] }}/') ||
+                                (activeCourseId && {{ $subItem['course_id'] ?? 'null' }} == activeCourseId)) {
+                                
                                 this.openSubmenus['{{ $groupIndex }}-{{ $itemIndex }}'] = true;
+                                if (activeCourseId && {{ $subItem['course_id'] ?? 'null' }} == activeCourseId) {
+                                    this.openCourseSubmenus[{{ $subItem['course_id'] }}] = true;
+                                }
                             }
+                            @if (!empty($subItem['subItems']))
+                                @foreach ($subItem['subItems'] as $meetingSub)
+                                    if (currentPath === '{{ ltrim($meetingSub['path'], '/') }}' ||
+                                        window.location.pathname === '{{ $meetingSub['path'] }}' ||
+                                        (activeMeetingId && {{ $meetingSub['meeting_id'] ?? 'null' }} == activeMeetingId)) {
+                                        
+                                        this.openSubmenus['{{ $groupIndex }}-{{ $itemIndex }}'] = true;
+                                        if ('{{ $subItem['course_id'] ?? '' }}') {
+                                            this.openCourseSubmenus[{{ $subItem['course_id'] }}] = true;
+                                        }
+                                    }
+                                @endforeach
+                            @endif
                         @endforeach
                     @endif
                 @endforeach
@@ -35,14 +94,7 @@
         },
         toggleSubmenu(groupIndex, itemIndex) {
             const key = groupIndex + '-' + itemIndex;
-            const newState = !this.openSubmenus[key];
-
-            // Close all other submenus when opening a new one
-            if (newState) {
-                this.openSubmenus = {};
-            }
-
-            this.openSubmenus[key] = newState;
+            this.openSubmenus[key] = !this.openSubmenus[key];
         },
         isSubmenuOpen(groupIndex, itemIndex) {
             const key = groupIndex + '-' + itemIndex;
@@ -101,10 +153,10 @@
                             @foreach ($menuGroup['items'] as $itemIndex => $item)
                                 <li>
                                     @if (isset($item['subItems']))
-                                        <!-- Menu Item with Submenu -->
+                                        <!-- Menu Item with Submenu (Level 1) -->
                                         <div class="menu-item group w-full flex items-center justify-between"
                                             :class="[
-                                                (isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) || isActive('{{ $item['path'] ?? '' }}')) ?
+                                                (isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) || isActive('{{ $item['path'] ?? '' }}') || ({{ $activeCourseId ? 'true' : 'false' }} && '{{ $item['name'] }}' === 'Course Saya')) ?
                                                 'menu-item-active' : 'menu-item-inactive',
                                                 !$store.sidebar.isExpanded && !$store.sidebar.isHovered ?
                                                 'xl:justify-center' : 'xl:justify-start'
@@ -120,7 +172,7 @@
                                                     </span>
 
                                                     <span x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                                                        class="menu-item-text truncate">
+                                                        class="menu-item-text truncate font-bold">
                                                         {{ $item['name'] }}
                                                     </span>
                                                 </a>
@@ -132,7 +184,7 @@
                                                     </span>
 
                                                     <span x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                                                        class="menu-item-text truncate">
+                                                        class="menu-item-text truncate font-bold">
                                                         {{ $item['name'] }}
                                                     </span>
                                                 </button>
@@ -153,35 +205,46 @@
                                             </button>
                                         </div>
 
-                                        <!-- Submenu -->
+                                        <!-- Submenu (Level 2 Courses & Level 3 Meetings) -->
                                         <div x-show="isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) && ($store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen)">
-                                            <ul class="mt-2 space-y-1 ml-9">
+                                            <ul class="mt-2 space-y-1.5 ml-7 border-l-2 border-gray-100 dark:border-gray-800 pl-2">
                                                 @foreach ($item['subItems'] as $subItem)
-                                                    <li>
-                                                        <a href="{{ $subItem['path'] }}" class="menu-dropdown-item"
-                                                            :class="isActive('{{ $subItem['path'] }}') ?
-                                                                'menu-dropdown-item-active' :
-                                                                'menu-dropdown-item-inactive'">
-                                                            {{ $subItem['name'] }}
-                                                            <span class="flex items-center gap-1 ml-auto">
-                                                                @if (!empty($subItem['new']))
-                                                                    <span
-                                                                        :class="isActive('{{ $subItem['path'] }}') ?
-                                                                            'menu-dropdown-badge menu-dropdown-badge-active' :
-                                                                            'menu-dropdown-badge menu-dropdown-badge-inactive'">
-                                                                        new
-                                                                    </span>
-                                                                @endif
-                                                                @if (!empty($subItem['pro']))
-                                                                    <span
-                                                                        :class="isActive('{{ $subItem['path'] }}') ?
-                                                                            'menu-dropdown-badge-pro menu-dropdown-badge-pro-active' :
-                                                                            'menu-dropdown-badge-pro menu-dropdown-badge-pro-inactive'">
-                                                                        pro
-                                                                    </span>
-                                                                @endif
-                                                            </span>
-                                                        </a>
+                                                    @php
+                                                        $hasMeetings = !empty($subItem['subItems']);
+                                                        $isCourseActive = ($activeCourseId && isset($subItem['course_id']) && $activeCourseId == $subItem['course_id']) || request()->is(ltrim($subItem['path'], '/') . '*');
+                                                    @endphp
+                                                    <li class="space-y-1">
+                                                        <div class="group w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 transition text-xs font-medium {{ $isCourseActive ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-extrabold border border-indigo-200/60 dark:border-indigo-800/60' : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-800/50' }}">
+                                                            <a href="{{ $subItem['path'] }}" class="flex-1 truncate py-0.5">
+                                                                {{ $subItem['name'] }}
+                                                            </a>
+
+                                                            @if($hasMeetings)
+                                                                <button type="button" @click.stop="openCourseSubmenus['{{ $subItem['course_id'] }}'] = !openCourseSubmenus['{{ $subItem['course_id'] }}']" class="p-1 rounded text-gray-400 hover:text-gray-600 dark:hover:text-white transition">
+                                                                    <svg class="w-4 h-4 transition-transform duration-200" :class="{ 'rotate-180 text-indigo-600 dark:text-indigo-400': openCourseSubmenus['{{ $subItem['course_id'] }}'] }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                                                    </svg>
+                                                                </button>
+                                                            @endif
+                                                        </div>
+
+                                                        @if($hasMeetings)
+                                                            <!-- Level 3 Meetings Dropdown -->
+                                                            <div x-show="openCourseSubmenus['{{ $subItem['course_id'] }}'] && ($store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen)" class="ml-3 pl-2.5 border-l-2 border-indigo-200/60 dark:border-indigo-800/60 space-y-1">
+                                                                <ul class="space-y-1 text-[11px]">
+                                                                    @foreach ($subItem['subItems'] as $meetingSub)
+                                                                        @php
+                                                                            $isMeetingActive = ($activeMeetingId && isset($meetingSub['meeting_id']) && $activeMeetingId == $meetingSub['meeting_id']) || request()->is(ltrim($meetingSub['path'], '/'));
+                                                                        @endphp
+                                                                        <li>
+                                                                            <a href="{{ $meetingSub['path'] }}" class="block py-1.5 px-2.5 rounded-md transition font-medium {{ $isMeetingActive ? 'bg-indigo-600 text-white font-extrabold shadow-2xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800' }}">
+                                                                                {{ $meetingSub['name'] }}
+                                                                            </a>
+                                                                        </li>
+                                                                    @endforeach
+                                                                </ul>
+                                                            </div>
+                                                        @endif
                                                     </li>
                                                 @endforeach
                                             </ul>
@@ -207,7 +270,7 @@
                                             <!-- Text -->
                                             <span
                                                 x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                                                class="menu-item-text flex items-center gap-2">
+                                                class="menu-item-text flex items-center gap-2 font-bold">
                                                 {{ $item['name'] }}
                                                 @if (!empty($item['new']))
                                                     <span
