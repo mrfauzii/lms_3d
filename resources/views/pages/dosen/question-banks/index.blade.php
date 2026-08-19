@@ -158,15 +158,15 @@
     </div>
 
     <!-- Filter & Search Bar -->
-    <form method="GET" action="{{ route('dosen.question-banks.index') }}" class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs flex flex-col lg:flex-row gap-4 items-center justify-between">
-        <div class="w-full lg:w-1/3 relative">
+    <form method="GET" action="{{ route('dosen.question-banks.index') }}" class="bg-white dark:bg-gray-800 p-4 sm:p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs flex flex-col xl:flex-row gap-3 sm:gap-4 items-stretch xl:items-center justify-between overflow-hidden">
+        <div class="relative flex-1 min-w-[240px]">
             <input type="text" name="search" value="{{ $search }}" placeholder="Cari teks soal (ex: Roda Gigi, Siklus Otto)..." class="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
             <svg class="w-5 h-5 text-gray-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         </div>
 
-        <div class="w-full lg:w-2/3 flex flex-wrap lg:flex-nowrap gap-3 items-center justify-end">
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
             <!-- Filter Course -->
-            <select name="course_id" onchange="this.form.submit()" class="w-full sm:w-auto px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+            <select name="course_id" onchange="this.form.submit()" class="flex-1 sm:flex-none max-w-full min-w-[150px] px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white cursor-pointer">
                 <option value="">Semua Mata Kuliah</option>
                 @foreach($courses as $c)
                     <option value="{{ $c->id }}" {{ $selectedCourseId == $c->id ? 'selected' : '' }}>
@@ -176,7 +176,7 @@
             </select>
 
             <!-- Filter Category -->
-            <select name="category" onchange="this.form.submit()" class="w-full sm:w-auto px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+            <select name="category" onchange="this.form.submit()" class="flex-1 sm:flex-none max-w-full min-w-[140px] px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white cursor-pointer">
                 <option value="">Semua Topik/Kategori</option>
                 @foreach($categories as $cat)
                     <option value="{{ $cat }}" {{ $selectedCategory == $cat ? 'selected' : '' }}>{{ $cat }}</option>
@@ -184,7 +184,7 @@
             </select>
 
             <!-- Filter Type -->
-            <select name="type" onchange="this.form.submit()" class="w-full sm:w-auto px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+            <select name="type" onchange="this.form.submit()" class="flex-1 sm:flex-none max-w-full min-w-[130px] px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white cursor-pointer">
                 <option value="">Semua Tipe Soal</option>
                 <option value="single_choice" {{ $selectedType == 'single_choice' ? 'selected' : '' }}>Pilihan Ganda</option>
                 <option value="multiple_choice" {{ $selectedType == 'multiple_choice' ? 'selected' : '' }}>Pilihan Majemuk</option>
@@ -194,7 +194,7 @@
             </select>
 
             <!-- Filter Difficulty -->
-            <select name="difficulty" onchange="this.form.submit()" class="w-full sm:w-auto px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+            <select name="difficulty" onchange="this.form.submit()" class="flex-1 sm:flex-none max-w-full min-w-[120px] px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white cursor-pointer">
                 <option value="">Semua Kesulitan</option>
                 <option value="mudah" {{ $selectedDifficulty == 'mudah' ? 'selected' : '' }}>🟢 Mudah</option>
                 <option value="sedang" {{ $selectedDifficulty == 'sedang' ? 'selected' : '' }}>🟡 Sedang</option>
