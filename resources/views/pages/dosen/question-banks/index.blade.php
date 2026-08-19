@@ -342,131 +342,137 @@
     @endif
 
     <!-- MODAL 1: CREATE / EDIT QUESTION -->
-    <div x-show="showCreateModal || showEditModal" class="fixed inset-0 z-99999 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs" x-cloak>
-        <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-5" @click.outside="showCreateModal = false; showEditModal = false">
-            <div class="flex justify-between items-center border-b border-gray-100 dark:border-gray-700 pb-3">
-                <h3 class="text-lg font-bold text-gray-900 dark:text-white" x-text="editId ? 'Edit Soal Bank Soal' : 'Tambah Soal Baru ke Bank Soal'"></h3>
-                <button @click="showCreateModal = false; showEditModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+    <div x-show="showCreateModal || showEditModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-2xl max-h-[calc(100vh-100px)] sm:max-h-[calc(100vh-110px)] flex flex-col overflow-hidden my-auto" @click.outside="showCreateModal = false; showEditModal = false">
+            
+            <!-- Modal Header (Pinned Top) -->
+            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
+                <h3 class="text-base sm:text-lg font-bold text-gray-900 dark:text-white" x-text="editId ? 'Edit Soal Bank Soal' : 'Tambah Soal Baru ke Bank Soal'"></h3>
+                <button type="button" @click="showCreateModal = false; showEditModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
 
-            <form method="POST" :action="editId ? '{{ url('dosen/question-banks') }}/' + editId : '{{ route('dosen.question-banks.store') }}'" class="space-y-4">
+            <!-- Form & Scrollable Body + Pinned Footer -->
+            <form method="POST" :action="editId ? '{{ url('dosen/question-banks') }}/' + editId : '{{ route('dosen.question-banks.store') }}'" class="flex flex-col flex-1 min-h-0 overflow-hidden">
                 @csrf
                 <template x-if="editId">
                     <input type="hidden" name="_method" value="PUT">
                 </template>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <!-- Course -->
+                <!-- Scrollable Body Content -->
+                <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Course -->
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Mata Kuliah *</label>
+                            <select name="course_id" x-model="courseId" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                                @foreach($courses as $c)
+                                    <option value="{{ $c->id }}">{{ $c->code }} - {{ $c->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <!-- Category / Topic -->
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Topik / Kategori *</label>
+                            <input type="text" name="category" x-model="category" required placeholder="Contoh: Sistem Transmisi Roda Gigi" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <!-- Difficulty -->
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tingkat Kesulitan *</label>
+                            <select name="difficulty" x-model="difficulty" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                                <option value="mudah">🟢 Mudah</option>
+                                <option value="sedang">🟡 Sedang</option>
+                                <option value="sulit">🔴 Sulit</option>
+                            </select>
+                        </div>
+
+                        <!-- Question Type -->
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tipe Soal *</label>
+                            <select name="type" x-model="type" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                                <option value="single_choice">Pilihan Ganda (Single Choice)</option>
+                                <option value="multiple_choice">Pilihan Majemuk (Multiple Select)</option>
+                                <option value="true_false">Benar / Salah (True or False)</option>
+                                <option value="short_answer">Isian Singkat (Short Answer)</option>
+                                <option value="essay">Uraian / Esai (Essay)</option>
+                            </select>
+                        </div>
+
+                        <!-- Default Weight -->
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Bobot Poin Default *</label>
+                            <input type="number" name="weight" x-model="weight" min="1" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                        </div>
+                    </div>
+
+                    <!-- Question Text -->
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Mata Kuliah *</label>
-                        <select name="course_id" x-model="courseId" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
-                            @foreach($courses as $c)
-                                <option value="{{ $c->id }}">{{ $c->code }} - {{ $c->name }}</option>
-                            @endforeach
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pertanyaan / Soal *</label>
+                        <textarea name="question" x-model="question" rows="3" required placeholder="Tuliskan pertanyaan soal di sini..." class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"></textarea>
+                    </div>
+
+                    <!-- Single Choice Options -->
+                    <div x-show="type === 'single_choice'" class="space-y-2 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
+                        <label class="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-2">Pilihan Jawaban & Kunci Jawaban (Single Choice)</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <span class="text-xs text-gray-500 font-semibold">Opsi A</span>
+                                <input type="text" name="option_a" x-model="optionA" placeholder="Jawaban A" class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
+                            </div>
+                            <div>
+                                <span class="text-xs text-gray-500 font-semibold">Opsi B</span>
+                                <input type="text" name="option_b" x-model="optionB" placeholder="Jawaban B" class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
+                            </div>
+                            <div>
+                                <span class="text-xs text-gray-500 font-semibold">Opsi C</span>
+                                <input type="text" name="option_c" x-model="optionC" placeholder="Jawaban C" class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
+                            </div>
+                            <div>
+                                <span class="text-xs text-gray-500 font-semibold">Opsi D</span>
+                                <input type="text" name="option_d" x-model="optionD" placeholder="Jawaban D" class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Kunci Jawaban Benar</label>
+                            <select name="correct_answer" x-model="correctAnswer" class="w-full px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
+                                <option value="a">A</option>
+                                <option value="b">B</option>
+                                <option value="c">C</option>
+                                <option value="d">D</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- True / False Options -->
+                    <div x-show="type === 'true_false'" class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
+                        <label class="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-2">Kunci Jawaban Benar / Salah</label>
+                        <select name="correct_answer" x-model="correctAnswer" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm">
+                            <option value="true">Benar (True)</option>
+                            <option value="false">Salah (False)</option>
                         </select>
                     </div>
 
-                    <!-- Category / Topic -->
+                    <!-- Short Answer Options -->
+                    <div x-show="type === 'short_answer'" class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
+                        <label class="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-1">Kata Kunci Jawaban Benar (Pisahkan dengan koma)</label>
+                        <input type="text" name="short_answer_keywords" x-model="shortKeywords" placeholder="Contoh: baja, steel, carbon steel" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm">
+                        <p class="text-[11px] text-gray-500 mt-1">Sistem akan mencocokkan kata kunci jawaban mahasiswa secara case-insensitive.</p>
+                    </div>
+
+                    <!-- Explanation -->
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Topik / Kategori *</label>
-                        <input type="text" name="category" x-model="category" required placeholder="Contoh: Sistem Transmisi Roda Gigi" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pembahasan / Solusi (Opsional)</label>
+                        <textarea name="explanation" x-model="explanation" rows="2" placeholder="Penjelasan singkat mengenai jawaban..." class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white"></textarea>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <!-- Difficulty -->
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tingkat Kesulitan *</label>
-                        <select name="difficulty" x-model="difficulty" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
-                            <option value="mudah">🟢 Mudah</option>
-                            <option value="sedang">🟡 Sedang</option>
-                            <option value="sulit">🔴 Sulit</option>
-                        </select>
-                    </div>
-
-                    <!-- Question Type -->
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tipe Soal *</label>
-                        <select name="type" x-model="type" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
-                            <option value="single_choice">Pilihan Ganda (Single Choice)</option>
-                            <option value="multiple_choice">Pilihan Majemuk (Multiple Select)</option>
-                            <option value="true_false">Benar / Salah (True or False)</option>
-                            <option value="short_answer">Isian Singkat (Short Answer)</option>
-                            <option value="essay">Uraian / Esai (Essay)</option>
-                        </select>
-                    </div>
-
-                    <!-- Default Weight -->
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Bobot Poin Default *</label>
-                        <input type="number" name="weight" x-model="weight" min="1" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
-                    </div>
-                </div>
-
-                <!-- Question Text -->
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pertanyaan / Soal *</label>
-                    <textarea name="question" x-model="question" rows="3" required placeholder="Tuliskan pertanyaan soal di sini..." class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"></textarea>
-                </div>
-
-                <!-- Single Choice Options -->
-                <div x-show="type === 'single_choice'" class="space-y-2 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
-                    <label class="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-2">Pilihan Jawaban & Kunci Jawaban (Single Choice)</label>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <span class="text-xs text-gray-500 font-semibold">Opsi A</span>
-                            <input type="text" name="option_a" x-model="optionA" placeholder="Jawaban A" class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
-                        </div>
-                        <div>
-                            <span class="text-xs text-gray-500 font-semibold">Opsi B</span>
-                            <input type="text" name="option_b" x-model="optionB" placeholder="Jawaban B" class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
-                        </div>
-                        <div>
-                            <span class="text-xs text-gray-500 font-semibold">Opsi C</span>
-                            <input type="text" name="option_c" x-model="optionC" placeholder="Jawaban C" class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
-                        </div>
-                        <div>
-                            <span class="text-xs text-gray-500 font-semibold">Opsi D</span>
-                            <input type="text" name="option_d" x-model="optionD" placeholder="Jawaban D" class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
-                        </div>
-                    </div>
-                    <div class="mt-3">
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Kunci Jawaban Benar</label>
-                        <select name="correct_answer" x-model="correctAnswer" class="w-full px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
-                            <option value="a">A</option>
-                            <option value="b">B</option>
-                            <option value="c">C</option>
-                            <option value="d">D</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- True / False Options -->
-                <div x-show="type === 'true_false'" class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
-                    <label class="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-2">Kunci Jawaban Benar / Salah</label>
-                    <select name="correct_answer" x-model="correctAnswer" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm">
-                        <option value="true">Benar (True)</option>
-                        <option value="false">Salah (False)</option>
-                    </select>
-                </div>
-
-                <!-- Short Answer Options -->
-                <div x-show="type === 'short_answer'" class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
-                    <label class="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-1">Kata Kunci Jawaban Benar (Pisahkan dengan koma)</label>
-                    <input type="text" name="short_answer_keywords" x-model="shortKeywords" placeholder="Contoh: baja, steel, carbon steel" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm">
-                    <p class="text-[11px] text-gray-500 mt-1">Sistem akan mencocokkan kata kunci jawaban mahasiswa secara case-insensitive.</p>
-                </div>
-
-                <!-- Explanation -->
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pembahasan / Solusi (Opsional)</label>
-                    <textarea name="explanation" x-model="explanation" rows="2" placeholder="Penjelasan singkat mengenai jawaban..." class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white"></textarea>
-                </div>
-
-                <!-- Submit Button -->
-                <div class="flex justify-end gap-3 pt-3 border-t border-gray-100 dark:border-gray-700">
+                <!-- Modal Footer (Pinned Bottom) -->
+                <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 rounded-b-2xl">
                     <button type="button" @click="showCreateModal = false; showEditModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl transition">
                         Batal
                     </button>
@@ -479,38 +485,44 @@
     </div>
 
     <!-- MODAL 2: COPY SELECTED TO QUIZ -->
-    <div x-show="showCopyToQuizModal" class="fixed inset-0 z-99999 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs" x-cloak>
-        <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md p-6 space-y-4" @click.outside="showCopyToQuizModal = false">
-            <div class="flex justify-between items-center border-b border-gray-100 dark:border-gray-700 pb-3">
+    <div x-show="showCopyToQuizModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md max-h-[calc(100vh-100px)] sm:max-h-[calc(100vh-110px)] flex flex-col overflow-hidden my-auto" @click.outside="showCopyToQuizModal = false">
+            
+            <!-- Modal Header (Pinned Top) -->
+            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base font-bold text-gray-900 dark:text-white">Salin Soal ke Kuis Ujian</h3>
-                <button @click="showCopyToQuizModal = false" class="text-gray-400 hover:text-gray-600">
+                <button type="button" @click="showCopyToQuizModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
 
-            <form method="POST" action="{{ route('dosen.question-banks.copy-to-quiz') }}" class="space-y-4">
+            <!-- Form & Scrollable Body + Pinned Footer -->
+            <form method="POST" action="{{ route('dosen.question-banks.copy-to-quiz') }}" class="flex flex-col flex-1 min-h-0 overflow-hidden">
                 @csrf
                 <template x-for="id in selectedQuestions" :key="id">
                     <input type="hidden" name="question_bank_ids[]" :value="id">
                 </template>
 
-                <p class="text-xs text-gray-600 dark:text-gray-400">
-                    Anda memilih <strong class="text-indigo-600 dark:text-indigo-400" x-text="selectedQuestions.length"></strong> soal dari Bank Soal untuk dimasukkan ke dalam Kuis target.
-                </p>
+                <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
+                    <p class="text-xs text-gray-600 dark:text-gray-400">
+                        Anda memilih <strong class="text-indigo-600 dark:text-indigo-400" x-text="selectedQuestions.length"></strong> soal dari Bank Soal untuk dimasukkan ke dalam Kuis target.
+                    </p>
 
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pilih Kuis Tujuan *</label>
-                    <select name="quiz_id" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
-                        <option value="">-- Pilih Kuis --</option>
-                        @foreach($quizzes as $qz)
-                            <option value="{{ $qz->id }}">
-                                {{ $qz->meeting->course->code ?? 'MK' }} - {{ $qz->title }} (Pertemuan {{ $qz->meeting->meeting_number ?? '-' }})
-                            </option>
-                        @endforeach
-                    </select>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pilih Kuis Tujuan *</label>
+                        <select name="quiz_id" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                            <option value="">-- Pilih Kuis --</option>
+                            @foreach($quizzes as $qz)
+                                <option value="{{ $qz->id }}">
+                                    {{ $qz->meeting->course->code ?? 'MK' }} - {{ $qz->title }} (Pertemuan {{ $qz->meeting->meeting_number ?? '-' }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
 
-                <div class="flex justify-end gap-3 pt-3">
+                <!-- Modal Footer (Pinned Bottom) -->
+                <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 rounded-b-2xl">
                     <button type="button" @click="showCopyToQuizModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl">
                         Batal
                     </button>
@@ -523,53 +535,59 @@
     </div>
 
     <!-- MODAL 3: IMPORT FROM QUIZ -->
-    <div x-show="showImportFromQuizModal" class="fixed inset-0 z-99999 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs" x-cloak>
-        <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md p-6 space-y-4" @click.outside="showImportFromQuizModal = false">
-            <div class="flex justify-between items-center border-b border-gray-100 dark:border-gray-700 pb-3">
+    <div x-show="showImportFromQuizModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md max-h-[calc(100vh-100px)] sm:max-h-[calc(100vh-110px)] flex flex-col overflow-hidden my-auto" @click.outside="showImportFromQuizModal = false">
+            
+            <!-- Modal Header (Pinned Top) -->
+            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base font-bold text-gray-900 dark:text-white">Impor Soal dari Kuis Terpisah</h3>
-                <button @click="showImportFromQuizModal = false" class="text-gray-400 hover:text-gray-600">
+                <button type="button" @click="showImportFromQuizModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
 
-            <form method="POST" action="{{ route('dosen.question-banks.import-from-quiz') }}" class="space-y-4">
+            <!-- Form & Scrollable Body + Pinned Footer -->
+            <form method="POST" action="{{ route('dosen.question-banks.import-from-quiz') }}" class="flex flex-col flex-1 min-h-0 overflow-hidden">
                 @csrf
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pilih Kuis Sumber *</label>
-                    <select name="quiz_id" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
-                        <option value="">-- Pilih Kuis Sumber --</option>
-                        @foreach($quizzes as $qz)
-                            <option value="{{ $qz->id }}">
-                                {{ $qz->meeting->course->code ?? 'MK' }} - {{ $qz->title }} ({{ $qz->questions_count ?? $qz->questions->count() }} soal)
-                            </option>
-                        @endforeach
-                    </select>
+                <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pilih Kuis Sumber *</label>
+                        <select name="quiz_id" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                            <option value="">-- Pilih Kuis Sumber --</option>
+                            @foreach($quizzes as $qz)
+                                <option value="{{ $qz->id }}">
+                                    {{ $qz->meeting->course->code ?? 'MK' }} - {{ $qz->title }} ({{ $qz->questions_count ?? $qz->questions->count() }} soal)
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Simpan ke Mata Kuliah *</label>
+                        <select name="course_id" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                            @foreach($courses as $c)
+                                <option value="{{ $c->id }}">{{ $c->code }} - {{ $c->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nama Kategori / Topik Baru *</label>
+                        <input type="text" name="category" required value="Hasil Impor Kuis" class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tingkat Kesulitan Default *</label>
+                        <select name="difficulty" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                            <option value="mudah">🟢 Mudah</option>
+                            <option value="sedang" selected>🟡 Sedang</option>
+                            <option value="sulit">🔴 Sulit</option>
+                        </select>
+                    </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Simpan ke Mata Kuliah *</label>
-                    <select name="course_id" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
-                        @foreach($courses as $c)
-                            <option value="{{ $c->id }}">{{ $c->code }} - {{ $c->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nama Kategori / Topik Baru *</label>
-                    <input type="text" name="category" required value="Hasil Impor Kuis" class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tingkat Kesulitan Default *</label>
-                    <select name="difficulty" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
-                        <option value="mudah">🟢 Mudah</option>
-                        <option value="sedang" selected>🟡 Sedang</option>
-                        <option value="sulit">🔴 Sulit</option>
-                    </select>
-                </div>
-
-                <div class="flex justify-end gap-3 pt-3">
+                <!-- Modal Footer (Pinned Bottom) -->
+                <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 rounded-b-2xl">
                     <button type="button" @click="showImportFromQuizModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl">
                         Batal
                     </button>

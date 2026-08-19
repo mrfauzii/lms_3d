@@ -15,18 +15,18 @@
         });
     }
 }" x-show="open" x-cloak @keydown.escape.window="open = false"
-    class="modal fixed inset-0 z-99999 flex items-center justify-center overflow-y-auto p-5"
+    class="modal fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center overflow-y-auto p-3 sm:p-5"
     {{ $attributes->except('class') }}>
 
     <!-- Backdrop -->
-    <div @click="open = false" class="fixed inset-0 h-full w-full bg-gray-400/50 backdrop-blur-[32px]"
+    <div @click="open = false" class="fixed inset-0 h-full w-full bg-gray-900/65 backdrop-blur-md"
         x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0"
         x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-200"
         x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
     </div>
 
-    <!-- Modal Content -->
-    <div @click.stop class="relative w-full rounded-3xl bg-white dark:bg-gray-900 {{ $attributes->get('class') }}"
+    <!-- Modal Content Card -->
+    <div @click.stop class="relative w-full max-h-[calc(100vh-100px)] sm:max-h-[calc(100vh-110px)] flex flex-col rounded-3xl bg-white dark:bg-gray-900 shadow-2xl overflow-hidden my-auto {{ $attributes->get('class') }}"
         x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 transform scale-95"
         x-transition:enter-end="opacity-100 transform scale-100" x-transition:leave="transition ease-in duration-200"
         x-transition:leave-start="opacity-100 transform scale-100"
@@ -35,7 +35,7 @@
         <!-- Close Button -->
         @if ($showCloseButton)
             <button @click="open = false"
-                class="absolute right-3 top-3 z-999 flex h-9.5 w-9.5 items-center justify-center rounded-full bg-gray-100 text-gray-400 transition-colors hover:bg-gray-200 hover:text-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white sm:right-6 sm:top-6 sm:h-11 sm:w-11">
+                class="absolute right-3 top-3 z-10 flex h-9.5 w-9.5 items-center justify-center rounded-full bg-gray-100 text-gray-400 transition-colors hover:bg-gray-200 hover:text-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white sm:right-6 sm:top-6 sm:h-11 sm:w-11">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
                     xmlns="http://www.w3.org/2000/svg">
                     <path fillRule="evenodd" clipRule="evenodd"
@@ -45,8 +45,8 @@
             </button>
         @endif
 
-        <!-- Modal Body -->
-        <div>
+        <!-- Modal Body (Scrollable) -->
+        <div class="overflow-y-auto flex-1 p-6 custom-scrollbar min-h-0">
             {{ $slot }}
         </div>
     </div>
