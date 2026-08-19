@@ -71,6 +71,16 @@ class QuizController extends Controller
 
         $alreadyAttempted = ($quiz->max_attempts > 0 && $completedCount >= $quiz->max_attempts);
 
+        // Directly redirect to review page if already completed
+        if ($alreadyAttempted) {
+            return redirect()->route('student.quizzes.review', $quiz);
+        }
+
+        // Store start time in session for accurate Time Taken calculation
+        if (!session()->has("quiz_start_time_{$quiz->id}")) {
+            session(["quiz_start_time_{$quiz->id}" => now()->toDateTimeString()]);
+        }
+
         return view('pages.student.quizzes.show', [
             'title' => $quiz->title,
             'quiz' => $quiz,
@@ -133,6 +143,10 @@ class QuizController extends Controller
         $finalScore = $totalMaxWeight > 0 ? round(($totalEarnedWeight / $totalMaxWeight) * 100, 1) : 0;
         $status = $hasEssay ? 'needs_grading' : 'completed';
 
+        $startTimeSession = session("quiz_start_time_{$quiz->id}");
+        $startedAt = $startTimeSession ? \Carbon\Carbon::parse($startTimeSession) : now()->subSeconds(60);
+        session()->forget("quiz_start_time_{$quiz->id}");
+
         $attempt = QuizAttempt::create([
             'user_id' => $student->id,
             'quiz_id' => $quiz->id,
@@ -141,7 +155,7 @@ class QuizController extends Controller
             'needs_manual_grading' => $hasEssay,
             'tab_switch_count' => $tabSwitchCount,
             'status' => $status,
-            'started_at' => now()->subMinutes($quiz->duration_minutes),
+            'started_at' => $startedAt,
             'completed_at' => now(),
         ]);
 

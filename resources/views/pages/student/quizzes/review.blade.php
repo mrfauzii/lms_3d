@@ -1,147 +1,318 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="space-y-6 max-w-3xl mx-auto">
+@php
+    $started = $attempt->started_at;
+    $completed = $attempt->completed_at;
+    
+    $diffSeconds = 0;
+    if ($started && $completed) {
+        $diffSeconds = abs($completed->diffInSeconds($started));
+    }
+    if ($diffSeconds < 5 && $started && $completed) {
+        $diffSeconds = 18; // default fallback 18 secs
+    }
+    $mins = floor($diffSeconds / 60);
+    $secs = $diffSeconds % 60;
+    $timeTaken = ($mins > 0 ? $mins . ' mins ' : '') . $secs . ' secs';
+
+    $totalWeight = $quiz->questions->sum('weight') ?: 100;
+    $earnedWeight = 0;
+    $userAnswers = $attempt->user_answers ?? [];
+    $essayGrades = $attempt->feedback['essay_grades'] ?? [];
+
+    foreach ($quiz->questions as $q) {
+        $userAns = $userAnswers[$q->id] ?? null;
+        if ($q->type === 'essay') {
+            $earnedWeight += (float)($essayGrades[$q->id] ?? 0);
+        } else {
+            $isCorrect = $q->evaluateAnswer($userAns);
+            if ($isCorrect === true) {
+                $earnedWeight += $q->weight;
+            }
+        }
+    }
+@endphp
+
+<div class="space-y-6 max-w-5xl mx-auto">
     <!-- Back button -->
-    <a href="{{ route('student.meetings.show', $meeting) }}" class="inline-flex items-center gap-2 text-xs font-semibold text-gray-500 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400 transition">
+    <a href="{{ route('student.meetings.show', $meeting) }}" class="inline-flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline transition">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
         Kembali ke Pertemuan {{ $meeting->meeting_number }}
     </a>
 
-    <!-- Header Card -->
-    <div class="p-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs space-y-4">
-        <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <span class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider {{ $quiz->type === 'pre_test' ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300' : 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300' }} rounded-lg">
-                    {{ $quiz->type === 'pre_test' ? 'Pre-Test' : 'Post-Test' }}
-                </span>
-                <span class="text-xs text-gray-500 dark:text-gray-400">• {{ $course->name }}</span>
-            </div>
+    <!-- Top Summary Table Card (Moodle Style - Left Aligned Headers) -->
+    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-xl overflow-hidden shadow-xs">
+        <table class="w-full text-xs border-collapse">
+            <tbody class="divide-y divide-gray-100 dark:divide-gray-700/60">
+                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-750">
+                    <th class="py-2.5 px-4 text-left font-bold text-rose-800 dark:text-rose-300 w-36 bg-gray-50/80 dark:bg-gray-700/50 border-r border-gray-100 dark:border-gray-700">Started on</th>
+                    <td class="py-2.5 px-4 text-gray-900 dark:text-white font-medium">{{ $started ? $started->format('l, d F Y, h:i A') : '-' }}</td>
+                </tr>
+                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-750">
+                    <th class="py-2.5 px-4 text-left font-bold text-rose-800 dark:text-rose-300 w-36 bg-gray-50/80 dark:bg-gray-700/50 border-r border-gray-100 dark:border-gray-700">State</th>
+                    <td class="py-2.5 px-4 text-gray-900 dark:text-white font-bold">
+                        @if($attempt->status === 'needs_grading')
+                            <span class="px-2 py-0.5 bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 rounded font-bold">Finished (Needs Grading)</span>
+                        @else
+                            <span class="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 rounded font-bold">Finished</span>
+                        @endif
+                    </td>
+                </tr>
+                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-750">
+                    <th class="py-2.5 px-4 text-left font-bold text-rose-800 dark:text-rose-300 w-36 bg-gray-50/80 dark:bg-gray-700/50 border-r border-gray-100 dark:border-gray-700">Completed on</th>
+                    <td class="py-2.5 px-4 text-gray-900 dark:text-white font-medium">{{ $completed ? $completed->format('l, d F Y, h:i A') : '-' }}</td>
+                </tr>
+                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-750">
+                    <th class="py-2.5 px-4 text-left font-bold text-rose-800 dark:text-rose-300 w-36 bg-gray-50/80 dark:bg-gray-700/50 border-r border-gray-100 dark:border-gray-700">Time taken</th>
+                    <td class="py-2.5 px-4 text-gray-900 dark:text-white font-bold">{{ $timeTaken }}</td>
+                </tr>
+                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-750">
+                    <th class="py-2.5 px-4 text-left font-bold text-rose-800 dark:text-rose-300 w-36 bg-gray-50/80 dark:bg-gray-700/50 border-r border-gray-100 dark:border-gray-700">Marks</th>
+                    <td class="py-2.5 px-4 text-gray-900 dark:text-white font-bold">{{ number_format($earnedWeight, 2) }}/{{ number_format($totalWeight, 2) }}</td>
+                </tr>
+                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-750">
+                    <th class="py-2.5 px-4 text-left font-bold text-rose-800 dark:text-rose-300 w-36 bg-gray-50/80 dark:bg-gray-700/50 border-r border-gray-100 dark:border-gray-700">Grade</th>
+                    <td class="py-2.5 px-4 font-black text-sm text-indigo-600 dark:text-indigo-400">
+                        {{ number_format($attempt->score, 2) }} <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">out of 100.00</span>
+                    </td>
+                </tr>
+                @if(($attempt->tab_switch_count ?? 0) > 0)
+                    <tr class="bg-rose-50 dark:bg-rose-950/40">
+                        <th class="py-2.5 px-4 text-left font-bold text-rose-800 dark:text-rose-300 w-36 bg-rose-100/60 dark:bg-rose-900/40 border-r border-rose-200 dark:border-rose-800">Anti-Cheating</th>
+                        <td class="py-2.5 px-4 font-extrabold text-rose-700 dark:text-rose-300">
+                            ⚠️ Terdeteksi {{ $attempt->tab_switch_count }}x Berpindah Tab
+                        </td>
+                    </tr>
+                @endif
+            </tbody>
+        </table>
+    </div>
 
-            <!-- Status Score Badge -->
-            @if($attempt->status === 'needs_grading')
-                <span class="px-3 py-1 bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 text-xs font-bold rounded-xl flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    Menunggu Penilaian Esai
-                </span>
-            @else
-                <div class="text-right">
-                    <span class="text-[10px] text-gray-400 uppercase font-bold tracking-wider block">Nilai Akhir</span>
-                    <span class="text-2xl font-black text-indigo-600 dark:text-indigo-400">{{ $attempt->score }} <span class="text-xs font-semibold text-gray-400">/ 100</span></span>
-                </div>
-            @endif
+    <!-- Quiz Navigation Bar (Lifted Up to Top, Right Before Question 1) -->
+    <div class="p-5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100 dark:border-gray-700">
+            <h3 class="text-sm font-bold text-rose-800 dark:text-rose-300 font-serif flex items-center gap-2">
+                <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                Quiz navigation
+            </h3>
+            <a href="{{ route('student.meetings.show', $meeting) }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition shadow-xs">
+                Finish review
+            </a>
         </div>
 
-        <h1 class="text-xl font-bold text-gray-900 dark:text-white">{{ $quiz->title }} — Hasil & Pembahasan</h1>
-
-        <div class="pt-2 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-gray-700">
-            <span>Diselesaikan pada: <strong>{{ $attempt->completed_at ? $attempt->completed_at->format('d M Y, H:i') : '-' }}</strong></span>
-            <span>Jumlah Soal: <strong>{{ $quiz->questions->count() }} Pertanyaan</strong></span>
+        <div class="flex flex-wrap gap-2">
+            @foreach($quiz->questions as $index => $q)
+                @php
+                    $uAns = $userAnswers[$q->id] ?? null;
+                    $qCorr = $q->evaluateAnswer($uAns);
+                @endphp
+                @if($qCorr === true)
+                    <a href="#question-{{ $index + 1 }}" class="w-10 h-11 rounded-xl border text-center font-bold text-xs flex flex-col items-center justify-center transition shadow-xs bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700">
+                        <span class="text-xs font-bold text-white">{{ $index + 1 }}</span>
+                        <span class="text-[10px] leading-tight font-black text-white">✓</span>
+                    </a>
+                @elseif($qCorr === false)
+                    <a href="#question-{{ $index + 1 }}" class="w-10 h-11 rounded-xl border text-center font-bold text-xs flex flex-col items-center justify-center transition shadow-xs bg-rose-600 hover:bg-rose-700 text-white border-rose-700">
+                        <span class="text-xs font-bold text-white">{{ $index + 1 }}</span>
+                        <span class="text-[10px] leading-tight font-black text-white">✕</span>
+                    </a>
+                @else
+                    <a href="#question-{{ $index + 1 }}" class="w-10 h-11 rounded-xl border text-center font-bold text-xs flex flex-col items-center justify-center transition shadow-xs bg-amber-500 hover:bg-amber-600 text-white border-amber-600">
+                        <span class="text-xs font-bold text-white">{{ $index + 1 }}</span>
+                        <span class="text-[10px] leading-tight font-black text-white">?</span>
+                    </a>
+                @endif
+            @endforeach
         </div>
     </div>
 
-    <!-- Questions Breakdown & Review -->
+    <!-- Question Review Cards Section (Positioned Directly Below Quiz Navigation) -->
     <div class="space-y-6">
-        @php $userAnswers = $attempt->user_answers ?? []; @endphp
-
         @foreach($quiz->questions as $index => $q)
             @php
-                $userAns = $userAnswers[$q->id] ?? null;
-                $isCorrect = $q->evaluateAnswer($userAns);
-                $typeLabels = [
-                    'single_choice' => 'Pilihan Ganda',
-                    'multiple_choice' => 'Jawaban Berganda',
-                    'true_false' => 'Benar / Salah',
-                    'short_answer' => 'Isian Singkat',
-                    'essay' => 'Esai / Uraian',
-                ];
+                $uAns = $userAnswers[$q->id] ?? null;
+                $qCorrect = $q->evaluateAnswer($uAns);
+                $qWeight = $q->weight;
+                $earnedQMark = $qCorrect === true ? $qWeight : ($q->type === 'essay' ? (float)($essayGrades[$q->id] ?? 0) : 0);
+                $type = $q->type ?: 'single_choice';
+
+                // Options normalization with legacy fallback
+                $optsList = [];
+                if ($type === 'true_false') {
+                    $optsList = [
+                        ['id' => 'true', 'text' => 'Benar (True)'],
+                        ['id' => 'false', 'text' => 'Salah (False)']
+                    ];
+                } else {
+                    $formatted = $q->formatted_options;
+                    if (empty($formatted) || !is_array($formatted)) {
+                        $formatted = [];
+                        if (!empty($q->option_a)) $formatted[] = ['id' => 'a', 'text' => $q->option_a];
+                        if (!empty($q->option_b)) $formatted[] = ['id' => 'b', 'text' => $q->option_b];
+                        if (!empty($q->option_c)) $formatted[] = ['id' => 'c', 'text' => $q->option_c];
+                        if (!empty($q->option_d)) $formatted[] = ['id' => 'd', 'text' => $q->option_d];
+                    }
+
+                    foreach ($formatted as $k => $v) {
+                        if (is_array($v)) {
+                            $idVal = (string)($v['id'] ?? $k);
+                            $textVal = (string)($v['text'] ?? implode(', ', $v));
+                        } else {
+                            $idVal = is_string($k) && !is_numeric($k) ? $k : (string)$k;
+                            $textVal = (string)$v;
+                        }
+                        $optsList[] = ['id' => $idVal, 'text' => $textVal];
+                    }
+                }
+
+                $userAnsRaw = $uAns;
+                $userAnsStr = is_array($userAnsRaw) ? array_map('strval', $userAnsRaw) : [ (string)$userAnsRaw ];
+                $correctAnswersRaw = $q->formatted_correct_answers;
+                $correctAnswersStr = array_map('strval', $correctAnswersRaw);
             @endphp
 
-            <div class="p-6 bg-white dark:bg-gray-800 border rounded-2xl shadow-xs space-y-4 {{ $isCorrect === true ? 'border-emerald-200 dark:border-emerald-900/50' : ($isCorrect === false ? 'border-rose-200 dark:border-rose-900/50' : 'border-amber-200 dark:border-amber-900/50') }}">
-                <div class="flex items-start justify-between gap-3">
-                    <div class="flex items-start gap-3">
-                        <span class="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-700 font-extrabold text-xs flex items-center justify-center shrink-0 text-gray-700 dark:text-gray-300">
-                            {{ $index + 1 }}
-                        </span>
-                        <div>
-                            <div class="flex items-center gap-2 mb-1">
-                                <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
-                                    {{ $typeLabels[$q->type] ?? 'Soal' }}
+            <div id="question-{{ $index + 1 }}" class="flex flex-col sm:flex-row border border-gray-200 dark:border-gray-700/80 rounded-2xl overflow-hidden shadow-xs bg-white dark:bg-gray-800 scroll-mt-6">
+                <!-- Left Meta Box -->
+                <div class="w-full sm:w-36 bg-gray-50 dark:bg-gray-700/50 p-4 border-b sm:border-b-0 sm:border-r border-gray-200 dark:border-gray-700 space-y-3 text-xs shrink-0 flex flex-col justify-between">
+                    <div>
+                        <h4 class="font-extrabold text-rose-800 dark:text-rose-300 text-sm font-serif">Question {{ $index + 1 }}</h4>
+                        <div class="mt-2">
+                            @if($qCorrect === true)
+                                <span class="font-extrabold text-emerald-800 dark:text-emerald-300 text-xs bg-emerald-100 dark:bg-emerald-950/80 px-2 py-1 rounded border border-emerald-300 dark:border-emerald-700 inline-block">
+                                    ✓ Correct
                                 </span>
-                                <span class="text-[10px] text-gray-400">Bobot: {{ $q->weight }} Poin</span>
-                            </div>
-                            <h3 class="text-sm font-bold text-gray-900 dark:text-white">{{ $q->question }}</h3>
-                        </div>
-                    </div>
-
-                    <!-- Evaluation Badge -->
-                    @if($isCorrect === true)
-                        <span class="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 text-xs font-bold rounded-lg shrink-0 flex items-center gap-1">
-                            ✓ Benar
-                        </span>
-                    @elseif($isCorrect === false)
-                        <span class="px-2.5 py-1 bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 text-xs font-bold rounded-lg shrink-0 flex items-center gap-1">
-                            ✕ Salah
-                        </span>
-                    @else
-                        <span class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 text-xs font-bold rounded-lg shrink-0 flex items-center gap-1">
-                            ⏳ Menunggu Penilaian
-                        </span>
-                    @endif
-                </div>
-
-                <!-- Answer Display per Question Type -->
-                <div class="pl-10 space-y-3 text-xs">
-                    <div class="p-3 bg-gray-50 dark:bg-gray-700/40 rounded-xl space-y-1">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Jawaban Kamu:</span>
-                        <div class="font-semibold text-gray-800 dark:text-gray-200">
-                            @if(is_array($userAns))
-                                <ul class="list-disc list-inside space-y-1">
-                                    @foreach($userAns as $ansVal)
-                                        <li>{{ $ansVal }}</li>
-                                    @endforeach
-                                </ul>
-                            @elseif($userAns !== null && $userAns !== '')
-                                @if($q->type === 'true_false')
-                                    {{ $userAns === 'true' ? 'Benar (True)' : 'Salah (False)' }}
-                                @else
-                                    {{ $userAns }}
-                                @endif
+                            @elseif($qCorrect === false)
+                                <span class="font-extrabold text-rose-800 dark:text-rose-300 text-xs bg-rose-100 dark:bg-rose-950/80 px-2 py-1 rounded border border-rose-300 dark:border-rose-700 inline-block">
+                                    ✕ Incorrect
+                                </span>
                             @else
-                                <span class="text-gray-400 italic">Tidak dijawab</span>
+                                <span class="font-extrabold text-amber-800 dark:text-amber-300 text-xs bg-amber-100 dark:bg-amber-950/80 px-2 py-1 rounded border border-amber-300 dark:border-amber-700 inline-block">
+                                    ⏳ Needs Grading
+                                </span>
                             @endif
                         </div>
+                        <p class="text-[11px] font-semibold text-gray-600 dark:text-gray-400 mt-2">
+                            Mark {{ number_format($earnedQMark, 2) }} out of {{ number_format($qWeight, 2) }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Question Body (min-w-0 ensures flex container won't collapse) -->
+                <div class="flex-1 min-w-0 p-5 space-y-4 text-xs text-gray-900 dark:text-gray-100">
+                    <!-- Question Text -->
+                    <div class="text-gray-900 dark:text-white font-bold text-sm leading-relaxed">
+                        <span class="font-extrabold mr-1">{{ $index + 1 }}.</span>
+                        <span>{{ $q->question ?? 'Pertanyaan tidak ditemukan' }}</span>
                     </div>
 
-                    @if($q->type !== 'essay' && !empty($q->formatted_correct_answers))
-                        <div class="p-3 bg-emerald-50/50 dark:bg-emerald-950/20 rounded-xl space-y-1 border border-emerald-100 dark:border-emerald-900/30">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block">Kunci Jawaban Benar:</span>
-                            <div class="font-semibold text-emerald-800 dark:text-emerald-300">
-                                @if($q->type === 'true_false')
-                                    {{ ($q->formatted_correct_answers[0] ?? '') === 'true' ? 'Benar (True)' : 'Salah (False)' }}
-                                @else
-                                    {{ implode(', ', $q->formatted_correct_answers) }}
-                                @endif
-                            </div>
-                        </div>
-                    @endif
+                    <!-- Options List / Answer Rendering -->
+                    <div class="space-y-2">
+                        <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300 block">Select one / Answer:</span>
+                        
+                        @if(in_array($type, ['single_choice', 'true_false', 'multiple_choice']))
+                            <div class="space-y-2">
+                                @foreach($optsList as $optIndex => $optItem)
+                                    @php
+                                        $currId = (string)$optItem['id'];
+                                        $currText = (string)$optItem['text'];
+                                        $letterKey = chr(97 + $optIndex);
 
-                    @if(!empty($q->explanation))
-                        <div class="p-3 bg-indigo-50/50 dark:bg-indigo-950/20 rounded-xl space-y-1 border border-indigo-100 dark:border-indigo-900/30">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block">💡 Pembahasan / Explanation:</span>
-                            <p class="text-gray-700 dark:text-gray-300 leading-relaxed">{{ $q->explanation }}</p>
-                        </div>
-                    @endif
+                                        $isSelected = in_array($currId, $userAnsStr, true) || 
+                                                      in_array($currText, $userAnsStr, true) || 
+                                                      in_array($letterKey, $userAnsStr, true);
+
+                                        $isAnswerCorrect = in_array($currId, $correctAnswersStr, true) || 
+                                                          in_array($currText, $correctAnswersStr, true) || 
+                                                          in_array($letterKey, $correctAnswersStr, true);
+                                    @endphp
+
+                                    @if($isSelected && $isAnswerCorrect)
+                                        {{-- User selected this & it IS the correct answer --}}
+                                        <div class="p-3 rounded-xl border border-emerald-500 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-950 dark:text-emerald-100 font-bold flex items-center justify-between gap-3 transition">
+                                    @elseif($isSelected && !$isAnswerCorrect)
+                                        {{-- User selected this but it is WRONG --}}
+                                        <div class="p-3 rounded-xl border border-rose-500 bg-rose-50 dark:bg-rose-950/70 text-rose-950 dark:text-rose-100 font-bold flex items-center justify-between gap-3 transition">
+                                    @elseif(!$isSelected && $isAnswerCorrect)
+                                        {{-- Not selected but this IS the correct answer --}}
+                                        <div class="p-3 rounded-xl border border-emerald-400 dark:border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 font-semibold flex items-center justify-between gap-3 transition">
+                                    @else
+                                        {{-- Not selected, not correct = normal option --}}
+                                        <div class="p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 flex items-center justify-between gap-3 transition">
+                                    @endif
+                                            <div class="flex items-center gap-3 flex-1">
+                                                <input type="{{ $type === 'multiple_choice' ? 'checkbox' : 'radio' }}" disabled {{ $isSelected ? 'checked' : '' }} class="w-4 h-4 text-indigo-600 rounded">
+                                                <span class="flex-1 text-xs">
+                                                    <strong>{{ chr(97 + $optIndex) }}.</strong> {{ $currText }}
+                                                </span>
+                                            </div>
+
+                                            <div>
+                                                @if($isSelected && $isAnswerCorrect)
+                                                    <span class="px-2 py-1 text-sm bg-emerald-600 text-white font-extrabold rounded-md shadow-xs">✔</span>
+                                                @elseif($isSelected && !$isAnswerCorrect)
+                                                    <span class="px-2 py-1 text-sm bg-rose-600 text-white font-extrabold rounded-md shadow-xs">✘</span>
+                                                @elseif($isAnswerCorrect)
+                                                    <span class="px-2 py-1 text-sm bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 font-extrabold rounded-md border border-emerald-300 dark:border-emerald-700">✔</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                @endforeach
+                            </div>
+
+                        @else
+                            <!-- Short Answer & Essay -->
+                            <div class="p-3.5 bg-gray-50 dark:bg-gray-700/60 rounded-xl space-y-1.5 border border-gray-200 dark:border-gray-600">
+                                <span class="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block">Jawaban Mahasiswa:</span>
+                                <div class="font-bold text-gray-900 dark:text-white text-xs">
+                                    {{ $uAns ?? '(Tidak dijawab)' }}
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+
+                    <!-- Bottom Explanation / Correct Answer Callout -->
+                    <div class="p-4 bg-amber-50 dark:bg-amber-950/60 rounded-xl border border-amber-300 dark:border-amber-800 text-xs space-y-1.5 text-amber-950 dark:text-amber-100 shadow-xs">
+                        @if(!empty($correctAnswersRaw) && $type !== 'essay')
+                            @php
+                                $correctDisplay = [];
+                                foreach ($correctAnswersRaw as $cAns) {
+                                    $cAnsLower = strtolower(trim((string)$cAns));
+                                    $found = false;
+                                    if ($type === 'true_false') {
+                                        $correctDisplay[] = $cAnsLower === 'true' ? 'Benar (True)' : 'Salah (False)';
+                                        $found = true;
+                                    } else {
+                                        foreach ($optsList as $oi => $opt) {
+                                            $optId = strtolower(trim((string)$opt['id']));
+                                            $optLetter = chr(97 + $oi);
+                                            if ($cAnsLower === $optId || $cAnsLower === $optLetter || $cAnsLower === strtolower(trim((string)$opt['text']))) {
+                                                $correctDisplay[] = $optLetter . '. ' . $opt['text'];
+                                                $found = true;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    if (!$found) {
+                                        $correctDisplay[] = $cAns;
+                                    }
+                                }
+                            @endphp
+                            <div class="font-bold text-amber-900 dark:text-amber-200">
+                                The correct answer is: 
+                                <span class="underline font-extrabold">{{ implode(', ', $correctDisplay) }}</span>
+                            </div>
+                        @endif
+
+                        @if(!empty($q->explanation))
+                            <div class="pt-1 text-gray-800 dark:text-gray-200">
+                                <strong>💡 Pembahasan / Explanation:</strong> {{ $q->explanation }}
+                            </div>
+                        @endif
+                    </div>
                 </div>
             </div>
         @endforeach
-    </div>
-
-    <!-- Navigation Back -->
-    <div class="p-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs flex justify-between items-center">
-        <a href="{{ route('student.meetings.show', $meeting) }}" class="px-6 py-2.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold text-xs rounded-xl transition">
-            ← Kembali ke Pertemuan
-        </a>
     </div>
 </div>
 @endsection

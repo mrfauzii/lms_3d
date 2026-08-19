@@ -911,85 +911,111 @@
                                                         <table class="w-full text-xs text-left text-gray-600 dark:text-gray-300">
                                                             <thead class="bg-gray-50 dark:bg-gray-700/50 uppercase text-[11px] font-semibold text-gray-500">
                                                                 <tr>
-                                                                    <th class="p-3">#</th>
+                                                                    <th class="p-3 text-center w-10">#</th>
                                                                     <th class="p-3">Mahasiswa</th>
                                                                     <th class="p-3">Waktu Selesai</th>
+                                                                    <th class="p-3">Anti-Curang (Tab)</th>
                                                                     <th class="p-3">Status / Nilai</th>
-                                                                    <th class="p-3 text-right">Aksi</th>
+                                                                    <th class="p-3 text-left">AKSI</th>
                                                                 </tr>
                                                             </thead>
-                                                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-                                                                @foreach($quiz->attempts as $attIdx => $att)
-                                                                    <tr x-data="{ gradeDrawer: false }" class="hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition">
-                                                                        <td colspan="5" class="p-0">
-                                                                            <div class="flex items-center justify-between p-3">
-                                                                                <span class="text-gray-400 font-semibold w-6">{{ $attIdx + 1 }}</span>
-                                                                                <div class="flex-1">
-                                                                                    <div class="font-bold text-gray-900 dark:text-white">{{ $att->student->name ?? 'Mahasiswa' }}</div>
-                                                                                    <div class="text-[11px] text-gray-400">{{ $att->student->email ?? '-' }}</div>
-                                                                                </div>
-                                                                                <div class="text-xs text-gray-500 w-32">{{ $att->completed_at ? $att->completed_at->format('d M H:i') : 'Sedang Pengerjaan' }}</div>
-                                                                                <div class="w-32">
-                                                                                    @if($att->needs_manual_grading || $att->status === 'needs_grading')
-                                                                                        <span class="px-2 py-0.5 bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 text-[11px] font-bold rounded">Perlu Penilaian</span>
-                                                                                    @else
-                                                                                        <span class="font-bold text-emerald-600 dark:text-emerald-400 text-sm">{{ $att->score }} <span class="text-xs text-gray-400 font-normal">/ 100</span></span>
-                                                                                    @endif
-                                                                                </div>
-                                                                                <div class="w-24 text-right">
-                                                                                    <button type="button" @click="gradeDrawer = !gradeDrawer" class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 rounded-lg text-xs font-semibold">
-                                                                                        <span x-text="gradeDrawer ? 'Tutup' : 'Detail/Nilai'"></span>
-                                                                                    </button>
-                                                                                </div>
-                                                                            </div>
-
-                                                                            <!-- Inline Grading / Detail Drawer -->
-                                                                            <div x-show="gradeDrawer" class="p-4 bg-gray-50/80 dark:bg-gray-700/40 border-t border-gray-200 dark:border-gray-600 space-y-3">
-                                                                                <h6 class="font-bold text-xs text-gray-900 dark:text-white">Lembar Jawaban & Penilaian Dosen</h6>
-                                                                                <form action="{{ route('dosen.attempts.grade', $att) }}" method="POST" class="space-y-3">
-                                                                                    @csrf
-                                                                                    @php
-                                                                                        $attAnswers = $att->user_answers ?? [];
-                                                                                        $attFeedback = $att->feedback['essay_grades'] ?? [];
-                                                                                    @endphp
-                                                                                    @foreach($quiz->questions as $qIdx => $qItem)
-                                                                                        <div class="p-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 text-xs space-y-2">
-                                                                                            <div class="flex justify-between items-start">
-                                                                                                <span class="font-bold text-gray-800 dark:text-gray-200">{{ $qIdx + 1 }}. {{ $qItem->question }} (Bobot: {{ $qItem->weight }})</span>
-                                                                                                <span class="px-1.5 py-0.5 text-[10px] uppercase font-bold rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
-                                                                                                    {{ str_replace('_', ' ', $qItem->type ?? 'single_choice') }}
-                                                                                                </span>
-                                                                                            </div>
-
-                                                                                            <div class="p-2 bg-gray-50 dark:bg-gray-700/50 rounded text-gray-700 dark:text-gray-300">
-                                                                                                <span class="text-[10px] text-gray-400 font-bold block">Jawaban Mahasiswa:</span>
-                                                                                                @php $studentAnsVal = $attAnswers[$qItem->id] ?? null; @endphp
-                                                                                                <strong>
-                                                                                                    @if(is_array($studentAnsVal))
-                                                                                                        {{ implode(', ', $studentAnsVal) }}
-                                                                                                    @else
-                                                                                                        {{ $studentAnsVal ?? '(Kosong)' }}
-                                                                                                    @endif
-                                                                                                </strong>
-                                                                                            </div>
-
-                                                                                            @if($qItem->type === 'essay')
-                                                                                                <div class="pt-1 flex items-center gap-2">
-                                                                                                    <label class="font-semibold text-indigo-600 dark:text-indigo-400">Beri Nilai (Max {{ $qItem->weight }} Poin):</label>
-                                                                                                    <input type="number" step="0.5" name="essay_grades[{{ $qItem->id }}]" value="{{ $attFeedback[$qItem->id] ?? $qItem->weight }}" min="0" max="{{ $qItem->weight }}" required class="w-20 px-2 py-1 bg-white dark:bg-gray-700 border rounded font-bold">
-                                                                                                </div>
-                                                                                            @endif
-                                                                                        </div>
-                                                                                    @endforeach
-                                                                                    <div class="flex justify-end pt-1">
-                                                                                        <button type="submit" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition">Simpan Penilaian Nilai</button>
-                                                                                    </div>
-                                                                                </form>
-                                                                            </div>
+                                                            @foreach($quiz->attempts as $attIdx => $att)
+                                                                <tbody x-data="{ gradeDrawer: false }" class="divide-y divide-gray-100 dark:divide-gray-700 border-b border-gray-100 dark:border-gray-700">
+                                                                    <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition">
+                                                                        <td class="p-3 font-semibold text-gray-400 align-middle text-center w-10">
+                                                                            {{ $attIdx + 1 }}
+                                                                        </td>
+                                                                        <td class="p-3 align-middle">
+                                                                            <div class="font-bold text-gray-900 dark:text-white">{{ $att->student->name ?? 'Mahasiswa' }}</div>
+                                                                            <div class="text-[11px] text-gray-400">{{ $att->student->email ?? '-' }}</div>
+                                                                        </td>
+                                                                        <td class="p-3 text-xs text-gray-500 dark:text-gray-400 align-middle whitespace-nowrap">
+                                                                            {{ $att->completed_at ? $att->completed_at->format('d M Y, H:i') : 'Sedang Pengerjaan' }}
+                                                                        </td>
+                                                                        <td class="p-3 align-middle whitespace-nowrap">
+                                                                            @if(($att->tab_switch_count ?? 0) > 0)
+                                                                                <span class="px-2.5 py-1 bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 text-[11px] font-extrabold rounded-lg border border-rose-300 dark:border-rose-800 inline-flex items-center gap-1">
+                                                                                    ⚠️ {{ $att->tab_switch_count }}x Pindah Tab
+                                                                                </span>
+                                                                            @else
+                                                                                <span class="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold rounded-lg border border-emerald-200 dark:border-emerald-800 inline-flex items-center gap-1">
+                                                                                    🟢 0x (Tertib)
+                                                                                </span>
+                                                                            @endif
+                                                                        </td>
+                                                                        <td class="p-3 align-middle whitespace-nowrap">
+                                                                            @if($att->needs_manual_grading || $att->status === 'needs_grading')
+                                                                                <span class="px-2.5 py-1 bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 text-[11px] font-bold rounded-lg border border-amber-300 dark:border-amber-700">
+                                                                                    ⏳ Perlu Penilaian
+                                                                                </span>
+                                                                            @else
+                                                                                <span class="font-black text-emerald-600 dark:text-emerald-400 text-sm">
+                                                                                    {{ $att->score }} <span class="text-xs text-gray-400 font-normal">/ 100</span>
+                                                                                </span>
+                                                                            @endif
+                                                                        </td>
+                                                                        <td class="p-3 text-left align-middle whitespace-nowrap">
+                                                                            <button type="button" @click="gradeDrawer = !gradeDrawer" class="px-3 py-1.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/80 rounded-lg text-xs font-bold transition border border-indigo-200 dark:border-indigo-800 shadow-2xs">
+                                                                                <span x-text="gradeDrawer ? '✕ Tutup' : 'Detail / Nilai'"></span>
+                                                                            </button>
                                                                         </td>
                                                                     </tr>
-                                                                @endforeach
-                                                            </tbody>
+
+                                                                    <!-- Inline Grading / Detail Drawer -->
+                                                                    <tr x-show="gradeDrawer" class="bg-gray-50/80 dark:bg-gray-700/40">
+                                                                        <td colspan="6" class="p-4 space-y-3">
+                                                                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-gray-200 dark:border-gray-600">
+                                                                                <h6 class="font-bold text-xs text-gray-900 dark:text-white">Lembar Jawaban & Penilaian Dosen</h6>
+                                                                                
+                                                                                <!-- Anti-Curang Badge Banner -->
+                                                                                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border {{ ($att->tab_switch_count ?? 0) > 0 ? 'bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-800' : 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800' }}">
+                                                                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                                                                                    <span>Fitur Keamanan Anti-Curang: {{ ($att->tab_switch_count ?? 0) > 0 ? '⚠️ Terdeteksi ' . $att->tab_switch_count . 'x Berpindah Tab' : '🟢 Tertib (0x Berpindah Tab)' }}</span>
+                                                                                </div>
+                                                                            </div>
+                                                                            <form action="{{ route('dosen.attempts.grade', $att) }}" method="POST" class="space-y-3">
+                                                                                @csrf
+                                                                                @php
+                                                                                    $attAnswers = $att->user_answers ?? [];
+                                                                                    $attFeedback = $att->feedback['essay_grades'] ?? [];
+                                                                                @endphp
+                                                                                @foreach($quiz->questions as $qIdx => $qItem)
+                                                                                    <div class="p-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 text-xs space-y-2">
+                                                                                        <div class="flex justify-between items-start">
+                                                                                            <span class="font-bold text-gray-800 dark:text-gray-200">{{ $qIdx + 1 }}. {{ $qItem->question }} (Bobot: {{ $qItem->weight }})</span>
+                                                                                            <span class="px-1.5 py-0.5 text-[10px] uppercase font-bold rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+                                                                                                {{ str_replace('_', ' ', $qItem->type ?? 'single_choice') }}
+                                                                                            </span>
+                                                                                        </div>
+
+                                                                                        <div class="p-2 bg-gray-50 dark:bg-gray-700/50 rounded text-gray-700 dark:text-gray-300">
+                                                                                            <span class="text-[10px] text-gray-400 font-bold block">Jawaban Mahasiswa:</span>
+                                                                                            @php $studentAnsVal = $attAnswers[$qItem->id] ?? null; @endphp
+                                                                                            <strong>
+                                                                                                @if(is_array($studentAnsVal))
+                                                                                                    {{ implode(', ', $studentAnsVal) }}
+                                                                                                @else
+                                                                                                    {{ $studentAnsVal ?? '(Kosong)' }}
+                                                                                                @endif
+                                                                                            </strong>
+                                                                                        </div>
+
+                                                                                        @if($qItem->type === 'essay')
+                                                                                            <div class="pt-1 flex items-center gap-2">
+                                                                                                <label class="font-semibold text-indigo-600 dark:text-indigo-400">Beri Nilai (Max {{ $qItem->weight }} Poin):</label>
+                                                                                                <input type="number" step="0.5" name="essay_grades[{{ $qItem->id }}]" value="{{ $attFeedback[$qItem->id] ?? $qItem->weight }}" min="0" max="{{ $qItem->weight }}" required class="w-20 px-2 py-1 bg-white dark:bg-gray-700 border rounded font-bold">
+                                                                                            </div>
+                                                                                        @endif
+                                                                                    </div>
+                                                                                @endforeach
+                                                                                <div class="flex justify-end pt-1">
+                                                                                    <button type="submit" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition">Simpan Penilaian Nilai</button>
+                                                                                </div>
+                                                                            </form>
+                                                                        </td>
+                                                                    </tr>
+                                                                </tbody>
+                                                            @endforeach
                                                         </table>
                                                     </div>
                                                 @endif
