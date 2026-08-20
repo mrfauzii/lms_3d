@@ -4,14 +4,20 @@
 <div class="space-y-6" x-data="{
     showCreateModal: false,
     showEditModal: false,
+    showCreateCollectionModal: false,
+    showEditCollectionModal: false,
     showCopyToQuizModal: false,
+    showRandomSampleModal: false,
     showImportFromQuizModal: false,
+    showReviewModal: false,
 
-    // Form state for Create / Edit
+    // Form state for Create / Edit Question
     editId: null,
-    courseId: '{{ $courses->first()->id ?? '' }}',
+    courseId: '{{ $selectedCourseId ?: ($courses->first()->id ?? '') }}',
+    collectionId: '{{ $selectedCollectionId ?: '' }}',
     category: 'Sistem Transmisi & Roda Gigi',
     difficulty: 'sedang',
+    status: 'approved',
     type: 'single_choice',
     question: '',
     weight: 5,
@@ -26,13 +32,28 @@
     correctAnswers: [],
     shortKeywords: '',
 
-    // Selection state for Bulk Copy to Quiz
+    // Collection Modal State
+    collectionEditId: null,
+    collectionCourseId: '{{ $selectedCourseId ?: ($courses->first()->id ?? '') }}',
+    collectionName: '',
+    collectionDescription: '',
+    collectionVisibility: 'shared',
+
+    // Review Modal State
+    reviewQuestionId: null,
+    reviewQuestionText: '',
+    reviewStatus: 'approved',
+    reviewNotes: '',
+
+    // Selection state for Bulk actions
     selectedQuestions: [],
+    bulkActionType: '',
 
     openCreateModal() {
         this.editId = null;
         this.category = 'Sistem Transmisi & Roda Gigi';
         this.difficulty = 'sedang';
+        this.status = 'approved';
         this.type = 'single_choice';
         this.question = '';
         this.weight = 5;
@@ -50,8 +71,10 @@
     openEditModal(item) {
         this.editId = item.id;
         this.courseId = item.course_id;
+        this.collectionId = item.collection_id || '';
         this.category = item.category || 'Umum';
         this.difficulty = item.difficulty || 'sedang';
+        this.status = item.status || 'approved';
         this.type = item.type || 'single_choice';
         this.question = item.question || '';
         this.weight = item.weight || 5;
@@ -69,6 +92,23 @@
         this.shortKeywords = corrects.join(', ');
 
         this.showEditModal = true;
+    },
+
+    openEditCollectionModal(col) {
+        this.collectionEditId = col.id;
+        this.collectionCourseId = col.course_id;
+        this.collectionName = col.name;
+        this.collectionDescription = col.description || '';
+        this.collectionVisibility = col.visibility || 'shared';
+        this.showEditCollectionModal = true;
+    },
+
+    openReviewModal(item) {
+        this.reviewQuestionId = item.id;
+        this.reviewQuestionText = item.question;
+        this.reviewStatus = item.status || 'approved';
+        this.reviewNotes = item.review_notes || '';
+        this.showReviewModal = true;
     },
 
     toggleSelectAll(event) {
@@ -89,20 +129,28 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="px-3 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-full text-xs font-semibold uppercase tracking-wide">Modul Pengujian</span>
-                <span class="px-2.5 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded-full text-xs font-medium">Teknik Mesin</span>
+                <span class="px-2.5 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded-full text-xs font-medium">Bank Soal v2</span>
             </div>
             <h1 class="text-2xl font-bold text-gray-900 dark:text-white mt-2 flex items-center gap-2">
                 <svg class="w-7 h-7 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                 Bank Soal (Question Bank)
             </h1>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Kelola repositori butir soal terpusat per mata kuliah, taksonomi, dan salin ke kuis ujian dengan cepat.</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Kelola repositori butir soal terpusat per mata kuliah, koleksi, taksonomi, kolaborasi tim dosen, & random sampling.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-3">
-            <button @click="showImportFromQuizModal = true" class="inline-flex items-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium rounded-xl text-sm transition">
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <button @click="showCreateCollectionModal = true" class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-medium rounded-xl text-xs sm:text-sm transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+                + Buat Koleksi
+            </button>
+            <button @click="showRandomSampleModal = true" class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 font-medium rounded-xl text-xs sm:text-sm transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L5.6 15.12a2 2 0 00-1.022.547l-1.398 1.4A2 2 0 004.59 20.5h14.82a2 2 0 001.414-3.414l-1.396-1.4z"/></svg>
+                🎲 Random Sample
+            </button>
+            <button @click="showImportFromQuizModal = true" class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium rounded-xl text-xs sm:text-sm transition">
                 <svg class="w-4 h-4 text-gray-500 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                 Impor dari Kuis
             </button>
-            <button @click="openCreateModal()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl text-sm transition shadow-xs">
+            <button @click="openCreateModal()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl text-xs sm:text-sm transition shadow-xs">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                 Tambah Soal Baru
             </button>
@@ -123,12 +171,27 @@
         </div>
     @endif
 
-    <!-- KPI Metric Cards -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+    <!-- KPI Metric Cards (Enhanced) -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-4">
         <div class="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs">
             <div class="text-xs text-gray-500 dark:text-gray-400 font-medium">Total Soal</div>
             <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1">{{ $stats['total'] }}</div>
             <div class="text-[11px] text-indigo-600 dark:text-indigo-400 mt-1 font-semibold">Tersimpan</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs">
+            <div class="text-xs text-gray-500 dark:text-gray-400 font-medium">Belum Dipakai</div>
+            <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{{ $stats['unused'] }}</div>
+            <div class="text-[11px] text-gray-400 mt-1">Usage = 0</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs">
+            <div class="text-xs text-gray-500 dark:text-gray-400 font-medium">Perlu Review</div>
+            <div class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">{{ $stats['needs_review'] }}</div>
+            <div class="text-[11px] text-gray-400 mt-1">Status Review</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs">
+            <div class="text-xs text-gray-500 dark:text-gray-400 font-medium">Baru Bulan Ini</div>
+            <div class="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">{{ $stats['new_this_month'] }}</div>
+            <div class="text-[11px] text-gray-400 mt-1">Periode Ini</div>
         </div>
         <div class="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs">
             <div class="text-xs text-gray-500 dark:text-gray-400 font-medium">Pilihan Ganda</div>
@@ -137,27 +200,71 @@
         </div>
         <div class="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs">
             <div class="text-xs text-gray-500 dark:text-gray-400 font-medium">Pilihan Majemuk</div>
-            <div class="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">{{ $stats['multiple_choice'] }}</div>
+            <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">{{ $stats['multiple_choice'] }}</div>
             <div class="text-[11px] text-gray-400 mt-1">Multiple Select</div>
         </div>
         <div class="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs">
             <div class="text-xs text-gray-500 dark:text-gray-400 font-medium">Benar / Salah</div>
-            <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{{ $stats['true_false'] }}</div>
+            <div class="text-2xl font-bold text-teal-600 dark:text-teal-400 mt-1">{{ $stats['true_false'] }}</div>
             <div class="text-[11px] text-gray-400 mt-1">True or False</div>
         </div>
         <div class="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs">
-            <div class="text-xs text-gray-500 dark:text-gray-400 font-medium">Isian Singkat</div>
-            <div class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">{{ $stats['short_answer'] }}</div>
-            <div class="text-[11px] text-gray-400 mt-1">Short Answer</div>
-        </div>
-        <div class="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs">
-            <div class="text-xs text-gray-500 dark:text-gray-400 font-medium">Uraian / Esai</div>
-            <div class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">{{ $stats['essay'] }}</div>
-            <div class="text-[11px] text-gray-400 mt-1">Manual Grading</div>
+            <div class="text-xs text-gray-500 dark:text-gray-400 font-medium">Esai & Short Ans</div>
+            <div class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">{{ $stats['essay'] + $stats['short_answer'] }}</div>
+            <div class="text-[11px] text-gray-400 mt-1">Isian & Uraian</div>
         </div>
     </div>
 
-    <!-- Filter & Search Bar -->
+    <!-- Collections Bar / Grid -->
+    <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                <svg class="w-4 h-4 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                Koleksi Bank Soal (Collections)
+            </h3>
+            <button @click="showCreateCollectionModal = true" class="text-xs text-purple-600 hover:text-purple-700 dark:text-purple-400 font-semibold flex items-center gap-1">
+                + Tambah Koleksi Baru
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- All / Uncategorized Card -->
+            <a href="{{ route('dosen.question-banks.index', array_merge(request()->query(), ['collection_id' => ''])) }}" class="p-3.5 rounded-xl border {{ empty($selectedCollectionId) ? 'border-purple-500 bg-purple-50/50 dark:bg-purple-950/30' : 'border-gray-200 dark:border-gray-700/60 bg-gray-50 dark:bg-gray-900/30 hover:border-purple-300' }} transition flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold text-sm">
+                        📁
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-gray-900 dark:text-white">Semua Soal</div>
+                        <div class="text-[10px] text-gray-500">Tampilkan seluruh koleksi</div>
+                    </div>
+                </div>
+                <span class="px-2 py-0.5 bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 rounded-full text-xs font-bold">{{ $stats['total'] }}</span>
+            </a>
+
+            @foreach($collections as $col)
+                <div class="p-3.5 rounded-xl border {{ $selectedCollectionId == $col->id ? 'border-purple-500 bg-purple-50/50 dark:bg-purple-950/30' : 'border-gray-200 dark:border-gray-700/60 bg-gray-50 dark:bg-gray-900/30 hover:border-purple-300' }} transition flex items-center justify-between group">
+                    <a href="{{ route('dosen.question-banks.index', array_merge(request()->query(), ['collection_id' => $col->id])) }}" class="flex items-center gap-3 flex-1 min-w-0">
+                        <div class="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm shrink-0">
+                            📂
+                        </div>
+                        <div class="truncate">
+                            <div class="text-xs font-bold text-gray-900 dark:text-white truncate">{{ $col->name }}</div>
+                            <div class="text-[10px] text-gray-500 truncate">{{ $col->course->code ?? 'MK' }} • {{ $col->questions_count }} soal</div>
+                        </div>
+                    </a>
+                    <div class="flex items-center gap-1 shrink-0 ml-2">
+                        <span class="px-2 py-0.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 rounded-full text-xs font-bold">{{ $col->questions_count }}</span>
+                        <button @click="openEditCollectionModal({{ json_encode($col) }})" class="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                            ✏️
+                        </button>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
+    <!-- Filter & Search Bar (Enhanced) -->
     <form method="GET" action="{{ route('dosen.question-banks.index') }}" class="bg-white dark:bg-gray-800 p-4 sm:p-5 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs flex flex-col xl:flex-row gap-3 sm:gap-4 items-stretch xl:items-center justify-between overflow-hidden">
         <div class="relative flex-1 min-w-[240px]">
             <input type="text" name="search" value="{{ $search }}" placeholder="Cari teks soal (ex: Roda Gigi, Siklus Otto)..." class="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
@@ -166,8 +273,8 @@
 
         <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
             <!-- Filter Course -->
-            <select name="course_id" onchange="this.form.submit()" class="flex-1 sm:flex-none max-w-full min-w-[150px] px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white cursor-pointer">
-                <option value="">Semua Mata Kuliah</option>
+            <select name="course_id" onchange="this.form.submit()" class="flex-1 sm:flex-none max-w-full min-w-[140px] px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white cursor-pointer">
+                <option value="">Semua MK</option>
                 @foreach($courses as $c)
                     <option value="{{ $c->id }}" {{ $selectedCourseId == $c->id ? 'selected' : '' }}>
                         {{ $c->code }} - {{ $c->name }}
@@ -175,17 +282,26 @@
                 @endforeach
             </select>
 
+            <!-- Filter Status -->
+            <select name="status" onchange="this.form.submit()" class="flex-1 sm:flex-none max-w-full min-w-[130px] px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white cursor-pointer">
+                <option value="">Semua Status</option>
+                <option value="approved" {{ $selectedStatus == 'approved' ? 'selected' : '' }}>✅ Disetujui</option>
+                <option value="needs_review" {{ $selectedStatus == 'needs_review' ? 'selected' : '' }}>⏳ Perlu Review</option>
+                <option value="draft" {{ $selectedStatus == 'draft' ? 'selected' : '' }}>📝 Draf</option>
+                <option value="archived" {{ $selectedStatus == 'archived' ? 'selected' : '' }}>📦 Arsip</option>
+            </select>
+
             <!-- Filter Category -->
-            <select name="category" onchange="this.form.submit()" class="flex-1 sm:flex-none max-w-full min-w-[140px] px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white cursor-pointer">
-                <option value="">Semua Topik/Kategori</option>
+            <select name="category" onchange="this.form.submit()" class="flex-1 sm:flex-none max-w-full min-w-[130px] px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white cursor-pointer">
+                <option value="">Semua Topik</option>
                 @foreach($categories as $cat)
                     <option value="{{ $cat }}" {{ $selectedCategory == $cat ? 'selected' : '' }}>{{ $cat }}</option>
                 @endforeach
             </select>
 
             <!-- Filter Type -->
-            <select name="type" onchange="this.form.submit()" class="flex-1 sm:flex-none max-w-full min-w-[130px] px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white cursor-pointer">
-                <option value="">Semua Tipe Soal</option>
+            <select name="type" onchange="this.form.submit()" class="flex-1 sm:flex-none max-w-full min-w-[120px] px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white cursor-pointer">
+                <option value="">Semua Tipe</option>
                 <option value="single_choice" {{ $selectedType == 'single_choice' ? 'selected' : '' }}>Pilihan Ganda</option>
                 <option value="multiple_choice" {{ $selectedType == 'multiple_choice' ? 'selected' : '' }}>Pilihan Majemuk</option>
                 <option value="true_false" {{ $selectedType == 'true_false' ? 'selected' : '' }}>Benar / Salah</option>
@@ -194,29 +310,55 @@
             </select>
 
             <!-- Filter Difficulty -->
-            <select name="difficulty" onchange="this.form.submit()" class="flex-1 sm:flex-none max-w-full min-w-[120px] px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white cursor-pointer">
-                <option value="">Semua Kesulitan</option>
+            <select name="difficulty" onchange="this.form.submit()" class="flex-1 sm:flex-none max-w-full min-w-[110px] px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white cursor-pointer">
+                <option value="">Kesulitan</option>
                 <option value="mudah" {{ $selectedDifficulty == 'mudah' ? 'selected' : '' }}>🟢 Mudah</option>
                 <option value="sedang" {{ $selectedDifficulty == 'sedang' ? 'selected' : '' }}>🟡 Sedang</option>
                 <option value="sulit" {{ $selectedDifficulty == 'sulit' ? 'selected' : '' }}>🔴 Sulit</option>
             </select>
 
-            @if($selectedCourseId || $selectedCategory || $selectedType || $selectedDifficulty || $search)
+            @if($selectedCourseId || $selectedCollectionId || $selectedCategory || $selectedType || $selectedDifficulty || $selectedStatus || $selectedCreatorId || $search)
                 <a href="{{ route('dosen.question-banks.index') }}" class="px-3 py-2.5 text-xs text-rose-600 hover:text-rose-700 font-semibold underline shrink-0">Reset</a>
             @endif
         </div>
     </form>
 
-    <!-- Bulk Action Toolbar -->
-    <div class="bg-indigo-50 dark:bg-indigo-950/40 p-4 rounded-2xl border border-indigo-200 dark:border-indigo-800 flex items-center justify-between" x-show="selectedQuestions.length > 0" x-transition>
+    <!-- Bulk Action Toolbar (Enhanced with dropdown) -->
+    <div class="bg-indigo-50 dark:bg-indigo-950/40 p-4 rounded-2xl border border-indigo-200 dark:border-indigo-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" x-show="selectedQuestions.length > 0" x-transition>
         <div class="flex items-center gap-3 text-indigo-900 dark:text-indigo-200 font-medium text-sm">
             <span class="w-7 h-7 bg-indigo-600 text-white rounded-full flex items-center justify-center text-xs font-bold" x-text="selectedQuestions.length"></span>
-            <span>Soal Terpilih untuk Disalin ke Kuis</span>
+            <span>Soal Terpilih untuk Aksi Massal</span>
         </div>
-        <button @click="showCopyToQuizModal = true" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition flex items-center gap-2 shadow-xs">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-            Salin Ke Kuis Ujian...
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            <button @click="showCopyToQuizModal = true" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5 shadow-xs">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                Salin ke Kuis...
+            </button>
+            <form method="POST" action="{{ route('dosen.question-banks.bulk-action') }}" class="inline-flex items-center gap-2" onsubmit="return confirm('Apakah Anda yakin ingin menerapkan aksi ini pada soal terpilih?');">
+                @csrf
+                <template x-for="id in selectedQuestions" :key="id">
+                    <input type="hidden" name="question_bank_ids[]" :value="id">
+                </template>
+                <input type="hidden" name="action" value="change_status">
+                <select name="target_status" onchange="this.form.submit()" class="px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-xl text-xs text-gray-900 dark:text-white cursor-pointer font-medium">
+                    <option value="">Ubah Status Massal...</option>
+                    <option value="approved">Set ✅ Disetujui</option>
+                    <option value="needs_review">Set ⏳ Perlu Review</option>
+                    <option value="draft">Set 📝 Draf</option>
+                    <option value="archived">Set 📦 Arsip</option>
+                </select>
+            </form>
+            <form method="POST" action="{{ route('dosen.question-banks.bulk-action') }}" class="inline" onsubmit="return confirm('Hapus semua soal terpilih dari Bank Soal?');">
+                @csrf
+                <template x-for="id in selectedQuestions" :key="id">
+                    <input type="hidden" name="question_bank_ids[]" :value="id">
+                </template>
+                <input type="hidden" name="action" value="delete">
+                <button type="submit" class="px-3 py-2 bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs font-semibold rounded-xl transition">
+                    Hapus Terpilih
+                </button>
+            </form>
+        </div>
     </div>
 
     <!-- Question Cards List -->
@@ -248,30 +390,41 @@
                     <div>
                         <!-- Header badges & checkbox -->
                         <div class="flex items-start justify-between gap-3 mb-3">
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
                                 <input type="checkbox" value="{{ $qb->id }}" x-model="selectedQuestions" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4 mt-0.5">
-                                <span class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 rounded-lg text-[11px] font-bold">
+                                <span class="px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 rounded-lg text-[10px] font-bold">
                                     {{ $qb->course->code ?? 'TMS' }}
                                 </span>
-                                <span class="px-2.5 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-[11px] font-medium">
+                                @if($qb->collection)
+                                    <span class="px-2 py-0.5 bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 rounded-lg text-[10px] font-semibold flex items-center gap-1">
+                                        📂 {{ $qb->collection->name }}
+                                    </span>
+                                @endif
+                                <span class="px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-[10px] font-medium">
                                     {{ $qb->category }}
                                 </span>
                             </div>
 
-                            <div class="flex items-center gap-2">
-                                <!-- Difficulty Badge -->
-                                @if($qb->difficulty === 'mudah')
-                                    <span class="px-2.5 py-0.5 bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 rounded-full text-[10px] font-bold">🟢 Mudah</span>
-                                @elseif($qb->difficulty === 'sulit')
-                                    <span class="px-2.5 py-0.5 bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 rounded-full text-[10px] font-bold">🔴 Sulit</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <!-- Status Badge -->
+                                @if($qb->status === 'approved')
+                                    <span class="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 rounded-full text-[10px] font-bold">✅ Approved</span>
+                                @elseif($qb->status === 'needs_review')
+                                    <button @click="openReviewModal({{ json_encode($qb) }})" class="px-2 py-0.5 bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 rounded-full text-[10px] font-bold hover:underline">⏳ Needs Review</button>
+                                @elseif($qb->status === 'draft')
+                                    <span class="px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-full text-[10px] font-bold">📝 Draft</span>
                                 @else
-                                    <span class="px-2.5 py-0.5 bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 rounded-full text-[10px] font-bold">🟡 Sedang</span>
+                                    <span class="px-2 py-0.5 bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 rounded-full text-[10px] font-bold">📦 Archived</span>
                                 @endif
 
-                                <!-- Type Badge -->
-                                <span class="px-2 py-0.5 bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-300 rounded-full text-[10px] font-semibold">
-                                    {{ strtoupper(str_replace('_', ' ', $qb->type)) }}
-                                </span>
+                                <!-- Difficulty Badge -->
+                                @if($qb->difficulty === 'mudah')
+                                    <span class="px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-full text-[10px] font-bold">🟢 Mudah</span>
+                                @elseif($qb->difficulty === 'sulit')
+                                    <span class="px-2 py-0.5 bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 rounded-full text-[10px] font-bold">🔴 Sulit</span>
+                                @else
+                                    <span class="px-2 py-0.5 bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 rounded-full text-[10px] font-bold">🟡 Sedang</span>
+                                @endif
                             </div>
                         </div>
 
@@ -314,19 +467,42 @@
                                 <span class="font-semibold not-italic">Pembahasan:</span> {{ $qb->explanation }}
                             </div>
                         @endif
+
+                        <!-- Meta Info Footer (Creator, Usage, Version) -->
+                        <div class="flex flex-wrap items-center justify-between text-[11px] text-gray-400 border-t border-gray-100 dark:border-gray-700/50 pt-2.5 mb-3">
+                            <div class="flex items-center gap-2">
+                                <span>✏️ {{ $qb->creator->name ?? 'Dosen' }}</span>
+                                <span>• v{{ $qb->version ?? 1 }}</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span>📊 Dipakai: <strong class="text-indigo-600 dark:text-indigo-400">{{ $qb->usage_count }}x</strong></span>
+                                @if($qb->last_used_at)
+                                    <span>📅 {{ $qb->last_used_at->format('d M Y') }}</span>
+                                @endif
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Footer Actions -->
                     <div class="pt-3 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between text-xs text-gray-500">
                         <span>Bobot Default: <strong class="text-gray-800 dark:text-gray-200">{{ $qb->weight }} Poin</strong></span>
-                        <div class="flex items-center gap-2">
-                            <button @click="openEditModal({{ json_encode($qb) }})" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-medium rounded-lg transition">
+                        <div class="flex items-center gap-1.5">
+                            <button @click="openReviewModal({{ json_encode($qb) }})" class="px-2 py-1 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-medium rounded-lg text-xs transition">
+                                Review
+                            </button>
+                            <form method="POST" action="{{ route('dosen.question-banks.duplicate', $qb->id) }}" class="inline">
+                                @csrf
+                                <button type="submit" class="px-2 py-1 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-medium rounded-lg text-xs transition">
+                                    Duplikasi
+                                </button>
+                            </form>
+                            <button @click="openEditModal({{ json_encode($qb) }})" class="px-2 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-medium rounded-lg text-xs transition">
                                 Edit
                             </button>
-                            <form method="POST" action="{{ route('dosen.question-banks.destroy', $qb->id) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus soal ini dari Bank Soal?');">
+                            <form method="POST" action="{{ route('dosen.question-banks.destroy', $qb->id) }}" onsubmit="return confirm('Hapus soal ini dari Bank Soal?');" class="inline">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 font-medium rounded-lg transition">
+                                <button type="submit" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 font-medium rounded-lg text-xs transition">
                                     Hapus
                                 </button>
                             </form>
@@ -345,7 +521,6 @@
     <div x-show="showCreateModal || showEditModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
         <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-2xl max-h-[calc(100vh-100px)] sm:max-h-[calc(100vh-110px)] flex flex-col overflow-hidden my-auto" @click.outside="showCreateModal = false; showEditModal = false">
             
-            <!-- Modal Header (Pinned Top) -->
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base sm:text-lg font-bold text-gray-900 dark:text-white" x-text="editId ? 'Edit Soal Bank Soal' : 'Tambah Soal Baru ke Bank Soal'"></h3>
                 <button type="button" @click="showCreateModal = false; showEditModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg transition">
@@ -353,17 +528,14 @@
                 </button>
             </div>
 
-            <!-- Form & Scrollable Body + Pinned Footer -->
             <form method="POST" :action="editId ? '{{ url('dosen/question-banks') }}/' + editId : '{{ route('dosen.question-banks.store') }}'" class="flex flex-col flex-1 min-h-0 overflow-hidden">
                 @csrf
                 <template x-if="editId">
                     <input type="hidden" name="_method" value="PUT">
                 </template>
 
-                <!-- Scrollable Body Content -->
                 <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <!-- Course -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                             <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Mata Kuliah *</label>
                             <select name="course_id" x-model="courseId" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
@@ -372,16 +544,31 @@
                                 @endforeach
                             </select>
                         </div>
-
-                        <!-- Category / Topic -->
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Koleksi (Collection)</label>
+                            <select name="collection_id" x-model="collectionId" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                                <option value="">-- Tanpa Koleksi --</option>
+                                @foreach($collections as $col)
+                                    <option value="{{ $col->id }}">{{ $col->name }} ({{ $col->course->code ?? '' }})</option>
+                                @endforeach
+                            </select>
+                        </div>
                         <div>
                             <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Topik / Kategori *</label>
                             <input type="text" name="category" x-model="category" required placeholder="Contoh: Sistem Transmisi Roda Gigi" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <!-- Difficulty -->
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Status Soal *</label>
+                            <select name="status" x-model="status" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                                <option value="approved">✅ Disetujui (Approved)</option>
+                                <option value="needs_review">⏳ Perlu Review</option>
+                                <option value="draft">📝 Draf (Draft)</option>
+                                <option value="archived">📦 Diarsipkan</option>
+                            </select>
+                        </div>
                         <div>
                             <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tingkat Kesulitan *</label>
                             <select name="difficulty" x-model="difficulty" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
@@ -390,8 +577,6 @@
                                 <option value="sulit">🔴 Sulit</option>
                             </select>
                         </div>
-
-                        <!-- Question Type -->
                         <div>
                             <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tipe Soal *</label>
                             <select name="type" x-model="type" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
@@ -402,21 +587,17 @@
                                 <option value="essay">Uraian / Esai (Essay)</option>
                             </select>
                         </div>
-
-                        <!-- Default Weight -->
                         <div>
-                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Bobot Poin Default *</label>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Bobot Poin *</label>
                             <input type="number" name="weight" x-model="weight" min="1" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
                         </div>
                     </div>
 
-                    <!-- Question Text -->
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pertanyaan / Soal *</label>
                         <textarea name="question" x-model="question" rows="3" required placeholder="Tuliskan pertanyaan soal di sini..." class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"></textarea>
                     </div>
 
-                    <!-- Single Choice Options -->
                     <div x-show="type === 'single_choice'" class="space-y-2 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
                         <label class="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-2">Pilihan Jawaban & Kunci Jawaban (Single Choice)</label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -448,7 +629,6 @@
                         </div>
                     </div>
 
-                    <!-- True / False Options -->
                     <div x-show="type === 'true_false'" class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
                         <label class="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-2">Kunci Jawaban Benar / Salah</label>
                         <select name="correct_answer" x-model="correctAnswer" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm">
@@ -457,21 +637,17 @@
                         </select>
                     </div>
 
-                    <!-- Short Answer Options -->
                     <div x-show="type === 'short_answer'" class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
                         <label class="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-1">Kata Kunci Jawaban Benar (Pisahkan dengan koma)</label>
                         <input type="text" name="short_answer_keywords" x-model="shortKeywords" placeholder="Contoh: baja, steel, carbon steel" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm">
-                        <p class="text-[11px] text-gray-500 mt-1">Sistem akan mencocokkan kata kunci jawaban mahasiswa secara case-insensitive.</p>
                     </div>
 
-                    <!-- Explanation -->
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pembahasan / Solusi (Opsional)</label>
                         <textarea name="explanation" x-model="explanation" rows="2" placeholder="Penjelasan singkat mengenai jawaban..." class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white"></textarea>
                     </div>
                 </div>
 
-                <!-- Modal Footer (Pinned Bottom) -->
                 <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 rounded-b-2xl">
                     <button type="button" @click="showCreateModal = false; showEditModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl transition">
                         Batal
@@ -484,11 +660,195 @@
         </div>
     </div>
 
+    <!-- MODAL: CREATE / EDIT COLLECTION -->
+    <div x-show="showCreateCollectionModal || showEditCollectionModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.outside="showCreateCollectionModal = false; showEditCollectionModal = false">
+            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
+                <h3 class="text-base font-bold text-gray-900 dark:text-white" x-text="collectionEditId ? 'Edit Koleksi Bank Soal' : 'Buat Koleksi Bank Soal Baru'"></h3>
+                <button type="button" @click="showCreateCollectionModal = false; showEditCollectionModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form method="POST" :action="collectionEditId ? '{{ url('dosen/question-bank-collections') }}/' + collectionEditId : '{{ route('dosen.question-bank-collections.store') }}'" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                @csrf
+                <template x-if="collectionEditId">
+                    <input type="hidden" name="_method" value="PUT">
+                </template>
+
+                <div class="p-6 space-y-4">
+                    <template x-if="!collectionEditId">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Mata Kuliah *</label>
+                            <select name="course_id" x-model="collectionCourseId" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                                @foreach($courses as $c)
+                                    <option value="{{ $c->id }}">{{ $c->code }} - {{ $c->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </template>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nama Koleksi *</label>
+                        <input type="text" name="name" x-model="collectionName" required placeholder="Contoh: Bank Soal UTS 2026/2027" class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Deskripsi (Opsional)</label>
+                        <textarea name="description" x-model="collectionDescription" rows="2" placeholder="Catatan singkat tentang koleksi ini..." class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Akses Visibility *</label>
+                        <select name="visibility" x-model="collectionVisibility" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                            <option value="shared">👥 Shared (Dapat diakses tim dosen)</option>
+                            <option value="private">🔒 Private (Hanya untuk saya)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 rounded-b-2xl">
+                    <template x-if="collectionEditId">
+                        <button type="button" @click="if(confirm('Hapus koleksi ini? Soal di dalamnya akan dipindahkan ke Tanpa Koleksi.')) { document.getElementById('delete-collection-form').submit(); }" class="px-3 py-2 text-rose-600 hover:text-rose-700 text-xs font-semibold">
+                            Hapus Koleksi
+                        </button>
+                    </template>
+                    <div class="flex gap-2 ml-auto">
+                        <button type="button" @click="showCreateCollectionModal = false; showEditCollectionModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-xl shadow-xs">
+                            Simpan Koleksi
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <template x-if="collectionEditId">
+                <form id="delete-collection-form" method="POST" :action="`{{ url('dosen/question-bank-collections') }}/` + collectionEditId" class="hidden">
+                    @csrf
+                    @method('DELETE')
+                </form>
+            </template>
+        </div>
+    </div>
+
+    <!-- MODAL: RANDOM SAMPLING TO QUIZ -->
+    <div x-show="showRandomSampleModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.outside="showRandomSampleModal = false">
+            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
+                <h3 class="text-base font-bold text-gray-900 dark:text-white">🎲 Random Sampling ke Kuis</h3>
+                <button type="button" @click="showRandomSampleModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form method="POST" action="{{ route('dosen.question-banks.random-sample') }}" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                @csrf
+                <div class="p-6 space-y-4">
+                    <p class="text-xs text-gray-600 dark:text-gray-400">
+                        Tarik N soal acak dari Bank Soal (hanya soal berkategori ✅ Approved) untuk dimasukkan ke Kuis target.
+                    </p>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Kuis Tujuan *</label>
+                        <select name="quiz_id" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                            <option value="">-- Pilih Kuis Tujuan --</option>
+                            @foreach($quizzes as $qz)
+                                <option value="{{ $qz->id }}">
+                                    {{ $qz->meeting->course->code ?? 'MK' }} - {{ $qz->title }} (Pertemuan {{ $qz->meeting->meeting_number ?? '-' }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Sumber Koleksi (Opsional)</label>
+                        <select name="collection_id" class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                            <option value="">-- Semua Koleksi --</option>
+                            @foreach($collections as $col)
+                                <option value="{{ $col->id }}">{{ $col->name }} ({{ $col->questions_count }} soal)</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Jumlah Soal *</label>
+                            <input type="number" name="count" value="10" min="1" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Kesulitan</label>
+                            <select name="difficulty" class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                                <option value="">Semua Level</option>
+                                <option value="mudah">🟢 Mudah</option>
+                                <option value="sedang">🟡 Sedang</option>
+                                <option value="sulit">🔴 Sulit</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 rounded-b-2xl">
+                    <button type="button" @click="showRandomSampleModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-xs">
+                        🎲 Generate & Masukkan ke Kuis
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: REVIEW QUESTION -->
+    <div x-show="showReviewModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.outside="showReviewModal = false">
+            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
+                <h3 class="text-base font-bold text-gray-900 dark:text-white">Review Quality Assessment Soal</h3>
+                <button type="button" @click="showReviewModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form method="POST" :action="`{{ url('dosen/question-banks') }}/` + reviewQuestionId + `/review`" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                @csrf
+                <div class="p-6 space-y-4">
+                    <div class="p-3 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700 text-xs text-gray-800 dark:text-gray-200 italic">
+                        "<span x-text="reviewQuestionText"></span>"
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Keputusan Status Review *</label>
+                        <select name="status" x-model="reviewStatus" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                            <option value="approved">✅ Disetujui (Approved)</option>
+                            <option value="needs_review">⏳ Perlu Revisi / Review Ulang</option>
+                            <option value="draft">📝 Dikembalikan ke Draf</option>
+                            <option value="archived">📦 Diarsipkan</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Catatan Review (Opsional)</label>
+                        <textarea name="review_notes" x-model="reviewNotes" rows="3" placeholder="Masukkan masukan atau catatan untuk pembuat soal..." class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white"></textarea>
+                    </div>
+                </div>
+
+                <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 rounded-b-2xl">
+                    <button type="button" @click="showReviewModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-xs">
+                        Simpan Hasil Review
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL 2: COPY SELECTED TO QUIZ -->
     <div x-show="showCopyToQuizModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md max-h-[calc(100vh-100px)] sm:max-h-[calc(100vh-110px)] flex flex-col overflow-hidden my-auto" @click.outside="showCopyToQuizModal = false">
-            
-            <!-- Modal Header (Pinned Top) -->
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.outside="showCopyToQuizModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base font-bold text-gray-900 dark:text-white">Salin Soal ke Kuis Ujian</h3>
                 <button type="button" @click="showCopyToQuizModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
@@ -496,14 +856,13 @@
                 </button>
             </div>
 
-            <!-- Form & Scrollable Body + Pinned Footer -->
             <form method="POST" action="{{ route('dosen.question-banks.copy-to-quiz') }}" class="flex flex-col flex-1 min-h-0 overflow-hidden">
                 @csrf
                 <template x-for="id in selectedQuestions" :key="id">
                     <input type="hidden" name="question_bank_ids[]" :value="id">
                 </template>
 
-                <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
+                <div class="p-6 space-y-4">
                     <p class="text-xs text-gray-600 dark:text-gray-400">
                         Anda memilih <strong class="text-indigo-600 dark:text-indigo-400" x-text="selectedQuestions.length"></strong> soal dari Bank Soal untuk dimasukkan ke dalam Kuis target.
                     </p>
@@ -521,7 +880,6 @@
                     </div>
                 </div>
 
-                <!-- Modal Footer (Pinned Bottom) -->
                 <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 rounded-b-2xl">
                     <button type="button" @click="showCopyToQuizModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl">
                         Batal
@@ -536,9 +894,7 @@
 
     <!-- MODAL 3: IMPORT FROM QUIZ -->
     <div x-show="showImportFromQuizModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md max-h-[calc(100vh-100px)] sm:max-h-[calc(100vh-110px)] flex flex-col overflow-hidden my-auto" @click.outside="showImportFromQuizModal = false">
-            
-            <!-- Modal Header (Pinned Top) -->
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.outside="showImportFromQuizModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base font-bold text-gray-900 dark:text-white">Impor Soal dari Kuis Terpisah</h3>
                 <button type="button" @click="showImportFromQuizModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
@@ -546,10 +902,9 @@
                 </button>
             </div>
 
-            <!-- Form & Scrollable Body + Pinned Footer -->
             <form method="POST" action="{{ route('dosen.question-banks.import-from-quiz') }}" class="flex flex-col flex-1 min-h-0 overflow-hidden">
                 @csrf
-                <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
+                <div class="p-6 space-y-4">
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pilih Kuis Sumber *</label>
                         <select name="quiz_id" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
@@ -572,6 +927,16 @@
                     </div>
 
                     <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Simpan ke Koleksi (Opsional)</label>
+                        <select name="collection_id" class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                            <option value="">-- Tanpa Koleksi --</option>
+                            @foreach($collections as $col)
+                                <option value="{{ $col->id }}">{{ $col->name }} ({{ $col->course->code ?? '' }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nama Kategori / Topik Baru *</label>
                         <input type="text" name="category" required value="Hasil Impor Kuis" class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
                     </div>
@@ -586,7 +951,6 @@
                     </div>
                 </div>
 
-                <!-- Modal Footer (Pinned Bottom) -->
                 <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 rounded-b-2xl">
                     <button type="button" @click="showImportFromQuizModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl">
                         Batal

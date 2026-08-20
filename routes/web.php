@@ -11,6 +11,7 @@ use App\Http\Controllers\Dosen\AssignmentController;
 use App\Http\Controllers\Dosen\AttendanceController;
 use App\Http\Controllers\Dosen\ArAssetController;
 use App\Http\Controllers\Dosen\QuestionBankController;
+use App\Http\Controllers\Dosen\QuestionBankCollectionController;
 use App\Http\Controllers\Dosen\CourseTeacherController;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -124,10 +125,16 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
     Route::resource('ar-assets', ArAssetController::class);
     Route::get('/ar-assets/{arAsset}/download/{type}', [ArAssetController::class, 'downloadFile'])->name('ar-assets.download');
 
-    // Modul 4: Question Bank (Bank Soal)
+    // Modul 4: Question Bank (Bank Soal) & Collections
     Route::resource('question-banks', QuestionBankController::class)->except(['create', 'edit', 'show']);
     Route::post('/question-banks/copy-to-quiz', [QuestionBankController::class, 'copyToQuiz'])->name('question-banks.copy-to-quiz');
     Route::post('/question-banks/import-from-quiz', [QuestionBankController::class, 'importFromQuiz'])->name('question-banks.import-from-quiz');
+    Route::post('/question-banks/{questionBank}/review', [QuestionBankController::class, 'review'])->name('question-banks.review');
+    Route::post('/question-banks/bulk-action', [QuestionBankController::class, 'bulkAction'])->name('question-banks.bulk-action');
+    Route::post('/question-banks/{questionBank}/duplicate', [QuestionBankController::class, 'duplicate'])->name('question-banks.duplicate');
+    Route::post('/question-banks/random-sample', [QuestionBankController::class, 'randomSample'])->name('question-banks.random-sample');
+
+    Route::resource('question-bank-collections', QuestionBankCollectionController::class)->only(['store', 'update', 'destroy']);
 
     // Team Teaching
     Route::get('/courses/{course}/team', [CourseTeacherController::class, 'index'])->name('courses.team.index');
