@@ -132,6 +132,54 @@ class LmsSeeder extends Seeder
             $cData['teacher_id'] = ($idx === 1) ? $dosen2->id : $dosen->id;
             $course = Course::firstOrCreate(['code' => $cData['code']], $cData);
 
+            // Team Teaching setup: assign co-teacher
+            $coTeacherId = ($idx === 1) ? $dosen->id : $dosen2->id;
+            \App\Models\CourseTeacher::firstOrCreate([
+                'course_id' => $course->id,
+                'user_id' => $coTeacherId,
+            ], [
+                'role' => 'co_teacher',
+                'permissions' => \App\Models\CourseTeacher::getDefaultPermissions('co_teacher'),
+            ]);
+
+            // Question Bank Collections setup
+            if ($course->code === 'TMS101') {
+                \App\Models\QuestionBankCollection::firstOrCreate([
+                    'course_id' => $course->id,
+                    'name' => 'Bank Soal UTS 2026/2027',
+                ], [
+                    'description' => 'Koleksi butir soal Ujian Tengah Semester mata kuliah Teknik Mesin Dasar.',
+                    'owner_id' => $dosen->id,
+                    'visibility' => 'shared',
+                ]);
+                \App\Models\QuestionBankCollection::firstOrCreate([
+                    'course_id' => $course->id,
+                    'name' => 'Bank Soal Post-Test & Latihan',
+                ], [
+                    'description' => 'Koleksi soal latihan mandiri dan evaluasi pertemuan mingguan.',
+                    'owner_id' => $dosen2->id,
+                    'visibility' => 'shared',
+                ]);
+            } elseif ($course->code === 'TMS202') {
+                \App\Models\QuestionBankCollection::firstOrCreate([
+                    'course_id' => $course->id,
+                    'name' => 'Bank Soal Elemen Transmisi',
+                ], [
+                    'description' => 'Koleksi soal seputar poros, pasak, bantalan, dan roda gigi.',
+                    'owner_id' => $dosen2->id,
+                    'visibility' => 'shared',
+                ]);
+            } elseif ($course->code === 'TMS303') {
+                \App\Models\QuestionBankCollection::firstOrCreate([
+                    'course_id' => $course->id,
+                    'name' => 'Bank Soal Termodinamika & Kalor',
+                ], [
+                    'description' => 'Koleksi soal siklus energi, hukum termodinamika, dan perpindahan panas.',
+                    'owner_id' => $dosen->id,
+                    'visibility' => 'shared',
+                ]);
+            }
+
             // Enroll all demo students to published courses
             foreach ($students as $st) {
                 $course->students()->syncWithoutDetaching([$st->id]);

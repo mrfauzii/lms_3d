@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\Course;
 use App\Models\QuestionBank;
+use App\Models\QuestionBankCollection;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class QuestionBankSeeder extends Seeder
@@ -13,6 +15,14 @@ class QuestionBankSeeder extends Seeder
         $course1 = Course::where('code', 'TMS101')->first();
         $course2 = Course::where('code', 'TMS202')->first();
         $course3 = Course::where('code', 'TMS303')->first();
+
+        $dosen1 = User::where('email', 'dosen@lms.ac.id')->first();
+        $dosen2 = User::where('email', 'ahmad@lms.ac.id')->first();
+
+        $colTMS101_uts = QuestionBankCollection::where('name', 'like', '%UTS%')->where('course_id', $course1?->id)->first();
+        $colTMS101_post = QuestionBankCollection::where('name', 'like', '%Post-Test%')->where('course_id', $course1?->id)->first();
+        $colTMS202 = QuestionBankCollection::where('course_id', $course2?->id)->first();
+        $colTMS303 = QuestionBankCollection::where('course_id', $course3?->id)->first();
 
         // 1. Soal untuk TMS101 - Teknik Mesin Dasar
         if ($course1) {
@@ -125,8 +135,29 @@ class QuestionBankSeeder extends Seeder
                 ],
             ];
 
-            foreach ($questionsTMS101 as $q) {
-                QuestionBank::create(array_merge(['course_id' => $course1->id], $q));
+            foreach ($questionsTMS101 as $idx => $q) {
+                $createdById = ($idx % 2 === 0) ? ($dosen1->id ?? null) : ($dosen2->id ?? null);
+                $collectionId = ($idx % 2 === 0) ? $colTMS101_uts?->id : $colTMS101_post?->id;
+                $status = match($idx % 4) {
+                    0 => 'approved',
+                    1 => 'approved',
+                    2 => 'needs_review',
+                    default => 'draft',
+                };
+                $usageCount = ($idx % 3 === 0) ? rand(2, 6) : 0;
+                $diffIndex = ($usageCount > 0) ? round(rand(35, 75) / 100, 2) : null;
+                $discIndex = ($usageCount > 0) ? round(rand(25, 65) / 100, 2) : null;
+
+                QuestionBank::create(array_merge([
+                    'course_id' => $course1->id,
+                    'collection_id' => $collectionId,
+                    'created_by' => $createdById,
+                    'status' => $status,
+                    'usage_count' => $usageCount,
+                    'difficulty_index' => $diffIndex,
+                    'discrimination_index' => $discIndex,
+                    'version' => 1,
+                ], $q));
             }
         }
 
@@ -277,46 +308,6 @@ class QuestionBankSeeder extends Seeder
                         ['id' => 'c', 'text' => 'Siklus Diesel tidak memerlukan kompresi udara'],
                         ['id' => 'd', 'text' => 'Siklus Diesel menggunakan busi untuk pengapian'],
                     ],
-                    'correct_answers' => ['a'],
-                    'explanation' => 'Pada Siklus Diesel ideal, penyuntikan bahan bakar dan penyalaan terjadi saat piston bergerak sehingga kalor masuk pada tekanan konstan (isobarik).',
-                    'weight' => 10,
-                ],
-                [
-                    'category' => 'Hukum II Termodinamika',
-                    'difficulty' => 'mudah',
-                    'type' => 'true_false',
-                    'question' => 'Menurut Pernyataan Kelvin-Planck, tidak mungkin ada mesin kalor yang bekerja dalam satu siklus menghasilkan kerja net secara terus-menerus dengan hanya bertukar kalor dari satu reservoir tunggal.',
-                    'options' => [
-                        ['id' => 'true', 'text' => 'Benar (True)'],
-                        ['id' => 'false', 'text' => 'Salah (False)'],
-                    ],
-                    'correct_answers' => ['true'],
-                    'explanation' => 'Benar. Mesin kalor selalu membutuhkan reservoir dingin (sink) untuk membuang sebagian kalor sisa (efisiensi termal tidak pernah 100%).',
-                    'weight' => 5,
-                ],
-                [
-                    'category' => 'Proses Termodinamika',
-                    'difficulty' => 'sedang',
-                    'type' => 'multiple_choice',
-                    'question' => 'Manakah dari proses termodinamika berikut yang berlangsung tanpa adanya perpindahan panas keluar atau masuk sistem? (Pilih semua yang sesuai)',
-                    'options' => [
-                        ['id' => 'a', 'text' => 'Proses Adiabatik'],
-                        ['id' => 'b', 'text' => 'Proses Isentropik (Adiabatik Reversibel)'],
-                        ['id' => 'c', 'text' => 'Proses Isotermal'],
-                        ['id' => 'd', 'text' => 'Proses Isobarik'],
-                    ],
-                    'correct_answers' => ['a', 'b'],
-                    'explanation' => 'Proses adiabatik didefinisikan sebagai proses di mana Q = 0 (tanpa perpindahan panas). Isentropik adalah proses adiabatik yang bersifat reversibel.',
-                    'weight' => 10,
-                ],
-                [
-                    'category' => 'Properti Termodinamika',
-                    'difficulty' => 'sedang',
-                    'type' => 'short_answer',
-                    'question' => 'Sebutkan besaran variabel termodinamika (simbol S) yang mengukur tingkat ketidakberaturan atau acaknya molekul suatu sistem!',
-                    'options' => null,
-                    'correct_answers' => ['entropi', 'entropy'],
-                    'explanation' => 'Entropi (S) menggambarkan derajat ketidakberaturan molekuler sistem.',
                     'weight' => 5,
                 ],
                 [
