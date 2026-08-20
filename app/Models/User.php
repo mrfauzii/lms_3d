@@ -78,4 +78,35 @@ class User extends Authenticatable
     {
         return $this->hasMany(ArAssetView::class, 'user_id');
     }
+
+    // ── Team Teaching Relations ─────────────────────────
+
+    /**
+     * Get courses where this user is a co-teacher (via course_teachers pivot).
+     */
+    public function coTeachingCourses()
+    {
+        return $this->belongsToMany(Course::class, 'course_teachers', 'user_id', 'course_id')
+            ->withPivot('role', 'permissions')
+            ->withTimestamps();
+    }
+
+    /**
+     * Get questions created by this user in the question bank.
+     */
+    public function createdQuestions()
+    {
+        return $this->hasMany(QuestionBank::class, 'created_by');
+    }
+
+    /**
+     * Get all courses this user teaches (owned + co-teaching).
+     */
+    public function allTeachingCourses(): \Illuminate\Support\Collection
+    {
+        $owned = $this->courses()->get();
+        $coTeaching = $this->coTeachingCourses()->get();
+
+        return $owned->merge($coTeaching)->unique('id');
+    }
 }

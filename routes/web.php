@@ -11,6 +11,7 @@ use App\Http\Controllers\Dosen\AssignmentController;
 use App\Http\Controllers\Dosen\AttendanceController;
 use App\Http\Controllers\Dosen\ArAssetController;
 use App\Http\Controllers\Dosen\QuestionBankController;
+use App\Http\Controllers\Dosen\CourseTeacherController;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
@@ -127,6 +128,12 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
     Route::resource('question-banks', QuestionBankController::class)->except(['create', 'edit', 'show']);
     Route::post('/question-banks/copy-to-quiz', [QuestionBankController::class, 'copyToQuiz'])->name('question-banks.copy-to-quiz');
     Route::post('/question-banks/import-from-quiz', [QuestionBankController::class, 'importFromQuiz'])->name('question-banks.import-from-quiz');
+
+    // Team Teaching
+    Route::get('/courses/{course}/team', [CourseTeacherController::class, 'index'])->name('courses.team.index');
+    Route::post('/courses/{course}/team', [CourseTeacherController::class, 'store'])->name('courses.team.store');
+    Route::put('/course-teachers/{courseTeacher}', [CourseTeacherController::class, 'update'])->name('course-teachers.update');
+    Route::delete('/course-teachers/{courseTeacher}', [CourseTeacherController::class, 'destroy'])->name('course-teachers.destroy');
 });
 
 // Extra template routes

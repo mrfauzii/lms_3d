@@ -36,4 +36,91 @@ class Course extends Model
     {
         return $this->belongsToMany(User::class, 'course_user', 'course_id', 'user_id')->withTimestamps();
     }
+
+    // ── Team Teaching Relations ─────────────────────────
+
+    /**
+     * Get all course teacher entries (pivot records).
+     */
+    public function courseTeachers()
+    {
+        return $this->hasMany(CourseTeacher::class, 'course_id');
+    }
+
+    /**
+     * Get co-teachers through the course_teachers pivot.
+     */
+    public function coTeachers()
+    {
+        return $this->belongsToMany(User::class, 'course_teachers', 'course_id', 'user_id')
+            ->withPivot('role', 'permissions')
+            ->withTimestamps();
+    }
+
+    /**
+     * Get question bank collections for this course.
+     */
+    public function questionBankCollections()
+    {
+        return $this->hasMany(QuestionBankCollection::class, 'course_id');
+    }
+
+    /**
+     * Get all question bank items for this course.
+     */
+    public function questionBanks()
+    {
+        return $this->hasMany(QuestionBank::class, 'course_id');
+    }
+
+    // ── Team Teaching Helpers ───────────────────────────
+
+    /**
+     * Get all teachers (owner + co-teachers) as a combined collection.
+     */
+    public function allTeachers(): \Illuminate\Support\Collection
+    {
+        $owner = $this->teacher;
+        $coTeachers = $this->coTeachers;
+
+        $all = collect();
+        if ($owner) {
+            $all->push($owner);
+        }
+        foreach ($coTeachers as $ct) {
+            if (!$all->contains('id', $ct->id)) {
+                $all->push($ct);
+            }
+        }
+
+        return $all;
+    }
+
+    /**
+     * Check if a user is part of this course's teaching team (owner or co-teacher).
+     */
+    public function isTeacher(User $user): bool
+    {
+        if ($this->teacher_id === $user->id) {
+            return true;
+        }
+
+        return $this->courseTeachers()->where('user_id', $user->id)->exists();
+    }
+
+    /**
+     * Check if this course has team teaching enabled (has co-teachers).
+     */
+    public function isTeamTeaching(): bool
+    {
+        return $this->courseTeachers()->count() > 0;
+    }
+
+    /**
+     * Get CourseTeacher record for a specific user.
+     */
+    public function getCourseTeacherFor(User $user): ?CourseTeacher
+    {
+        return $this->courseTeachers()->where('user_id', $user->id)->first();
+    }
 }

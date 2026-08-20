@@ -26,7 +26,14 @@ class CourseController extends Controller
     {
         $this->ensureAuth();
 
-        $query = Course::query();
+        $user = Auth::user();
+
+        // Get IDs of courses this dosen owns OR co-teaches
+        $coTeachingIds = $user->coTeachingCourses()->pluck('courses.id')->toArray();
+        $ownedIds = Course::where('teacher_id', $user->id)->pluck('id')->toArray();
+        $allCourseIds = array_unique(array_merge($ownedIds, $coTeachingIds));
+
+        $query = Course::whereIn('id', $allCourseIds);
 
         if ($request->filled('search')) {
             $search = $request->input('search');
@@ -101,6 +108,7 @@ class CourseController extends Controller
         $course->load([
             'teacher',
             'students',
+            'courseTeachers.user',
             'meetings' => function ($q) {
                 $q->with(['materials.arAssets', 'quizzes.questions', 'quizzes.attempts.student', 'assignments.submissions.student', 'attendanceSession.records.student']);
             }
@@ -162,7 +170,18 @@ class CourseController extends Controller
 
     private function authorizeCourse(Course $course)
     {
-        if (Auth::check() && Auth::user()->role === 'mahasiswa') {
+        if (!Auth::check()) {
+            abort(403);
+        }
+
+        $user = Auth::user();
+
+        if ($user->role === 'mahasiswa') {
+            abort(403, 'Anda tidak memiliki akses untuk mengelola course ini.');
+        }
+
+        // Allow course owner and co-teachers
+        if ($course->teacher_id !== $user->id && !$course->isTeacher($user)) {
             abort(403, 'Anda tidak memiliki akses untuk mengelola course ini.');
         }
     }
