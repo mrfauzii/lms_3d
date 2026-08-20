@@ -133,6 +133,7 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
     Route::post('/question-banks/bulk-action', [QuestionBankController::class, 'bulkAction'])->name('question-banks.bulk-action');
     Route::post('/question-banks/{questionBank}/duplicate', [QuestionBankController::class, 'duplicate'])->name('question-banks.duplicate');
     Route::post('/question-banks/random-sample', [QuestionBankController::class, 'randomSample'])->name('question-banks.random-sample');
+    Route::get('/question-banks/{questionBank}/item-analysis', [QuestionBankController::class, 'itemAnalysis'])->name('question-banks.item-analysis');
 
     Route::resource('question-bank-collections', QuestionBankCollectionController::class)->only(['store', 'update', 'destroy']);
 

@@ -9,6 +9,7 @@ use App\Models\QuestionBankCollection;
 use App\Models\Quiz;
 use App\Models\QuizQuestion;
 use App\Models\User;
+use App\Services\ItemAnalysisService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -559,5 +560,23 @@ class QuestionBankController extends Controller
         }
 
         return back()->with('success', "Berhasil mengimpor {$importedCount} soal dari Kuis \"{$quiz->title}\" ke Bank Soal!");
+    }
+
+    /**
+     * Get item analysis details as JSON response for AJAX modal
+     */
+    public function itemAnalysis(QuestionBank $questionBank, ItemAnalysisService $analysisService)
+    {
+        $analysis = $analysisService->analyzeQuestion($questionBank);
+        $analysisService->recalculateQuestionStats($questionBank);
+
+        return response()->json([
+            'question_id' => $questionBank->id,
+            'question_text' => $questionBank->question,
+            'category' => $questionBank->category,
+            'difficulty' => $questionBank->difficulty,
+            'type' => $questionBank->type,
+            'analysis' => $analysis,
+        ]);
     }
 }

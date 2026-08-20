@@ -10,6 +10,26 @@
     showRandomSampleModal: false,
     showImportFromQuizModal: false,
     showReviewModal: false,
+    showItemAnalysisModal: false,
+    itemAnalysisLoading: false,
+    itemAnalysisData: null,
+
+    openItemAnalysisModal(id) {
+        this.showItemAnalysisModal = true;
+        this.itemAnalysisLoading = true;
+        this.itemAnalysisData = null;
+
+        fetch(`{{ url('dosen/question-banks') }}/${id}/item-analysis`)
+            .then(res => res.json())
+            .then(data => {
+                this.itemAnalysisData = data;
+                this.itemAnalysisLoading = false;
+            })
+            .catch(err => {
+                console.error(err);
+                this.itemAnalysisLoading = false;
+            });
+    },
 
     // Form state for Create / Edit Question
     editId: null,
@@ -468,25 +488,35 @@
                             </div>
                         @endif
 
-                        <!-- Meta Info Footer (Creator, Usage, Version) -->
+                        <!-- Meta Info Footer (Creator, Usage, Version, Psychometrics) -->
                         <div class="flex flex-wrap items-center justify-between text-[11px] text-gray-400 border-t border-gray-100 dark:border-gray-700/50 pt-2.5 mb-3">
                             <div class="flex items-center gap-2">
                                 <span>✏️ {{ $qb->creator->name ?? 'Dosen' }}</span>
                                 <span>• v{{ $qb->version ?? 1 }}</span>
                             </div>
-                            <div class="flex items-center gap-3">
-                                <span>📊 Dipakai: <strong class="text-indigo-600 dark:text-indigo-400">{{ $qb->usage_count }}x</strong></span>
-                                @if($qb->last_used_at)
-                                    <span>📅 {{ $qb->last_used_at->format('d M Y') }}</span>
+                            <div class="flex items-center gap-2 sm:gap-3">
+                                @if($qb->difficulty_index !== null)
+                                    <span class="px-1.5 py-0.5 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 rounded font-semibold text-[10px]" title="Difficulty Index (P-value)">
+                                        P: {{ number_format($qb->difficulty_index, 2) }}
+                                    </span>
                                 @endif
+                                @if($qb->discrimination_index !== null)
+                                    <span class="px-1.5 py-0.5 {{ $qb->discrimination_index >= 0.3 ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300' }} rounded font-semibold text-[10px]" title="Discrimination Index">
+                                        D: {{ number_format($qb->discrimination_index, 2) }}
+                                    </span>
+                                @endif
+                                <span>📊 {{ $qb->usage_count }}x dipakai</span>
                             </div>
                         </div>
                     </div>
 
                     <!-- Footer Actions -->
                     <div class="pt-3 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between text-xs text-gray-500">
-                        <span>Bobot Default: <strong class="text-gray-800 dark:text-gray-200">{{ $qb->weight }} Poin</strong></span>
+                        <span>Bobot: <strong class="text-gray-800 dark:text-gray-200">{{ $qb->weight }} Poin</strong></span>
                         <div class="flex items-center gap-1.5">
+                            <button @click="openItemAnalysisModal({{ $qb->id }})" class="px-2 py-1 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 font-medium rounded-lg text-xs transition flex items-center gap-1">
+                                📈 Analisis
+                            </button>
                             <button @click="openReviewModal({{ json_encode($qb) }})" class="px-2 py-1 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-medium rounded-lg text-xs transition">
                                 Review
                             </button>
@@ -960,6 +990,131 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL: ITEM ANALYSIS DETAIL -->
+    <div x-show="showItemAnalysisModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-2xl max-h-[calc(100vh-100px)] flex flex-col overflow-hidden my-auto" @click.outside="showItemAnalysisModal = false">
+            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
+                <div class="flex items-center gap-2">
+                    <span class="p-1.5 bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-300 rounded-lg text-xs">📈</span>
+                    <h3 class="text-base font-bold text-gray-900 dark:text-white">Analisis Butir Soal (Item Analysis)</h3>
+                </div>
+                <button type="button" @click="showItemAnalysisModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-5 flex-1 custom-scrollbar min-h-0">
+                <!-- Loading State -->
+                <template x-if="itemAnalysisLoading">
+                    <div class="py-12 text-center text-gray-500">
+                        <svg class="animate-spin h-8 w-8 text-purple-600 mx-auto mb-3" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <div class="text-xs font-semibold">Menghitung statistik dan psikometrik soal...</div>
+                    </div>
+                </template>
+
+                <!-- Data Display -->
+                <template x-if="!itemAnalysisLoading && itemAnalysisData">
+                    <div class="space-y-5">
+                        <!-- Question Preview -->
+                        <div class="p-3.5 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
+                            <div class="text-xs text-gray-500 mb-1 font-semibold">Teks Pertanyaan:</div>
+                            <div class="text-xs text-gray-900 dark:text-white font-medium leading-relaxed" x-text="itemAnalysisData.question_text"></div>
+                        </div>
+
+                        <!-- Metrics Grid -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div class="p-3 bg-purple-50 dark:bg-purple-950/30 rounded-xl border border-purple-200 dark:border-purple-900/50 text-center">
+                                <div class="text-[10px] text-purple-600 dark:text-purple-400 font-bold uppercase">Total Attempt</div>
+                                <div class="text-xl font-extrabold text-purple-700 dark:text-purple-300 mt-0.5" x-text="itemAnalysisData.analysis.total_attempts"></div>
+                                <div class="text-[10px] text-gray-500 mt-0.5" x-text="`${itemAnalysisData.analysis.correct_count} Benar`"></div>
+                            </div>
+                            <div class="p-3 bg-blue-50 dark:bg-blue-950/30 rounded-xl border border-blue-200 dark:border-blue-900/50 text-center">
+                                <div class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase">Difficulty (P-Value)</div>
+                                <div class="text-xl font-extrabold text-blue-700 dark:text-blue-300 mt-0.5" x-text="itemAnalysisData.analysis.difficulty_index !== null ? itemAnalysisData.analysis.difficulty_index : '-'"></div>
+                                <div class="text-[10px] text-gray-500 mt-0.5 truncate" x-text="itemAnalysisData.analysis.difficulty_quality"></div>
+                            </div>
+                            <div class="p-3 bg-emerald-50 dark:bg-emerald-950/30 rounded-xl border border-emerald-200 dark:border-emerald-900/50 text-center">
+                                <div class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold uppercase">Discrimination (D)</div>
+                                <div class="text-xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5" x-text="itemAnalysisData.analysis.discrimination_index !== null ? itemAnalysisData.analysis.discrimination_index : '-'"></div>
+                                <div class="text-[10px] text-gray-500 mt-0.5 truncate" x-text="itemAnalysisData.analysis.discrimination_quality"></div>
+                            </div>
+                            <div class="p-3 bg-amber-50 dark:bg-amber-950/30 rounded-xl border border-amber-200 dark:border-amber-900/50 text-center">
+                                <div class="text-[10px] text-amber-600 dark:text-amber-400 font-bold uppercase">Distractor Status</div>
+                                <div class="text-xl font-extrabold text-amber-700 dark:text-amber-300 mt-0.5" x-text="itemAnalysisData.analysis.distractors.length"></div>
+                                <div class="text-[10px] text-gray-500 mt-0.5">Opsi Pilihan</div>
+                            </div>
+                        </div>
+
+                        <!-- Distractor Breakdown Table -->
+                        <template x-if="itemAnalysisData.analysis.distractors.length > 0">
+                            <div>
+                                <h4 class="text-xs font-bold text-gray-900 dark:text-white mb-2">Analisis Pengecoh (Distractor Breakdown)</h4>
+                                <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden text-xs">
+                                    <table class="w-full text-left">
+                                        <thead class="bg-gray-50 dark:bg-gray-900/50 text-gray-500 font-semibold border-b border-gray-200 dark:border-gray-700">
+                                            <tr>
+                                                <th class="p-2.5">Opsi</th>
+                                                <th class="p-2.5">Teks Opsi</th>
+                                                <th class="p-2.5 text-center">Jumlah Dipilih</th>
+                                                <th class="p-2.5 text-center">Persentase</th>
+                                                <th class="p-2.5 text-center">Efektivitas Pengecoh</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50 text-gray-700 dark:text-gray-300">
+                                            <template x-for="d in itemAnalysisData.analysis.distractors" :key="d.id">
+                                                <tr :class="d.is_correct ? 'bg-emerald-50/50 dark:bg-emerald-950/20 font-semibold' : ''">
+                                                    <td class="p-2.5 uppercase font-bold text-center w-12" x-text="d.id"></td>
+                                                    <td class="p-2.5" x-text="d.text"></td>
+                                                    <td class="p-2.5 text-center font-bold" x-text="`${d.count} x`"></td>
+                                                    <td class="p-2.5 text-center">
+                                                        <div class="flex items-center gap-2">
+                                                            <div class="flex-1 bg-gray-200 dark:bg-gray-700 h-2 rounded-full overflow-hidden">
+                                                                <div class="bg-indigo-600 h-full rounded-full" :style="`width: ${d.percentage}%`"></div>
+                                                            </div>
+                                                            <span class="w-10 text-right font-mono" x-text="`${d.percentage}%`"></span>
+                                                        </div>
+                                                    </td>
+                                                    <td class="p-2.5 text-center">
+                                                        <template x-if="d.is_correct">
+                                                            <span class="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 rounded text-[10px] font-bold">KUNCI JAWABAN</span>
+                                                        </template>
+                                                        <template x-if="!d.is_correct && d.is_effective">
+                                                            <span class="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded text-[10px] font-bold">🟢 EFEKTIF (≥ 5%)</span>
+                                                        </template>
+                                                        <template x-if="!d.is_correct && !d.is_effective">
+                                                            <span class="px-2 py-0.5 bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 rounded text-[10px] font-bold">⚠️ TIDAK EFEKTIF (< 5%)</span>
+                                                        </template>
+                                                    </td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- Pedagogical Recommendation Alert -->
+                        <div class="p-4 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-xl">
+                            <div class="text-xs font-bold text-indigo-900 dark:text-indigo-200 mb-1 flex items-center gap-1.5">
+                                <span>💡 Rekomendasi Pedagogis Otomatis:</span>
+                            </div>
+                            <div class="text-xs text-indigo-800 dark:text-indigo-300 leading-relaxed" x-text="itemAnalysisData.analysis.recommendation"></div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-end shrink-0 rounded-b-2xl">
+                <button type="button" @click="showItemAnalysisModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl">
+                    Tutup
+                </button>
+            </div>
         </div>
     </div>
 

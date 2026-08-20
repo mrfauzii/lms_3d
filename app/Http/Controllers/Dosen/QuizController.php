@@ -453,6 +453,9 @@ class QuizController extends Controller
             'status' => $hasPendingEssay ? 'needs_grading' : 'completed',
         ]);
 
+        // Auto recalculate question bank item analysis for this quiz
+        app(\App\Services\ItemAnalysisService::class)->recalculateForQuiz($quiz);
+
         return back()->with('success', 'Penilaian kuis berhasil diperbarui!');
     }
 
