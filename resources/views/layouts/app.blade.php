@@ -252,7 +252,8 @@
             </div>
         </div>
 
-    </div>
+    <!-- Global Confirmation Modal Component -->
+    <x-ui.confirm-modal />
 
 </body>
 

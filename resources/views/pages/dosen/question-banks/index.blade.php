@@ -529,10 +529,19 @@
                             <button @click="openEditModal({{ json_encode($qb) }})" class="px-2 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-medium rounded-lg text-xs transition">
                                 Edit
                             </button>
-                            <form method="POST" action="{{ route('dosen.question-banks.destroy', $qb->id) }}" onsubmit="return confirm('Hapus soal ini dari Bank Soal?');" class="inline">
+                            <form id="delete-qb-form-{{ $qb->id }}" method="POST" action="{{ route('dosen.question-banks.destroy', $qb->id) }}" class="inline">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 font-medium rounded-lg text-xs transition">
+                                <button type="button"
+                                        @click="$dispatch('open-confirm-modal', {
+                                            title: 'Konfirmasi Hapus Soal',
+                                            message: 'Apakah Anda yakin ingin menghapus soal ini dari Bank Soal?',
+                                            confirmText: 'Ya, Hapus Soal',
+                                            cancelText: 'Batal',
+                                            type: 'danger',
+                                            formId: 'delete-qb-form-{{ $qb->id }}'
+                                        })"
+                                        class="px-2 py-1 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 font-medium rounded-lg text-xs transition cursor-pointer">
                                     Hapus
                                 </button>
                             </form>
