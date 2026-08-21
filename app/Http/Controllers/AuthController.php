@@ -12,6 +12,9 @@ class AuthController extends Controller
     public function showSignin()
     {
         if (Auth::check()) {
+            if (Auth::user()->isAdmin()) {
+                return redirect()->route('admin.dashboard');
+            }
             return Auth::user()->isMahasiswa()
                 ? redirect()->route('student.dashboard')
                 : redirect()->route('dosen.dashboard');
@@ -28,6 +31,10 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
+
+            if (Auth::user()->isAdmin()) {
+                return redirect()->route('admin.dashboard');
+            }
 
             if (Auth::user()->isMahasiswa()) {
                 return redirect()->route('student.dashboard');

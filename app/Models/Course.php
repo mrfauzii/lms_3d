@@ -37,6 +37,11 @@ class Course extends Model
         return $this->belongsToMany(User::class, 'course_user', 'course_id', 'user_id')->withTimestamps();
     }
 
+    public function enrolledStudents()
+    {
+        return $this->students();
+    }
+
     // ── Team Teaching Relations ─────────────────────────
 
     /**

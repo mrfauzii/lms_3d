@@ -25,10 +25,19 @@ use App\Http\Controllers\Student\ArViewerController as StudentArViewerController
 use App\Http\Controllers\Student\ProgressController as StudentProgressController;
 use App\Http\Controllers\Student\ProfileController as StudentProfileController;
 
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Admin\CourseController as AdminCourseController;
+use App\Http\Controllers\Admin\ArAssetController as AdminArAssetController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
+
 // Redirect root to dashboard based on role or to signin
 Route::get('/', function () {
     if (!Auth::check()) {
         return redirect()->route('signin');
+    }
+    if (Auth::user()->isAdmin()) {
+        return redirect()->route('admin.dashboard');
     }
     if (Auth::user()->isMahasiswa()) {
         return redirect()->route('student.dashboard');
@@ -42,6 +51,30 @@ Route::post('/signin', [AuthController::class, 'signin']);
 Route::get('/signup', [AuthController::class, 'showSignup'])->name('signup');
 Route::post('/signup', [AuthController::class, 'signup']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Route group for Admin LMS
+Route::middleware(['web', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+    // Users Management
+    Route::resource('users', AdminUserController::class)->except(['create', 'edit', 'show']);
+    Route::post('/users/{user}/reset-password', [AdminUserController::class, 'resetPassword'])->name('users.reset-password');
+
+    // Courses & Enrollment Management
+    Route::resource('courses', AdminCourseController::class);
+    Route::get('/courses/{course}/enrollment', [AdminCourseController::class, 'enrollment'])->name('courses.enrollment');
+    Route::post('/courses/{course}/enrollment', [AdminCourseController::class, 'storeEnrollment'])->name('courses.enrollment.store');
+    Route::delete('/courses/{course}/enrollment/{student}', [AdminCourseController::class, 'destroyEnrollment'])->name('courses.enrollment.destroy');
+
+    // Global AR Assets Library
+    Route::get('/ar-assets', [AdminArAssetController::class, 'index'])->name('ar-assets.index');
+    Route::post('/ar-assets/{arAsset}/toggle-visibility', [AdminArAssetController::class, 'toggleVisibility'])->name('ar-assets.toggle-visibility');
+    Route::get('/ar-assets/{arAsset}/download/{type}', [AdminArAssetController::class, 'download'])->name('ar-assets.download');
+    Route::delete('/ar-assets/{arAsset}', [AdminArAssetController::class, 'destroy'])->name('ar-assets.destroy');
+
+    // Reports & Activity Logs
+    Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
+});
 
 // Route group for Mahasiswa LMS
 Route::middleware(['web', 'role:mahasiswa'])->prefix('student')->name('student.')->group(function () {

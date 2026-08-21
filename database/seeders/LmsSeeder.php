@@ -19,6 +19,16 @@ class LmsSeeder extends Seeder
 {
     public function run(): void
     {
+        // 0. Create Administrator
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@lms.ac.id'],
+            [
+                'name' => 'Administrator LMS',
+                'password' => Hash::make('password'),
+                'role' => 'admin',
+            ]
+        );
+
         // 1. Create Dosen
         $dosen = User::firstOrCreate(
             ['email' => 'dosen@lms.ac.id'],
