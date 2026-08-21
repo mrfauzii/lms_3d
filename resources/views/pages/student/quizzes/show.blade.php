@@ -216,7 +216,16 @@
                     <span class="text-xs text-gray-500">Pastikan seluruh pertanyaan telah dijawab dengan teliti.</span>
                 </template>
 
-                <button type="submit" onclick="return confirm('Kirimkan seluruh jawaban kuis?')" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition shadow-md flex items-center gap-2">
+                <button type="button"
+                        @click="$dispatch('open-confirm-modal', {
+                            title: 'Konfirmasi Kirim Jawaban Kuis',
+                            message: 'Apakah Anda yakin ingin mengirimkan seluruh jawaban kuis ini? Jawaban yang sudah dikirim tidak dapat diubah kembali.',
+                            confirmText: 'Ya, Kirim Sekarang',
+                            cancelText: 'Tinjau Kembali',
+                            type: 'primary',
+                            formId: 'quizForm'
+                        })"
+                        class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition shadow-md flex items-center gap-2 cursor-pointer">
                     Submit Jawaban Kuis
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                 </button>
