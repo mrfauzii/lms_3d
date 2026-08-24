@@ -11,6 +11,7 @@ class QuestionBank extends Model
 
     protected $fillable = [
         'course_id',
+        'course_meeting_id',
         'collection_id',
         'category',
         'difficulty',
@@ -49,6 +50,11 @@ class QuestionBank extends Model
     public function course()
     {
         return $this->belongsTo(Course::class, 'course_id');
+    }
+
+    public function meeting()
+    {
+        return $this->belongsTo(CourseMeeting::class, 'course_meeting_id');
     }
 
     public function collection()

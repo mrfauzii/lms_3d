@@ -10,10 +10,12 @@ class Quiz extends Model
     use HasFactory;
 
     protected $fillable = [
+        'course_id',
         'course_meeting_id',
+        'parent_quiz_id',
         'title',
         'description',
-        'type',
+        'type', // pre_test, modul_test, post_test
         'duration_minutes',
         'max_attempts',
         'layout', // all_in_one, one_per_page
@@ -34,9 +36,24 @@ class Quiz extends Model
         'shuffle_options' => 'boolean',
     ];
 
+    public function course()
+    {
+        return $this->belongsTo(Course::class, 'course_id');
+    }
+
     public function meeting()
     {
         return $this->belongsTo(CourseMeeting::class, 'course_meeting_id');
+    }
+
+    public function parentQuiz()
+    {
+        return $this->belongsTo(Quiz::class, 'parent_quiz_id');
+    }
+
+    public function childQuizzes()
+    {
+        return $this->hasMany(Quiz::class, 'parent_quiz_id');
     }
 
     public function questions()
@@ -47,6 +64,46 @@ class Quiz extends Model
     public function attempts()
     {
         return $this->hasMany(QuizAttempt::class, 'quiz_id');
+    }
+
+    public function getTypeLabelAttribute(): string
+    {
+        return match ($this->type) {
+            'pre_test' => 'Pre-Test',
+            'modul_test' => 'Modul Test',
+            'post_test' => 'Post-Test',
+            default => ucfirst(str_replace('_', ' ', $this->type ?? 'test')),
+        };
+    }
+
+    /**
+     * Copy questions from parent quiz (e.g. Post-Test replicating Pre-Test questions)
+     */
+    public function syncQuestionsFromParent(): void
+    {
+        if (!$this->parent_quiz_id) return;
+        $parent = $this->parentQuiz;
+        if (!$parent) return;
+
+        // Delete existing questions
+        $this->questions()->delete();
+
+        // Copy each question from parent
+        foreach ($parent->questions as $q) {
+            $this->questions()->create([
+                'type' => $q->type ?? 'multiple_choice',
+                'question' => $q->question,
+                'options' => $q->options,
+                'correct_answers' => $q->correct_answers,
+                'explanation' => $q->explanation,
+                'weight' => $q->weight,
+                'option_a' => $q->option_a,
+                'option_b' => $q->option_b,
+                'option_c' => $q->option_c,
+                'option_d' => $q->option_d,
+                'correct_answer' => $q->correct_answer,
+            ]);
+        }
     }
 
     public function isAvailable(): bool

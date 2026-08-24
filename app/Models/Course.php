@@ -34,12 +34,29 @@ class Course extends Model
 
     public function students()
     {
-        return $this->belongsToMany(User::class, 'course_user', 'course_id', 'user_id')->withTimestamps();
+        return $this->belongsToMany(User::class, 'course_user', 'course_id', 'user_id')
+            ->withPivot('group')
+            ->withTimestamps();
     }
 
     public function enrolledStudents()
     {
         return $this->students();
+    }
+
+    public function quizzes()
+    {
+        return $this->hasMany(Quiz::class, 'course_id');
+    }
+
+    public function preTest()
+    {
+        return $this->hasOne(Quiz::class, 'course_id')->where('type', 'pre_test');
+    }
+
+    public function postTest()
+    {
+        return $this->hasOne(Quiz::class, 'course_id')->where('type', 'post_test');
     }
 
     // ── Team Teaching Relations ─────────────────────────

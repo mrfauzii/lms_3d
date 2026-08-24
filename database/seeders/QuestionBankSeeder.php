@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Course;
+use App\Models\CourseMeeting;
 use App\Models\QuestionBank;
 use App\Models\QuestionBankCollection;
 use App\Models\User;
@@ -19,18 +20,21 @@ class QuestionBankSeeder extends Seeder
         $dosen1 = User::where('email', 'dosen@lms.ac.id')->first();
         $dosen2 = User::where('email', 'ahmad@lms.ac.id')->first();
 
-        $colTMS101_uts = QuestionBankCollection::where('name', 'like', '%UTS%')->where('course_id', $course1?->id)->first();
-        $colTMS101_post = QuestionBankCollection::where('name', 'like', '%Post-Test%')->where('course_id', $course1?->id)->first();
-        $colTMS202 = QuestionBankCollection::where('course_id', $course2?->id)->first();
-        $colTMS303 = QuestionBankCollection::where('course_id', $course3?->id)->first();
-
-        // 1. Soal untuk TMS101 - Teknik Mesin Dasar
+        // 1. Soal untuk TMS101 - Teknik Mesin Dasar (Diikat ke Modul / Pertemuan)
         if ($course1) {
+            $meetings = CourseMeeting::where('course_id', $course1->id)->orderBy('meeting_number')->get();
+            $m1 = $meetings->where('meeting_number', 1)->first();
+            $m2 = $meetings->where('meeting_number', 2)->first();
+            $m3 = $meetings->where('meeting_number', 3)->first();
+            $m4 = $meetings->where('meeting_number', 4)->first();
+
             $questionsTMS101 = [
+                // Modul 1
                 [
-                    'category' => 'Konsep Dasar & Elemen Mesin',
+                    'course_meeting_id' => $m1?->id,
+                    'category' => 'Modul 1 - Konsep Dasar & Elemen Mesin',
                     'difficulty' => 'mudah',
-                    'type' => 'single_choice',
+                    'type' => 'multiple_choice',
                     'question' => 'Komponen mekanis yang digunakan untuk mentransmisikan daya putar antar dua poros paralel yang berjarak relatif dekat adalah...',
                     'options' => [
                         ['id' => 'a', 'text' => 'Roda Gigi Lurus (Spur Gear)'],
@@ -43,317 +47,101 @@ class QuestionBankSeeder extends Seeder
                     'weight' => 5,
                 ],
                 [
-                    'category' => 'Konsep Dasar & Elemen Mesin',
+                    'course_meeting_id' => $m1?->id,
+                    'category' => 'Modul 1 - Termodinamika Dasar',
                     'difficulty' => 'mudah',
-                    'type' => 'true_false',
-                    'question' => 'Hukum Termodinamika Pertama menyatakan bahwa energi tidak dapat diciptakan atau dimusnahkan, hanya dapat diubah dari satu bentuk ke bentuk lainnya (Hukum Kekekalan Energi).',
+                    'type' => 'multiple_choice',
+                    'question' => 'Hukum Termodinamika mana yang menyatakan bahwa energi tidak dapat diciptakan atau dimusnahkan (Hukum Kekekalan Energi)?',
                     'options' => [
-                        ['id' => 'true', 'text' => 'Benar (True)'],
-                        ['id' => 'false', 'text' => 'Salah (False)'],
+                        ['id' => 'a', 'text' => 'Hukum Termodinamika Ke-0'],
+                        ['id' => 'b', 'text' => 'Hukum Termodinamika Ke-1'],
+                        ['id' => 'c', 'text' => 'Hukum Termodinamika Ke-2'],
+                        ['id' => 'd', 'text' => 'Hukum Termodinamika Ke-3'],
                     ],
-                    'correct_answers' => ['true'],
-                    'explanation' => 'Benar. Hukum I Termodinamika adalah bentuk spesifik dari Hukum Kekekalan Energi untuk sistem termodinamika.',
+                    'correct_answers' => ['b'],
+                    'explanation' => 'Hukum I Termodinamika adalah bentuk spesifik dari Hukum Kekekalan Energi.',
                     'weight' => 5,
                 ],
+                // Modul 2
                 [
-                    'category' => 'Mekanika & Statika',
+                    'course_meeting_id' => $m2?->id,
+                    'category' => 'Modul 2 - Transmisi Roda Gigi',
                     'difficulty' => 'sedang',
                     'type' => 'multiple_choice',
-                    'question' => 'Manakah di antara pernyataan berikut yang merupakan komponen utama dalam transmisi mekanis daya? (Pilih semua yang benar)',
+                    'question' => 'Pada transmisi roda gigi, rasio kecepatan (velocity ratio) berbanding terbalik dengan...',
                     'options' => [
-                        ['id' => 'a', 'text' => 'Poros (Shaft)'],
-                        ['id' => 'b', 'text' => 'Roda Gigi (Gear)'],
-                        ['id' => 'c', 'text' => 'Pasak (Key)'],
-                        ['id' => 'd', 'text' => 'Filter Udara (Air Filter)'],
+                        ['id' => 'a', 'text' => 'Jumlah gigi roda gigi yang berpasangan'],
+                        ['id' => 'b', 'text' => 'Bahan pembuatan roda gigi'],
+                        ['id' => 'c', 'text' => 'Panjang poros transmisi'],
+                        ['id' => 'd', 'text' => 'Suhu oli pelumas'],
                     ],
-                    'correct_answers' => ['a', 'b', 'c'],
-                    'explanation' => 'Poros, Roda Gigi, dan Pasak adalah elemen dasar penyalur daya pada transmisi mesin. Filter udara adalah komponen sistem pembersih udara.',
-                    'weight' => 10,
-                ],
-                [
-                    'category' => 'Bahan Teknik',
-                    'difficulty' => 'sedang',
-                    'type' => 'short_answer',
-                    'question' => 'Sebutkan istilah material logam gabungan antara Besi (Fe) dan Karbon (C) dengan kadar karbon di bawah 2% yang paling sering digunakan dalam bidang teknik mesin!',
-                    'options' => null,
-                    'correct_answers' => ['baja', 'steel', 'baja karbon', 'carbon steel'],
-                    'explanation' => 'Baja (Steel) adalah paduan besi dan karbon dengan kandungan karbon kurang dari 2.14%.',
+                    'correct_answers' => ['a'],
+                    'explanation' => 'Rasio putaran N1/N2 = Z2/Z1 (berbanding terbalik dengan jumlah gigi Z).',
                     'weight' => 5,
                 ],
                 [
-                    'category' => 'Konsep Dasar & Elemen Mesin',
-                    'difficulty' => 'sulit',
-                    'type' => 'essay',
-                    'question' => 'Jelaskan perbedaan mendasar antara tegangan tarik (tensile stress) dan tegangan geser (shear stress) pada komponen poros mesin yang menerima beban puntir (torsion)!',
-                    'options' => null,
-                    'correct_answers' => [],
-                    'explanation' => 'Tegangan tarik bekerja tegak lurus terhadap bidang penampang akibat gaya aksial, sedangkan tegangan geser bekerja sejajar/sejajar bidang penampang akibat momen puntir (torsi) atau gaya geser.',
-                    'weight' => 15,
-                ],
-                [
-                    'category' => 'Bantalan & Pelumasan',
+                    'course_meeting_id' => $m2?->id,
+                    'category' => 'Modul 2 - Transmisi Daya',
                     'difficulty' => 'sedang',
-                    'type' => 'single_choice',
+                    'type' => 'multiple_choice',
+                    'question' => 'Komponen penunjang yang berfungsi menghubungkan roda gigi ke poros agar tidak terjadi slip saat diputar adalah...',
+                    'options' => [
+                        ['id' => 'a', 'text' => 'Pasak (Key)'],
+                        ['id' => 'b', 'text' => 'Pegas (Spring)'],
+                        ['id' => 'c', 'text' => 'Gasket'],
+                        ['id' => 'd', 'text' => 'Seal Ring'],
+                    ],
+                    'correct_answers' => ['a'],
+                    'explanation' => 'Pasak (Key) adalah elemen mesin pengikat poros dengan roda gigi atau puli.',
+                    'weight' => 5,
+                ],
+                // Modul 3
+                [
+                    'course_meeting_id' => $m3?->id,
+                    'category' => 'Modul 3 - Bantalan & Pelumasan',
+                    'difficulty' => 'sedang',
+                    'type' => 'multiple_choice',
                     'question' => 'Fungsi utama dari penggunaan bantalan (bearing) pada sistem poros berputar adalah...',
                     'options' => [
                         ['id' => 'a', 'text' => 'Mengurangi gesekan dan menopang beban poros'],
                         ['id' => 'b', 'text' => 'Meningkatkan suhu kerja oli pelumas'],
-                        ['id' => 'c', 'text' => 'Mengubah rasio kecepatan putar secara otomatis'],
-                        ['id' => 'd', 'text' => 'Menahan fluida cair agar tidak bocor'],
+                        ['id' => 'c', 'text' => 'Menghubungkan dua poros yang tidak sejajar'],
+                        ['id' => 'd', 'text' => 'Mencegah terjadinya pemuaian panas pada poros'],
                     ],
                     'correct_answers' => ['a'],
-                    'explanation' => 'Bearing mengurangi gesekan antara bagian bergerak (poros) dan bagian diam (housing) serta menopang beban aksial/radial.',
+                    'explanation' => 'Bantalan (Bearing) menumpu poros agar dapat berputar tanpa gesekan berlebih.',
                     'weight' => 5,
                 ],
+                // Modul 4
                 [
-                    'category' => 'Mekanika Fluida',
-                    'difficulty' => 'mudah',
-                    'type' => 'single_choice',
-                    'question' => 'Satuan SI untuk tekanan fluida adalah...',
-                    'options' => [
-                        ['id' => 'a', 'text' => 'Pascal (Pa) atau N/m²'],
-                        ['id' => 'b', 'text' => 'Joule (J)'],
-                        ['id' => 'c', 'text' => 'Watt (W)'],
-                        ['id' => 'd', 'text' => 'Newton (N)'],
-                    ],
-                    'correct_answers' => ['a'],
-                    'explanation' => 'Pascal (Pa) sama dengan Newton per meter persegi (N/m²).',
-                    'weight' => 5,
-                ],
-                [
-                    'category' => 'Kinematika',
-                    'difficulty' => 'sedang',
-                    'type' => 'true_false',
-                    'question' => 'Mekanisme engkol peluncur (crank-slider mechanism) digunakan pada mesin pembakaran dalam untuk mengubah gerakan translasi piston menjadi gerakan rotasi pada poros engkol (crankshaft).',
-                    'options' => [
-                        ['id' => 'true', 'text' => 'Benar (True)'],
-                        ['id' => 'false', 'text' => 'Salah (False)'],
-                    ],
-                    'correct_answers' => ['true'],
-                    'explanation' => 'Benar. Gerak bolak-balik (translasi) piston diubah menjadi gerak putar (rotasi) crankshaft oleh batang penghubung (connecting rod).',
-                    'weight' => 5,
-                ],
-            ];
-
-            foreach ($questionsTMS101 as $idx => $q) {
-                $createdById = ($idx % 2 === 0) ? ($dosen1->id ?? null) : ($dosen2->id ?? null);
-                $collectionId = ($idx % 2 === 0) ? $colTMS101_uts?->id : $colTMS101_post?->id;
-                $status = match($idx % 4) {
-                    0 => 'approved',
-                    1 => 'approved',
-                    2 => 'needs_review',
-                    default => 'draft',
-                };
-                $usageCount = ($idx % 3 === 0) ? rand(2, 6) : 0;
-                $diffIndex = ($usageCount > 0) ? round(rand(35, 75) / 100, 2) : null;
-                $discIndex = ($usageCount > 0) ? round(rand(25, 65) / 100, 2) : null;
-
-                QuestionBank::create(array_merge([
-                    'course_id' => $course1->id,
-                    'collection_id' => $collectionId,
-                    'created_by' => $createdById,
-                    'status' => $status,
-                    'usage_count' => $usageCount,
-                    'difficulty_index' => $diffIndex,
-                    'discrimination_index' => $discIndex,
-                    'version' => 1,
-                ], $q));
-            }
-        }
-
-        // 2. Soal untuk TMS202 - Sistem Transmisi
-        if ($course2) {
-            $questionsTMS202 = [
-                [
-                    'category' => 'Roda Gigi & Rasio Transmisi',
-                    'difficulty' => 'mudah',
-                    'type' => 'single_choice',
-                    'question' => 'Jika roda gigi penggerak (driver) memiliki 20 gigi dan roda gigi tergerak (driven) memiliki 60 gigi, berapakah rasio transmisi (gear ratio) sistem tersebut?',
-                    'options' => [
-                        ['id' => 'a', 'text' => '1 : 3'],
-                        ['id' => 'b', 'text' => '3 : 1'],
-                        ['id' => 'c', 'text' => '1 : 2'],
-                        ['id' => 'd', 'text' => '6 : 1'],
-                    ],
-                    'correct_answers' => ['b'],
-                    'explanation' => 'Gear Ratio = N_driven / N_driver = 60 / 20 = 3:1 (Pengurangan kecepatan putar sebesar 3 kali dan peningkatan torsi 3 kali).',
-                    'weight' => 10,
-                ],
-                [
-                    'category' => 'Roda Gigi & Rasio Transmisi',
-                    'difficulty' => 'sedang',
-                    'type' => 'multiple_choice',
-                    'question' => 'Jenis roda gigi mana saja yang mampu mentransmisikan daya antar dua poros yang bersilangan (bersudut 90 derajat)? (Pilih semua yang benar)',
-                    'options' => [
-                        ['id' => 'a', 'text' => 'Roda Gigi Payung (Bevel Gear)'],
-                        ['id' => 'b', 'text' => 'Roda Gigi Cacing (Worm Gear)'],
-                        ['id' => 'c', 'text' => 'Roda Gigi Lurus (Spur Gear)'],
-                        ['id' => 'd', 'text' => 'Roda Gigi Miring (Helical Gear) Paralel'],
-                    ],
-                    'correct_answers' => ['a', 'b'],
-                    'explanation' => 'Bevel gear dan Worm gear digunakan untuk poros yang saling bersilangan (perpendicular/90 derajat).',
-                    'weight' => 10,
-                ],
-                [
-                    'category' => 'Bantalan & Pelumasan',
-                    'difficulty' => 'sedang',
-                    'type' => 'single_choice',
-                    'question' => 'Bantalan rol (roller bearing) lebih disukai daripada bantalan peluru (ball bearing) pada aplikasi transmisi daya berat karena...',
-                    'options' => [
-                        ['id' => 'a', 'text' => 'Memiliki kontak garis sehingga mampu menahan beban radial yang jauh lebih besar'],
-                        ['id' => 'b', 'text' => 'Memiliki harga yang lebih murah dan tanpa pelumasan'],
-                        ['id' => 'c', 'text' => 'Dapat berputar pada kecepatan tak terbatas'],
-                        ['id' => 'd', 'text' => 'Hanya menerima beban aksial tunggal'],
-                    ],
-                    'correct_answers' => ['a'],
-                    'explanation' => 'Roller bearing memiliki kontak garis (line contact) dengan raceway, memberikan kapasitas beban radial yang jauh lebih tinggi daripada ball bearing (point contact).',
-                    'weight' => 10,
-                ],
-                [
-                    'category' => 'Transmisi Sabuk & Rantai',
-                    'difficulty' => 'mudah',
-                    'type' => 'true_false',
-                    'question' => 'Sistem transmisi sabuk (belt drive) mengalami fenomena slip, sedangkan transmisi rantai (chain drive) adalah sistem transmisi positif tanpa slip.',
-                    'options' => [
-                        ['id' => 'true', 'text' => 'Benar (True)'],
-                        ['id' => 'false', 'text' => 'Salah (False)'],
-                    ],
-                    'correct_answers' => ['true'],
-                    'explanation' => 'Benar. Rantai mengunci pada gigi sproket sehingga tergolong transmisi positif (positively driven) tanpa slip.',
-                    'weight' => 5,
-                ],
-                [
-                    'category' => 'Poros & Pasak',
-                    'difficulty' => 'sedang',
-                    'type' => 'short_answer',
-                    'question' => 'Sebutkan elemen mesin pengunci berbentuk batang persegi atau setengah lingkaran yang dipasang di antara poros dan hub roda gigi untuk mencegah pergeseran relatif putaran!',
-                    'options' => null,
-                    'correct_answers' => ['pasak', 'key', 'spline'],
-                    'explanation' => 'Pasak (Key) dipasang pada alur poros dan alur hub untuk mentransmisikan torsi tanpa slip relatif.',
-                    'weight' => 5,
-                ],
-                [
-                    'category' => 'Analisis Transmisi',
-                    'difficulty' => 'sulit',
-                    'type' => 'essay',
-                    'question' => 'Jelaskan fenomena "Backlash" pada pasangan roda gigi lurus, mengapa backlash diperlukan dalam batas toleransi tertentu, dan apa dampaknya jika backlash terlalu kecil atau terlalu besar!',
-                    'options' => null,
-                    'correct_answers' => [],
-                    'explanation' => 'Backlash adalah celah antara permukaan gigi yang tidak bersentuhan. Backlash diperlukan untuk pemuaian termal dan ruang oli pelumas. Jika terlalu kecil terjadi kemacetan gigi, jika terlalu besar menimbulkan getaran dan suara bising (noise).',
-                    'weight' => 15,
-                ],
-                [
-                    'category' => 'Kopling Mekanis',
-                    'difficulty' => 'sedang',
-                    'type' => 'single_choice',
-                    'question' => 'Jenis kopling yang memungkinkan penyambungan dan pemutusan hubungan putaran poros secara terhubung-lepas saat mesin sedang beroperasi adalah...',
-                    'options' => [
-                        ['id' => 'a', 'text' => 'Kopling Gesek / Kopling Geser (Friction Clutch)'],
-                        ['id' => 'b', 'text' => 'Kopling Tetap (Flange Coupling)'],
-                        ['id' => 'c', 'text' => 'Kopling Jurnal (Journal Bushing)'],
-                        ['id' => 'd', 'text' => 'Kopling Rigid'],
-                    ],
-                    'correct_answers' => ['a'],
-                    'explanation' => 'Kopling tidak tetap (seperti kopling gesek plat tunggal/banyak) dapat dihubungkan dan dilepas saat poros berputar.',
-                    'weight' => 10,
-                ],
-                [
-                    'category' => 'Transmisi Planetarium',
+                    'course_meeting_id' => $m4?->id,
+                    'category' => 'Modul 4 - Kinematika Piston',
                     'difficulty' => 'sulit',
                     'type' => 'multiple_choice',
-                    'question' => 'Apa saja komponen utama yang membentuk sistem roda gigi planetarium (Planetary / Epicyclic Gearbox)? (Pilih semua yang benar)',
+                    'question' => 'Komponen mesin 4-langkah yang mengonversi gerakan translasi naik-turun piston menjadi gerakan rotasi adalah...',
                     'options' => [
-                        ['id' => 'a', 'text' => 'Sun Gear (Roda Gigi Matahari)'],
-                        ['id' => 'b', 'text' => 'Planet Gears (Roda Gigi Planet)'],
-                        ['id' => 'c', 'text' => 'Ring Gear / Annulus (Roda Gigi Cincin)'],
-                        ['id' => 'd', 'text' => 'Carrier (Pembawa Roda Gigi Planet)'],
+                        ['id' => 'a', 'text' => 'Poros Engkol (Crankshaft)'],
+                        ['id' => 'b', 'text' => 'Poros Bungan (Camshaft)'],
+                        ['id' => 'c', 'text' => 'Batang Torak (Connecting Rod)'],
+                        ['id' => 'd', 'text' => 'Busi (Spark Plug)'],
                     ],
-                    'correct_answers' => ['a', 'b', 'c', 'd'],
-                    'explanation' => 'Planetary gearset terdiri dari 4 elemen utama: Sun Gear di pusat, Planet Gears, Carrier, dan Ring Gear paling luar.',
-                    'weight' => 10,
+                    'correct_answers' => ['a'],
+                    'explanation' => 'Poros engkol (Crankshaft) mengonversi gerak bolak-balik torak menjadi gerak putar.',
+                    'weight' => 5,
                 ],
             ];
 
-            foreach ($questionsTMS202 as $q) {
-                QuestionBank::create(array_merge(['course_id' => $course2->id], $q));
-            }
-        }
-
-        // 3. Soal untuk TMS303 - Termodinamika Teknik
-        if ($course3) {
-            $questionsTMS303 = [
-                [
-                    'category' => 'Siklus Mesin Pembakaran',
-                    'difficulty' => 'sedang',
-                    'type' => 'single_choice',
-                    'question' => 'Siklus termodinamika standar udara yang menjadi dasar kerja dari mesin bensin (Spark Ignition Engine) adalah...',
-                    'options' => [
-                        ['id' => 'a', 'text' => 'Siklus Otto'],
-                        ['id' => 'b', 'text' => 'Siklus Diesel'],
-                        ['id' => 'c', 'text' => 'Siklus Brayton'],
-                        ['id' => 'd', 'text' => 'Siklus Rankine'],
+            foreach ($questionsTMS101 as $q) {
+                QuestionBank::firstOrCreate(
+                    [
+                        'course_id' => $course1->id,
+                        'question' => $q['question'],
                     ],
-                    'correct_answers' => ['a'],
-                    'explanation' => 'Siklus Otto ideal terdiri dari 2 proses isentropik dan 2 proses isokhorik (volume konstan) yang merupakan model mesin bensin.',
-                    'weight' => 10,
-                ],
-                [
-                    'category' => 'Siklus Daya Gas',
-                    'difficulty' => 'sedang',
-                    'type' => 'single_choice',
-                    'question' => 'Perbedaan utama proses pemasukan kalor pada Siklus Diesel dibandingkan Siklus Otto adalah...',
-                    'options' => [
-                        ['id' => 'a', 'text' => 'Pemasukan kalor Siklus Diesel terjadi pada tekanan konstan (Isobarik)'],
-                        ['id' => 'b', 'text' => 'Pemasukan kalor Siklus Diesel terjadi pada volume konstan (Isokhorik)'],
-                        ['id' => 'c', 'text' => 'Siklus Diesel tidak memerlukan kompresi udara'],
-                        ['id' => 'd', 'text' => 'Siklus Diesel menggunakan busi untuk pengapian'],
-                    ],
-                    'weight' => 5,
-                ],
-                [
-                    'category' => 'Penukar Panas & Siklus Uap',
-                    'difficulty' => 'sulit',
-                    'type' => 'essay',
-                    'question' => 'Bandingkan efisiensi termal Siklus Carnot dengan Siklus Rankine nyata pada Pembangkit Listrik Tenaga Uap (PLTU). Mengapa Siklus Carnot sulit diimplementasikan secara praktis pada turbin uap?',
-                    'options' => null,
-                    'correct_answers' => [],
-                    'explanation' => 'Siklus Carnot memiliki efisiensi maksimum teoritis, namun pada praktiknya mengompresi campuran uap-air (dua fase) pada kompresor sangat sulit dan merusak sudu-sudu turbin akibat erosi tetesan air.',
-                    'weight' => 15,
-                ],
-                [
-                    'category' => 'Perpindahan Panas',
-                    'difficulty' => 'mudah',
-                    'type' => 'single_choice',
-                    'question' => 'Modus perpindahan panas yang terjadi melalui pergerakan fluida (cair atau gas) akibat perbedaan massa jenis atau perpindahan fluida dipaksa adalah...',
-                    'options' => [
-                        ['id' => 'a', 'text' => 'Konveksi'],
-                        ['id' => 'b', 'text' => 'Konduksi'],
-                        ['id' => 'c', 'text' => 'Radiasi'],
-                        ['id' => 'd', 'text' => 'Evaporasi'],
-                    ],
-                    'correct_answers' => ['a'],
-                    'explanation' => 'Konveksi terjadi saat panas berpindah akibat gerakan makroskopis massa fluida.',
-                    'weight' => 5,
-                ],
-                [
-                    'category' => 'Mesin Refrigrasi',
-                    'difficulty' => 'sedang',
-                    'type' => 'single_choice',
-                    'question' => 'Indikator kinerja utama pada mesin pendingin (Refrigerasi) atau Pompa Kalor disebut sebagai...',
-                    'options' => [
-                        ['id' => 'a', 'text' => 'COP (Coefficient of Performance)'],
-                        ['id' => 'b', 'text' => 'BHP (Brake Horsepower)'],
-                        ['id' => 'c', 'text' => 'BSFC (Brake Specific Fuel Consumption)'],
-                        ['id' => 'd', 'text' => 'AFR (Air Fuel Ratio)'],
-                    ],
-                    'correct_answers' => ['a'],
-                    'explanation' => 'COP (Coefficient of Performance) adalah rasio antara efek pendinginan/pemanasan yang berguna terhadap kerja listrik yang masuk.',
-                    'weight' => 10,
-                ],
-            ];
-
-            foreach ($questionsTMS303 as $q) {
-                QuestionBank::create(array_merge(['course_id' => $course3->id], $q));
+                    array_merge($q, [
+                        'created_by' => $dosen1?->id,
+                        'status' => 'approved',
+                    ])
+                );
             }
         }
     }
