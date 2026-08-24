@@ -134,6 +134,8 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
     Route::put('/quizzes/{quiz}', [QuizController::class, 'update'])->name('quizzes.update');
     Route::delete('/quizzes/{quiz}', [QuizController::class, 'destroy'])->name('quizzes.destroy');
     Route::get('/quizzes/{quiz}/export', [QuizController::class, 'exportResults'])->name('quizzes.export');
+    Route::get('/courses/{course}/research-matrix/export', [QuizController::class, 'exportResearchMatrix'])->name('courses.research-matrix.export');
+    Route::post('/courses/{course}/enrollments/{student}/toggle-group', [CourseController::class, 'toggleStudentGroup'])->name('courses.enrollments.toggle-group');
     Route::post('/quizzes/{quiz}/import-questions', [QuizController::class, 'importQuestions'])->name('quizzes.import-questions');
     Route::post('/quizzes/{quiz}/equalize-weights', [QuizController::class, 'equalizeWeights'])->name('quizzes.equalize-weights');
     Route::post('/quizzes/{quiz}/questions', [QuizController::class, 'storeQuestion'])->name('quizzes.questions.store');
@@ -160,6 +162,7 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
 
     // Modul 4: Question Bank (Bank Soal) & Collections
     Route::resource('question-banks', QuestionBankController::class)->except(['create', 'edit', 'show']);
+    Route::post('/question-banks/generate-pre-post', [QuestionBankController::class, 'generatePrePostTest'])->name('question-banks.generate-pre-post');
     Route::post('/question-banks/copy-to-quiz', [QuestionBankController::class, 'copyToQuiz'])->name('question-banks.copy-to-quiz');
     Route::post('/question-banks/import-from-quiz', [QuestionBankController::class, 'importFromQuiz'])->name('question-banks.import-from-quiz');
     Route::post('/question-banks/{questionBank}/review', [QuestionBankController::class, 'review'])->name('question-banks.review');

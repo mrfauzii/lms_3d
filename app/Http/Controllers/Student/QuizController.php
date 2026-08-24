@@ -12,17 +12,20 @@ class QuizController extends Controller
 {
     public function show(Request $request, Quiz $quiz)
     {
-        $student = Auth::user();
         $meeting = $quiz->meeting;
-        $course = $meeting->course;
+        $course = $quiz->course ?: $meeting?->course;
+
+        if (!$course) {
+            abort(404, 'Course untuk ujian ini tidak ditemukan.');
+        }
 
         // Ensure enrollment
         if (!$student->enrolledCourses()->where('courses.id', $course->id)->exists()) {
             abort(403, 'Anda belum terdaftar pada course ini.');
         }
 
-        // Ensure meeting is unlocked for non-pre-tests
-        if ($quiz->type !== 'pre_test' && !$meeting->isUnlockedFor($student)) {
+        // Ensure meeting is unlocked for non-pre-tests if meeting-bound
+        if ($quiz->type !== 'pre_test' && $meeting && !$meeting->isUnlockedFor($student)) {
             return redirect()->route('student.meetings.show', $meeting)
                 ->with('error', 'Pertemuan ini masih terkunci. Selesaikan Pre-Test terlebih dahulu.');
         }
@@ -94,17 +97,20 @@ class QuizController extends Controller
 
     public function submit(Request $request, Quiz $quiz)
     {
-        $student = Auth::user();
         $meeting = $quiz->meeting;
-        $course = $meeting->course;
+        $course = $quiz->course ?: $meeting?->course;
+
+        if (!$course) {
+            abort(404, 'Course untuk ujian ini tidak ditemukan.');
+        }
 
         // Ensure enrollment
         if (!$student->enrolledCourses()->where('courses.id', $course->id)->exists()) {
             abort(403, 'Anda belum terdaftar pada course ini.');
         }
 
-        // Ensure meeting is unlocked for non-pre-tests
-        if ($quiz->type !== 'pre_test' && !$meeting->isUnlockedFor($student)) {
+        // Ensure meeting is unlocked for non-pre-tests if meeting-bound
+        if ($quiz->type !== 'pre_test' && $meeting && !$meeting->isUnlockedFor($student)) {
             return redirect()->route('student.meetings.show', $meeting)
                 ->with('error', 'Pertemuan ini masih terkunci.');
         }

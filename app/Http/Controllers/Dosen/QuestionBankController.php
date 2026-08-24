@@ -135,15 +135,16 @@ class QuestionBankController extends Controller
 
     public function store(Request $request)
     {
-        $type = $request->input('type', 'single_choice');
+        $type = 'multiple_choice';
 
         $validated = $request->validate([
             'course_id' => ['required', 'exists:courses,id'],
+            'course_meeting_id' => ['nullable', 'exists:course_meetings,id'],
             'collection_id' => ['nullable', 'exists:question_bank_collections,id'],
             'category' => ['required', 'string', 'max:255'],
             'difficulty' => ['required', 'in:mudah,sedang,sulit'],
             'status' => ['nullable', 'in:draft,needs_review,approved,archived'],
-            'type' => ['required', 'in:single_choice,multiple_choice,true_false,short_answer,essay'],
+            'type' => ['nullable', 'string'],
             'question' => ['required', 'string'],
             'weight' => ['required', 'integer', 'min:1'],
             'explanation' => ['nullable', 'string'],
@@ -155,58 +156,30 @@ class QuestionBankController extends Controller
             'option_d' => ['nullable', 'string'],
             'correct_answer' => ['nullable', 'string'],
             'correct_answers' => ['nullable', 'array'],
-            'short_answer_keywords' => ['nullable', 'string'],
         ]);
 
-        $options = null;
-        $correctAnswers = [];
-
-        if ($type === 'single_choice') {
-            if (!empty($request->options_text)) {
-                $options = [];
-                foreach ($request->options_text as $idx => $txt) {
-                    if (trim((string)$txt) !== '') {
-                        $key = chr(97 + $idx);
-                        $options[] = ['id' => $key, 'text' => trim($txt)];
-                    }
-                }
-            } else {
-                $options = array_values(array_filter([
-                    ['id' => 'a', 'text' => $validated['option_a'] ?? ''],
-                    ['id' => 'b', 'text' => $validated['option_b'] ?? ''],
-                    ['id' => 'c', 'text' => $validated['option_c'] ?? ''],
-                    ['id' => 'd', 'text' => $validated['option_d'] ?? ''],
-                ], fn($opt) => !empty($opt['text'])));
-            }
-            $correctAnswers = [$request->input('correct_answer') ?: ($request->input('correct_answers')[0] ?? 'a')];
-        } elseif ($type === 'multiple_choice') {
-            $options = [];
-            if (!empty($request->options_text)) {
-                foreach ($request->options_text as $idx => $txt) {
-                    if (trim((string)$txt) !== '') {
-                        $key = chr(97 + $idx);
-                        $options[] = ['id' => $key, 'text' => trim($txt)];
-                    }
+        $options = [];
+        if (!empty($request->options_text)) {
+            foreach ($request->options_text as $idx => $txt) {
+                if (trim((string)$txt) !== '') {
+                    $key = chr(97 + $idx);
+                    $options[] = ['id' => $key, 'text' => trim($txt)];
                 }
             }
-            $correctAnswers = array_values((array) $request->input('correct_answers', []));
-        } elseif ($type === 'true_false') {
-            $options = [
-                ['id' => 'true', 'text' => 'Benar (True)'],
-                ['id' => 'false', 'text' => 'Salah (False)'],
-            ];
-            $correctAnswers = [$request->input('correct_answer', 'true')];
-        } elseif ($type === 'short_answer') {
-            $options = null;
-            $raw = $request->input('short_answer_keywords', '');
-            $correctAnswers = array_values(array_filter(array_map('trim', explode(',', $raw))));
-        } elseif ($type === 'essay') {
-            $options = null;
-            $correctAnswers = [];
+        } else {
+            $options = array_values(array_filter([
+                ['id' => 'a', 'text' => $validated['option_a'] ?? ''],
+                ['id' => 'b', 'text' => $validated['option_b'] ?? ''],
+                ['id' => 'c', 'text' => $validated['option_c'] ?? ''],
+                ['id' => 'd', 'text' => $validated['option_d'] ?? ''],
+            ], fn($opt) => !empty($opt['text'])));
         }
+
+        $correctAnswers = array_values((array) ($request->input('correct_answers') ?? [$request->input('correct_answer', 'a')]));
 
         QuestionBank::create([
             'course_id' => $validated['course_id'],
+            'course_meeting_id' => $validated['course_meeting_id'] ?? null,
             'collection_id' => $validated['collection_id'] ?? null,
             'category' => $validated['category'],
             'difficulty' => $validated['difficulty'],
@@ -220,20 +193,21 @@ class QuestionBankController extends Controller
             'created_by' => Auth::id(),
         ]);
 
-        return back()->with('success', 'Soal baru berhasil ditambahkan ke Bank Soal!');
+        return back()->with('success', 'Soal Multiple Choice berhasil ditambahkan ke Bank Soal!');
     }
 
     public function update(Request $request, QuestionBank $questionBank)
     {
-        $type = $request->input('type', $questionBank->type ?? 'single_choice');
+        $type = 'multiple_choice';
 
         $validated = $request->validate([
             'course_id' => ['required', 'exists:courses,id'],
+            'course_meeting_id' => ['nullable', 'exists:course_meetings,id'],
             'collection_id' => ['nullable', 'exists:question_bank_collections,id'],
             'category' => ['required', 'string', 'max:255'],
             'difficulty' => ['required', 'in:mudah,sedang,sulit'],
             'status' => ['nullable', 'in:draft,needs_review,approved,archived'],
-            'type' => ['required', 'in:single_choice,multiple_choice,true_false,short_answer,essay'],
+            'type' => ['nullable', 'string'],
             'question' => ['required', 'string'],
             'weight' => ['required', 'integer', 'min:1'],
             'explanation' => ['nullable', 'string'],
@@ -245,58 +219,30 @@ class QuestionBankController extends Controller
             'option_d' => ['nullable', 'string'],
             'correct_answer' => ['nullable', 'string'],
             'correct_answers' => ['nullable', 'array'],
-            'short_answer_keywords' => ['nullable', 'string'],
         ]);
 
-        $options = null;
-        $correctAnswers = [];
-
-        if ($type === 'single_choice') {
-            if (!empty($request->options_text)) {
-                $options = [];
-                foreach ($request->options_text as $idx => $txt) {
-                    if (trim((string)$txt) !== '') {
-                        $key = chr(97 + $idx);
-                        $options[] = ['id' => $key, 'text' => trim($txt)];
-                    }
-                }
-            } else {
-                $options = array_values(array_filter([
-                    ['id' => 'a', 'text' => $validated['option_a'] ?? ''],
-                    ['id' => 'b', 'text' => $validated['option_b'] ?? ''],
-                    ['id' => 'c', 'text' => $validated['option_c'] ?? ''],
-                    ['id' => 'd', 'text' => $validated['option_d'] ?? ''],
-                ], fn($opt) => !empty($opt['text'])));
-            }
-            $correctAnswers = [$request->input('correct_answer') ?: ($request->input('correct_answers')[0] ?? 'a')];
-        } elseif ($type === 'multiple_choice') {
-            $options = [];
-            if (!empty($request->options_text)) {
-                foreach ($request->options_text as $idx => $txt) {
-                    if (trim((string)$txt) !== '') {
-                        $key = chr(97 + $idx);
-                        $options[] = ['id' => $key, 'text' => trim($txt)];
-                    }
+        $options = [];
+        if (!empty($request->options_text)) {
+            foreach ($request->options_text as $idx => $txt) {
+                if (trim((string)$txt) !== '') {
+                    $key = chr(97 + $idx);
+                    $options[] = ['id' => $key, 'text' => trim($txt)];
                 }
             }
-            $correctAnswers = array_values((array) $request->input('correct_answers', []));
-        } elseif ($type === 'true_false') {
-            $options = [
-                ['id' => 'true', 'text' => 'Benar (True)'],
-                ['id' => 'false', 'text' => 'Salah (False)'],
-            ];
-            $correctAnswers = [$request->input('correct_answer', 'true')];
-        } elseif ($type === 'short_answer') {
-            $options = null;
-            $raw = $request->input('short_answer_keywords', '');
-            $correctAnswers = array_values(array_filter(array_map('trim', explode(',', $raw))));
-        } elseif ($type === 'essay') {
-            $options = null;
-            $correctAnswers = [];
+        } else {
+            $options = array_values(array_filter([
+                ['id' => 'a', 'text' => $validated['option_a'] ?? ''],
+                ['id' => 'b', 'text' => $validated['option_b'] ?? ''],
+                ['id' => 'c', 'text' => $validated['option_c'] ?? ''],
+                ['id' => 'd', 'text' => $validated['option_d'] ?? ''],
+            ], fn($opt) => !empty($opt['text'])));
         }
+
+        $correctAnswers = array_values((array) ($request->input('correct_answers') ?? [$request->input('correct_answer', 'a')]));
 
         $questionBank->update([
             'course_id' => $validated['course_id'],
+            'course_meeting_id' => $validated['course_meeting_id'] ?? null,
             'collection_id' => $validated['collection_id'] ?? null,
             'category' => $validated['category'],
             'difficulty' => $validated['difficulty'],
@@ -560,6 +506,99 @@ class QuestionBankController extends Controller
         }
 
         return back()->with('success', "Berhasil mengimpor {$importedCount} soal dari Kuis \"{$quiz->title}\" ke Bank Soal!");
+    }
+
+    /**
+     * Generate paired Pre-Test and Post-Test with identical question set from Bank Soal
+     */
+    public function generatePrePostTest(Request $request)
+    {
+        $validated = $request->validate([
+            'course_id' => ['required', 'exists:courses,id'],
+            'title' => ['required', 'string', 'max:255'],
+            'duration_minutes' => ['required', 'integer', 'min:5', 'max:180'],
+            'questions_per_module' => ['required', 'integer', 'min:1', 'max:20'],
+        ]);
+
+        $course = Course::with('meetings')->findOrFail($validated['course_id']);
+        $questionsPerModule = (int) $validated['questions_per_module'];
+
+        // Sample questions proportionally from each meeting/module
+        $selectedQuestions = collect();
+
+        foreach ($course->meetings as $meeting) {
+            $meetingQuestions = QuestionBank::where('course_id', $course->id)
+                ->where('course_meeting_id', $meeting->id)
+                ->inRandomOrder()
+                ->take($questionsPerModule)
+                ->get();
+
+            // Fallback if not enough questions bound to specific meeting
+            if ($meetingQuestions->count() < $questionsPerModule) {
+                $additional = QuestionBank::where('course_id', $course->id)
+                    ->whereNotIn('id', $selectedQuestions->pluck('id')->concat($meetingQuestions->pluck('id')))
+                    ->inRandomOrder()
+                    ->take($questionsPerModule - $meetingQuestions->count())
+                    ->get();
+                $meetingQuestions = $meetingQuestions->concat($additional);
+            }
+
+            $selectedQuestions = $selectedQuestions->concat($meetingQuestions);
+        }
+
+        // Fallback if no questions bound to meetings: get from general course pool
+        if ($selectedQuestions->isEmpty()) {
+            $selectedQuestions = QuestionBank::where('course_id', $course->id)
+                ->inRandomOrder()
+                ->take(10)
+                ->get();
+        }
+
+        if ($selectedQuestions->isEmpty()) {
+            return back()->with('error', 'Bank Soal untuk mata kuliah ini belum memiliki soal. Silakan tambahkan soal terlebih dahulu.');
+        }
+
+        // Create Pre-Test
+        $preTest = Quiz::create([
+            'course_id' => $course->id,
+            'course_meeting_id' => $course->meetings->first()?->id,
+            'title' => 'Pre-Test: ' . $validated['title'],
+            'description' => 'Pre-test terpadu untuk mengukur pemahaman awal mahasiswa sebelum pembelajaran.',
+            'type' => 'pre_test',
+            'duration_minutes' => $validated['duration_minutes'],
+            'max_attempts' => 1,
+            'status' => 'published',
+        ]);
+
+        foreach ($selectedQuestions as $qb) {
+            QuizQuestion::create([
+                'quiz_id' => $preTest->id,
+                'type' => 'multiple_choice',
+                'question' => $qb->question,
+                'options' => $qb->options,
+                'correct_answers' => $qb->correct_answers,
+                'explanation' => $qb->explanation,
+                'weight' => $qb->weight ?? 5,
+            ]);
+            $qb->increment('usage_count');
+        }
+
+        // Create Post-Test paired with Pre-Test
+        $postTest = Quiz::create([
+            'course_id' => $course->id,
+            'course_meeting_id' => $course->meetings->last()?->id,
+            'parent_quiz_id' => $preTest->id,
+            'title' => 'Post-Test: ' . $validated['title'],
+            'description' => 'Post-test terpadu untuk mengukur hasil akhir pembelajaran mahasiswa.',
+            'type' => 'post_test',
+            'duration_minutes' => $validated['duration_minutes'],
+            'max_attempts' => 1,
+            'status' => 'published',
+        ]);
+
+        $postTest->syncQuestionsFromParent();
+
+        return back()->with('success', 'Pre-Test dan Post-Test terpadu berhasil digenerate dengan ' . $selectedQuestions->count() . ' soal yang 100% identik!');
     }
 
     /**

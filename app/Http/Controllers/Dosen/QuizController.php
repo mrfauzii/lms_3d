@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dosen;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
 use App\Models\CourseMeeting;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
@@ -16,7 +17,7 @@ class QuizController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'type' => ['required', 'in:pre_test,post_test,quiz,uts,uas,latihan,evaluasi'],
+            'type' => ['required', 'in:pre_test,modul_test,post_test'],
             'duration_minutes' => ['required', 'integer', 'min:1'],
             'max_attempts' => ['required', 'integer', 'min:1'],
             'layout' => ['nullable', 'in:all_in_one,one_per_page'],
@@ -495,6 +496,94 @@ class QuizController extends Controller
                     $attempt->started_at ? $attempt->started_at->format('d/m/Y H:i') : '-',
                     $attempt->completed_at ? $attempt->completed_at->format('d/m/Y H:i') : '-',
                 ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Export complete research matrix (Pre-Test, Modul Tests 1..N, Post-Test, N-Gain) to CSV
+     */
+    public function exportResearchMatrix(Course $course)
+    {
+        $course->load(['meetings.quizzes', 'students', 'preTest', 'postTest']);
+        $filename = 'Matriks_Riset_Evaluasi_' . \Illuminate\Support\Str::slug($course->code . '_' . $course->name) . '_' . date('Y-m-d') . '.csv';
+
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ];
+
+        $callback = function () use ($course) {
+            $file = fopen('php://output', 'w');
+            fputs($file, "\xEF\xBB\xBF");
+
+            $columns = [
+                'No',
+                'NIM',
+                'Nama Mahasiswa',
+                'Email',
+                'Kelompok Perlakuan',
+                'Pre-Test',
+            ];
+
+            foreach ($course->meetings as $meeting) {
+                $columns[] = 'Modul ' . $meeting->meeting_number;
+            }
+
+            $columns[] = 'Post-Test';
+            $columns[] = 'Delta (Post - Pre)';
+            $columns[] = 'N-Gain Score (%)';
+
+            fputcsv($file, $columns);
+
+            $preTest = $course->preTest ?: Quiz::whereIn('course_meeting_id', $course->meetings->pluck('id'))->where('type', 'pre_test')->first();
+            $postTest = $course->postTest ?: Quiz::whereIn('course_meeting_id', $course->meetings->pluck('id'))->where('type', 'post_test')->first();
+
+            foreach ($course->students as $index => $student) {
+                $group = ucfirst($student->pivot->group ?? 'Eksperimen');
+                $preScore = $preTest ? $preTest->getFinalScoreFor($student) : null;
+                $postScore = $postTest ? $postTest->getFinalScoreFor($student) : null;
+
+                $row = [
+                    $index + 1,
+                    $student->nim ?? 'N/A',
+                    $student->name,
+                    $student->email,
+                    $group,
+                    $preScore !== null ? round($preScore, 1) : '-',
+                ];
+
+                foreach ($course->meetings as $meeting) {
+                    $modulQuiz = Quiz::where('course_meeting_id', $meeting->id)
+                        ->where('type', 'modul_test')
+                        ->first();
+                    $modulScore = $modulQuiz ? $modulQuiz->getFinalScoreFor($student) : null;
+                    $row[] = $modulScore !== null ? round($modulScore, 1) : '-';
+                }
+
+                $row[] = $postScore !== null ? round($postScore, 1) : '-';
+
+                // Delta & N-Gain Calculation
+                if ($preScore !== null && $postScore !== null) {
+                    $delta = $postScore - $preScore;
+                    $row[] = round($delta, 1);
+
+                    if (100 - $preScore > 0) {
+                        $nGain = ($postScore - $preScore) / (100 - $preScore);
+                        $row[] = round($nGain * 100, 1) . '%';
+                    } else {
+                        $row[] = '100%';
+                    }
+                } else {
+                    $row[] = '-';
+                    $row[] = '-';
+                }
+
+                fputcsv($file, $row);
             }
 
             fclose($file);

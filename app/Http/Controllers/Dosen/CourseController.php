@@ -168,6 +168,19 @@ class CourseController extends Controller
         return redirect()->route('dosen.courses.index')->with('success', "Course '{$course->name}' berhasil dihapus.");
     }
 
+    public function toggleStudentGroup(Request $request, Course $course, User $student)
+    {
+        $this->ensureAuth();
+        $this->authorizeCourse($course);
+
+        $currentGroup = $course->students()->where('user_id', $student->id)->first()?->pivot->group ?? 'eksperimen';
+        $newGroup = $currentGroup === 'kontrol' ? 'eksperimen' : 'kontrol';
+
+        $course->students()->updateExistingPivot($student->id, ['group' => $newGroup]);
+
+        return back()->with('success', "Kelompok riset {$student->name} berhasil diubah menjadi Kelas " . ucfirst($newGroup));
+    }
+
     private function authorizeCourse(Course $course)
     {
         if (!Auth::check()) {
