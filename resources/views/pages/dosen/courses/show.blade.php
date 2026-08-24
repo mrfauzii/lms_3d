@@ -51,6 +51,10 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
             Struktur Pembelajaran (1–16 Pertemuan)
         </button>
+        <button @click="activeTab = 'research'" :class="activeTab === 'research' ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 font-bold' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 font-medium'" class="pb-3 border-b-2 text-sm transition px-1 flex items-center gap-2">
+            <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            📊 Matriks Riset Evaluasi (Pre, Modul, Post)
+        </button>
         <button @click="activeTab = 'overview'" :class="activeTab === 'overview' ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 font-bold' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 font-medium'" class="pb-3 border-b-2 text-sm transition px-1 flex items-center gap-2">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             Overview & Deskripsi
@@ -66,6 +70,101 @@
                 <span class="px-1.5 py-0.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 rounded-full text-[10px] font-bold">{{ $course->courseTeachers->count() + 1 }}</span>
             @endif
         </a>
+    </div>
+
+    <!-- TAB: MATRIKS RISET EVALUASI (PRE-TEST, MODUL TESTS, POST-TEST) -->
+    <div x-show="activeTab === 'research'" class="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs space-y-6">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-gray-100 dark:border-gray-700">
+            <div>
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    Matriks Riset Evaluasi Pembelajaran (Pre-Test, Modul Tests, Post-Test)
+                </h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Rekapitulasi perbandingan skor Pre-Test & Post-Test identik untuk Kelas Kontrol vs Kelas Eksperimen (Penggunaan Web AR 3D).
+                </p>
+            </div>
+            <a href="{{ route('dosen.courses.research-matrix.export', $course) }}" class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition shadow-xs">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Export Matriks (CSV/Excel)
+            </a>
+        </div>
+
+        <!-- Matrix Table -->
+        <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-xl">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                    <tr class="bg-gray-50 dark:bg-gray-900/60 text-gray-700 dark:text-gray-300 font-bold border-b border-gray-200 dark:border-gray-700">
+                        <th class="p-3">No</th>
+                        <th class="p-3">NIM</th>
+                        <th class="p-3">Nama Mahasiswa</th>
+                        <th class="p-3 text-center">Kelompok Perlakuan</th>
+                        <th class="p-3 text-center bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200">Pre-Test</th>
+                        @foreach($course->meetings->take(5) as $m)
+                            <th class="p-3 text-center">Modul {{ $m->meeting_number }}</th>
+                        @endforeach
+                        <th class="p-3 text-center bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200">Post-Test</th>
+                        <th class="p-3 text-center bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200">N-Gain Score</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50">
+                    @forelse($course->students as $idx => $st)
+                        @php
+                            $group = $st->pivot->group ?? 'eksperimen';
+                            $preQuiz = $course->preTest ?: \App\Models\Quiz::whereIn('course_meeting_id', $course->meetings->pluck('id'))->where('type', 'pre_test')->first();
+                            $postQuiz = $course->postTest ?: \App\Models\Quiz::whereIn('course_meeting_id', $course->meetings->pluck('id'))->where('type', 'post_test')->first();
+                            $preScore = $preQuiz ? $preQuiz->getFinalScoreFor($st) : null;
+                            $postScore = $postQuiz ? $postQuiz->getFinalScoreFor($st) : null;
+                            $nGain = null;
+                            if ($preScore !== null && $postScore !== null && (100 - $preScore) > 0) {
+                                $nGain = round((($postScore - $preScore) / (100 - $preScore)) * 100, 1);
+                            }
+                        @endphp
+                        <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition">
+                            <td class="p-3 font-semibold text-gray-500">{{ $idx + 1 }}</td>
+                            <td class="p-3 font-mono font-bold text-gray-700 dark:text-gray-300">{{ $st->nim ?? '-' }}</td>
+                            <td class="p-3 font-bold text-gray-900 dark:text-white">{{ $st->name }}</td>
+                            <td class="p-3 text-center">
+                                <form action="{{ route('dosen.courses.enrollments.toggle-group', [$course, $st]) }}" method="POST" class="inline">
+                                    @csrf
+                                    <button type="submit" title="Klik untuk mengubah kelompok perlakuan" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition shadow-2xs {{ $group === 'eksperimen' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 hover:bg-indigo-200' : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200' }}">
+                                        {{ $group === 'eksperimen' ? '✨ Eksperimen (AR 3D)' : '📘 Kontrol (Biasa)' }}
+                                    </button>
+                                </form>
+                            </td>
+                            <td class="p-3 text-center font-bold text-blue-600 dark:text-blue-400 bg-blue-50/40 dark:bg-blue-950/20">
+                                {{ $preScore !== null ? round($preScore, 1) : '-' }}
+                            </td>
+                            @foreach($course->meetings->take(5) as $m)
+                                @php
+                                    $mQuiz = $m->quizzes->where('type', 'modul_test')->first();
+                                    $mScore = $mQuiz ? $mQuiz->getFinalScoreFor($st) : null;
+                                @endphp
+                                <td class="p-3 text-center font-semibold text-gray-700 dark:text-gray-300">
+                                    {{ $mScore !== null ? round($mScore, 1) : '-' }}
+                                </td>
+                            @endforeach
+                            <td class="p-3 text-center font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/40 dark:bg-indigo-950/20">
+                                {{ $postScore !== null ? round($postScore, 1) : '-' }}
+                            </td>
+                            <td class="p-3 text-center font-extrabold bg-emerald-50/40 dark:bg-emerald-950/20">
+                                @if($nGain !== null)
+                                    <span class="{{ $nGain >= 70 ? 'text-emerald-600 dark:text-emerald-400' : ($nGain >= 30 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400') }}">
+                                        {{ $nGain }}%
+                                    </span>
+                                @else
+                                    <span class="text-gray-400">-</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="12" class="p-6 text-center text-gray-500">Belum ada mahasiswa terdaftar di mata kuliah ini.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <!-- TAB 1: OVERVIEW -->
@@ -320,52 +419,36 @@
                             <div x-data="{ selectedType: 'pre_test' }">
                                 @php
                                     $hasPreTest = $meeting->quizzes->where('type', 'pre_test')->first();
+                                    $hasModulTest = $meeting->quizzes->where('type', 'modul_test')->first();
                                     $hasPostTest = $meeting->quizzes->where('type', 'post_test')->first();
-                                    $quizCount = $meeting->quizzes->where('type', 'quiz')->count();
-                                    $utsCount = $meeting->quizzes->where('type', 'uts')->count();
-                                    $uasCount = $meeting->quizzes->where('type', 'uas')->count();
                                 @endphp
-                                <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Kuis *</label>
+                                <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Evaluasi / Ujian *</label>
                                 <select name="type" x-model="selectedType" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-xl font-semibold text-gray-900 dark:text-white shadow-2xs">
-                                    <option value="pre_test">1. Pre-Test (Pembuka Pertemuan)</option>
-                                    <option value="post_test">2. Post-Test (Evaluasi)</option>
-                                    <option value="quiz">3. Kuis</option>
-                                    <option value="uts">4. UTS</option>
-                                    <option value="uas">5. UAS</option>
+                                    <option value="pre_test">1. Pre-Test (Evaluasi Awal)</option>
+                                    <option value="modul_test">2. Modul Test (Ujian Pertemuan)</option>
+                                    <option value="post_test">3. Post-Test (Evaluasi Akhir)</option>
                                 </select>
 
-                                <!-- LIVE COLORFUL STATUS BADGES ROW -->
+                                <!-- LIVE STATUS BADGES ROW -->
                                 <div class="mt-2.5 space-y-1.5">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Status Kuis Pertemuan {{ $meeting->meeting_number }}:</span>
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Status Evaluasi Pertemuan {{ $meeting->meeting_number }}:</span>
                                     <div class="flex flex-wrap gap-1.5 text-[11px]">
                                         <!-- Pre-Test Badge -->
-                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $hasPreTest ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
+                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $hasPreTest ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
                                             <span>{{ $hasPreTest ? '✅' : '⚪' }} Pre-Test:</span>
-                                            <strong class="{{ $hasPreTest ? 'text-indigo-900 dark:text-indigo-200' : 'text-gray-400' }}">{{ $hasPreTest ? 'Sudah Ada' : 'Belum' }}</strong>
+                                            <strong class="{{ $hasPreTest ? 'text-blue-900 dark:text-blue-200' : 'text-gray-400' }}">{{ $hasPreTest ? 'Sudah Ada' : 'Belum' }}</strong>
+                                        </span>
+
+                                        <!-- Modul Test Badge -->
+                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $hasModulTest ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
+                                            <span>{{ $hasModulTest ? '✅' : '⚪' }} Modul Test:</span>
+                                            <strong class="{{ $hasModulTest ? 'text-emerald-900 dark:text-emerald-200' : 'text-gray-400' }}">{{ $hasModulTest ? 'Sudah Ada' : 'Belum' }}</strong>
                                         </span>
 
                                         <!-- Post-Test Badge -->
-                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $hasPostTest ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
+                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $hasPostTest ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
                                             <span>{{ $hasPostTest ? '✅' : '⚪' }} Post-Test:</span>
-                                            <strong class="{{ $hasPostTest ? 'text-purple-900 dark:text-purple-200' : 'text-gray-400' }}">{{ $hasPostTest ? 'Sudah Ada' : 'Belum' }}</strong>
-                                        </span>
-
-                                        <!-- Kuis Badge -->
-                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $quizCount > 0 ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
-                                            <span>{{ $quizCount > 0 ? '✅' : '⚪' }} Kuis:</span>
-                                            <strong class="{{ $quizCount > 0 ? 'text-blue-900 dark:text-blue-200' : 'text-gray-400' }}">{{ $quizCount > 0 ? $quizCount . ' Kuis' : 'Belum' }}</strong>
-                                        </span>
-
-                                        <!-- UTS Badge -->
-                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $utsCount > 0 ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
-                                            <span>{{ $utsCount > 0 ? '✅' : '⚪' }} UTS:</span>
-                                            <strong class="{{ $utsCount > 0 ? 'text-amber-900 dark:text-amber-200' : 'text-gray-400' }}">{{ $utsCount > 0 ? $utsCount . ' UTS' : 'Belum' }}</strong>
-                                        </span>
-
-                                        <!-- UAS Badge -->
-                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $uasCount > 0 ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
-                                            <span>{{ $uasCount > 0 ? '✅' : '⚪' }} UAS:</span>
-                                            <strong class="{{ $uasCount > 0 ? 'text-rose-900 dark:text-rose-200' : 'text-gray-400' }}">{{ $uasCount > 0 ? $uasCount . ' UAS' : 'Belum' }}</strong>
+                                            <strong class="{{ $hasPostTest ? 'text-indigo-900 dark:text-indigo-200' : 'text-gray-400' }}">{{ $hasPostTest ? 'Sudah Ada' : 'Belum' }}</strong>
                                         </span>
                                     </div>
                                 </div>
@@ -444,11 +527,8 @@
                                             <div>
                                                 <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Soal *</label>
                                                 <select name="initial_type" x-model="initQType" class="w-full mt-1 px-2.5 py-1.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl font-medium text-gray-900 dark:text-white">
-                                                    <option value="single_choice">Pilihan Ganda (1 Jawaban)</option>
-                                                    <option value="multiple_choice">Jawaban Berganda (Checkbox)</option>
-                                                    <option value="true_false">Benar / Salah (True/False)</option>
-                                                    <option value="short_answer">Isian Singkat (Kata Kunci)</option>
-                                                    <option value="essay">Esai / Uraian (Manual)</option>
+                                                    <option value="single_choice">Pilihan Ganda (Single Choice A, B, C, D)</option>
+                                                    <option value="multiple_choice">Pilihan Ganda (Multiple Choice Checkbox)</option>
                                                 </select>
                                             </div>
                                         </div>
@@ -543,11 +623,8 @@
                                                 <div>
                                                     <label class="font-bold">Tipe Soal *</label>
                                                     <select :name="'questions[' + index + '][type]'" x-model="qItem.type" class="w-full mt-1 px-2.5 py-1.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl font-medium text-gray-900 dark:text-white">
-                                                        <option value="single_choice">Pilihan Ganda (1 Jawaban)</option>
-                                                        <option value="multiple_choice">Jawaban Berganda (Checkbox)</option>
-                                                        <option value="true_false">Benar / Salah (True/False)</option>
-                                                        <option value="short_answer">Isian Singkat (Kata Kunci)</option>
-                                                        <option value="essay">Esai / Uraian (Manual)</option>
+                                                        <option value="single_choice">Pilihan Ganda (Single Choice A, B, C, D)</option>
+                                                        <option value="multiple_choice">Pilihan Ganda (Multiple Choice Checkbox)</option>
                                                     </select>
                                                 </div>
                                             </div>
@@ -588,25 +665,6 @@
                                                             <label class="flex items-center gap-1"><input type="checkbox" :name="'questions[' + index + '][correct_answers][]'" value="d"> D</label>
                                                         </div>
                                                     </div>
-                                                </div>
-                                            </template>
-
-                                            <!-- Extra True/False -->
-                                            <template x-if="qItem.type === 'true_false'">
-                                                <div class="w-48">
-                                                    <label class="font-bold">Kunci Jawaban Benar</label>
-                                                    <select :name="'questions[' + index + '][correct_answer]'" class="w-full mt-0.5 px-2 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl font-bold">
-                                                        <option value="true">Benar (True)</option>
-                                                        <option value="false">Salah (False)</option>
-                                                    </select>
-                                                </div>
-                                            </template>
-
-                                            <!-- Extra Short Answer -->
-                                            <template x-if="qItem.type === 'short_answer'">
-                                                <div>
-                                                    <label class="font-bold">Kata Kunci Jawaban Benar (Pisahkan dengan koma)</label>
-                                                    <input type="text" :name="'questions[' + index + '][short_answer_keywords]'" placeholder="Contoh: transmisi, gear" class="w-full mt-1 px-3 py-1.5 bg-gray-50 dark:bg-gray-700 border rounded-xl">
                                                 </div>
                                             </template>
 
@@ -655,7 +713,7 @@
                         <form x-show="showAddAssignment" x-collapse x-ref="addAssignmentForm" action="{{ route('dosen.meetings.assignments.store', $meeting) }}" method="POST" enctype="multipart/form-data" class="p-5 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl space-y-4 text-xs shadow-xs my-3">
                             @csrf
                             <div class="flex justify-between items-center pb-2 border-b border-amber-200 dark:border-amber-800">
-                                <h4 class="font-bold text-amber-900 dark:text-amber-200 text-sm">Buat Tugas Baru — Pertemuan {{ $meeting->meeting_number }}</h4>
+                                <h4 class="font-bold text-amber-900 dark:bg-amber-200 text-sm">Buat Tugas Baru — Pertemuan {{ $meeting->meeting_number }}</h4>
                                 <button type="button" @click="showAddAssignment = false" class="text-gray-400 hover:text-gray-600 font-bold text-lg">&times;</button>
                             </div>
                             <div>
@@ -1045,11 +1103,9 @@
                                                     <div>
                                                         <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Kuis *</label>
                                                         <select name="type" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl font-semibold">
-                                                            <option value="pre_test" {{ $quiz->type === 'pre_test' ? 'selected' : '' }}>1. Pre-Test (Pembuka Pertemuan)</option>
-                                                            <option value="post_test" {{ $quiz->type === 'post_test' ? 'selected' : '' }}>2. Post-Test (Evaluasi)</option>
-                                                            <option value="quiz" {{ $quiz->type === 'quiz' ? 'selected' : '' }}>3. Kuis</option>
-                                                            <option value="uts" {{ $quiz->type === 'uts' ? 'selected' : '' }}>4. UTS</option>
-                                                            <option value="uas" {{ $quiz->type === 'uas' ? 'selected' : '' }}>5. UAS</option>
+                                                            <option value="pre_test" {{ $quiz->type === 'pre_test' ? 'selected' : '' }}>1. Pre-Test (Evaluasi Awal)</option>
+                                                            <option value="modul_test" {{ $quiz->type === 'modul_test' ? 'selected' : '' }}>2. Modul Test (Ujian Pertemuan)</option>
+                                                            <option value="post_test" {{ $quiz->type === 'post_test' ? 'selected' : '' }}>3. Post-Test (Evaluasi Akhir)</option>
                                                         </select>
                                                     </div>
                                                     <div class="grid grid-cols-2 gap-3">
@@ -1194,11 +1250,8 @@
                                                         <div>
                                                             <label class="font-semibold">Tipe Soal *</label>
                                                             <select name="type" x-model="qType" class="w-full mt-1 px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded font-medium text-gray-900 dark:text-white">
-                                                                <option value="single_choice">Pilihan Ganda (1 Jawaban)</option>
-                                                                <option value="multiple_choice">Jawaban Berganda (Checkbox)</option>
-                                                                <option value="true_false">Benar / Salah (True/False)</option>
-                                                                <option value="short_answer">Isian Singkat (Kata Kunci)</option>
-                                                                <option value="essay">Esai / Uraian (Manual)</option>
+                                                                 <option value="single_choice">Pilihan Ganda (Single Choice A, B, C, D)</option>
+                                                                 <option value="multiple_choice">Pilihan Ganda (Multiple Choice Checkbox)</option>
                                                             </select>
                                                         </div>
                                                     </div>
@@ -1270,30 +1323,6 @@
                                                         </div>
                                                     </template>
 
-                                                    <!-- True / False -->
-                                                    <template x-if="qType === 'true_false'">
-                                                        <div class="w-48">
-                                                            <label class="font-semibold">Kunci Jawaban Benar *</label>
-                                                            <select name="correct_answer" required class="w-full mt-0.5 px-2 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                                <option value="true">Benar (True)</option>
-                                                                <option value="false">Salah (False)</option>
-                                                            </select>
-                                                        </div>
-                                                    </template>
-
-                                                    <!-- Short Answer -->
-                                                    <template x-if="qType === 'short_answer'">
-                                                        <div>
-                                                            <label class="font-semibold">Kata Kunci Jawaban Benar (Pisahkan dengan koma jika ada opsi padanan kata) *</label>
-                                                            <input type="text" name="short_answer_keywords" required placeholder="Contoh: internet, dunia maya, web" class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-800 border rounded">
-                                                        </div>
-                                                    </template>
-
-                                                    <!-- Essay -->
-                                                    <template x-if="qType === 'essay'">
-                                                        <p class="text-xs text-gray-500 italic">Soal esai membutuhkan penilaian manual oleh Dosen setelah kuis diselesaikan mahasiswa.</p>
-                                                    </template>
-
                                                     <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-200 dark:border-gray-600">
                                                         <div class="col-span-2">
                                                             <label class="font-semibold">Pembahasan / Explanation (Opsional)</label>
@@ -1353,11 +1382,8 @@
                                                                         <div>
                                                                             <label class="font-semibold">Tipe Soal *</label>
                                                                             <select name="type" x-model="qType" class="w-full mt-1 px-2.5 py-1.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded font-medium text-gray-900 dark:text-white">
-                                                                                <option value="single_choice">Pilihan Ganda (1 Jawaban)</option>
-                                                                                <option value="multiple_choice">Jawaban Berganda (Checkbox)</option>
-                                                                                <option value="true_false">Benar / Salah (True/False)</option>
-                                                                                <option value="short_answer">Isian Singkat (Kata Kunci)</option>
-                                                                                <option value="essay">Esai / Uraian (Manual)</option>
+                                                                                 <option value="single_choice">Pilihan Ganda (Single Choice A, B, C, D)</option>
+                                                                                 <option value="multiple_choice">Pilihan Ganda (Multiple Choice Checkbox)</option>
                                                                             </select>
                                                                         </div>
                                                                     </div>

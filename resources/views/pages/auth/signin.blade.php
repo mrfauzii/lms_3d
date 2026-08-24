@@ -28,13 +28,13 @@
                             <!-- Demo Accounts Quick Login Buttons -->
                             <div class="mb-5 space-y-3">
                                 <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Login Cepat Akun Demo</label>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <form method="POST" action="{{ route('signin') }}">
                                         @csrf
-                                        <input type="hidden" name="email" value="student1@lms.ac.id">
+                                        <input type="hidden" name="email" value="admin@lms.ac.id">
                                         <input type="hidden" name="password" value="password">
-                                        <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-xs font-bold text-white transition-colors hover:bg-indigo-700 shadow-md cursor-pointer">
-                                            🎓 Demo Mahasiswa
+                                        <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-purple-600 px-3 py-2.5 text-xs font-bold text-white transition-colors hover:bg-purple-700 shadow-md cursor-pointer">
+                                            👑 Demo Admin
                                         </button>
                                     </form>
 
@@ -42,8 +42,17 @@
                                         @csrf
                                         <input type="hidden" name="email" value="dosen@lms.ac.id">
                                         <input type="hidden" name="password" value="password">
-                                        <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-bold text-white transition-colors hover:bg-emerald-700 shadow-md cursor-pointer">
+                                        <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white transition-colors hover:bg-emerald-700 shadow-md cursor-pointer">
                                             👨‍🏫 Demo Dosen
+                                        </button>
+                                    </form>
+
+                                    <form method="POST" action="{{ route('signin') }}">
+                                        @csrf
+                                        <input type="hidden" name="email" value="student1@lms.ac.id">
+                                        <input type="hidden" name="password" value="password">
+                                        <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2.5 text-xs font-bold text-white transition-colors hover:bg-indigo-700 shadow-md cursor-pointer">
+                                            🎓 Demo Mahasiswa
                                         </button>
                                     </form>
                                 </div>

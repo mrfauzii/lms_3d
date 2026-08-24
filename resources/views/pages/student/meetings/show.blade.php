@@ -237,19 +237,16 @@
                                 @php
                                     $isQDone = $qItem->isCompletedBy(Auth::user());
                                     $qTypeLabel = match($qItem->type) {
-                                        'pre_test' => 'Pre-Test (Pembuka Pertemuan)',
-                                        'post_test' => 'Post-Test (Evaluasi)',
-                                        'quiz' => 'Kuis',
-                                        'uts' => 'UTS',
-                                        'uas' => 'UAS',
+                                        'pre_test' => 'Pre-Test',
+                                        'modul_test' => 'Modul Test',
+                                        'post_test' => 'Post-Test',
                                         default => strtoupper(str_replace('_', ' ', $qItem->type))
                                     };
                                     $qBadgeClass = match($qItem->type) {
-                                        'pre_test' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300',
-                                        'post_test' => 'bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-300',
-                                        'uts' => 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
-                                        'uas' => 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300',
-                                        default => 'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300'
+                                        'pre_test' => 'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300',
+                                        'modul_test' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
+                                        'post_test' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300',
+                                        default => 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
                                     };
                                 @endphp
                                 <div class="p-4 border border-gray-200 dark:border-gray-700 rounded-xl space-y-2">
