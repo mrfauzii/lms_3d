@@ -152,43 +152,15 @@ class LmsSeeder extends Seeder
                 'permissions' => \App\Models\CourseTeacher::getDefaultPermissions('co_teacher'),
             ]);
 
-            // Question Bank Collections setup
-            if ($course->code === 'TMS101') {
-                \App\Models\QuestionBankCollection::firstOrCreate([
-                    'course_id' => $course->id,
-                    'name' => 'Bank Soal UTS 2026/2027',
-                ], [
-                    'description' => 'Koleksi butir soal Ujian Tengah Semester mata kuliah Teknik Mesin Dasar.',
-                    'owner_id' => $dosen->id,
-                    'visibility' => 'shared',
-                ]);
-                \App\Models\QuestionBankCollection::firstOrCreate([
-                    'course_id' => $course->id,
-                    'name' => 'Bank Soal Post-Test & Latihan',
-                ], [
-                    'description' => 'Koleksi soal latihan mandiri dan evaluasi pertemuan mingguan.',
-                    'owner_id' => $dosen2->id,
-                    'visibility' => 'shared',
-                ]);
-            } elseif ($course->code === 'TMS202') {
-                \App\Models\QuestionBankCollection::firstOrCreate([
-                    'course_id' => $course->id,
-                    'name' => 'Bank Soal Elemen Transmisi',
-                ], [
-                    'description' => 'Koleksi soal seputar poros, pasak, bantalan, dan roda gigi.',
-                    'owner_id' => $dosen2->id,
-                    'visibility' => 'shared',
-                ]);
-            } elseif ($course->code === 'TMS303') {
-                \App\Models\QuestionBankCollection::firstOrCreate([
-                    'course_id' => $course->id,
-                    'name' => 'Bank Soal Termodinamika & Kalor',
-                ], [
-                    'description' => 'Koleksi soal siklus energi, hukum termodinamika, dan perpindahan panas.',
-                    'owner_id' => $dosen->id,
-                    'visibility' => 'shared',
-                ]);
-            }
+            // Question Bank Collection setup per course
+            \App\Models\QuestionBankCollection::firstOrCreate([
+                'course_id' => $course->id,
+            ], [
+                'name' => "Koleksi Soal {$course->code} - {$course->name}",
+                'description' => "Koleksi butir soal resmi mata kuliah {$course->name} ({$course->code}).",
+                'owner_id' => $dosen->id,
+                'visibility' => 'shared',
+            ]);
 
             // Enroll all demo students to published courses with research group pivot
             foreach ($students as $stIndex => $st) {

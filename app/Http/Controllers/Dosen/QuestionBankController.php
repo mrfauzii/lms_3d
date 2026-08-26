@@ -33,6 +33,22 @@ class QuestionBankController extends Controller
             $courses = Course::orderBy('name')->get();
         }
 
+        // Auto-ensure a QuestionBankCollection exists for each course & sync unassigned questions
+        foreach ($courses as $c) {
+            $col = QuestionBankCollection::firstOrCreate([
+                'course_id' => $c->id,
+            ], [
+                'name' => "Koleksi Soal {$c->code} - {$c->name}",
+                'description' => "Bank Soal resmi mata kuliah {$c->name} ({$c->code}).",
+                'owner_id' => $user ? $user->id : $c->teacher_id,
+                'visibility' => 'shared',
+            ]);
+
+            QuestionBank::where('course_id', $c->id)
+                ->whereNull('collection_id')
+                ->update(['collection_id' => $col->id]);
+        }
+
         $selectedCourseId = $request->input('course_id');
         $selectedCollectionId = $request->input('collection_id');
         $selectedCategory = $request->input('category');
@@ -175,12 +191,26 @@ class QuestionBankController extends Controller
             ], fn($opt) => !empty($opt['text'])));
         }
 
-        $correctAnswers = array_values((array) ($request->input('correct_answers') ?? [$request->input('correct_answer', 'a')]));
+        $collectionId = $validated['collection_id'] ?? null;
+        if (!$collectionId && !empty($validated['course_id'])) {
+            $courseObj = Course::find($validated['course_id']);
+            if ($courseObj) {
+                $col = QuestionBankCollection::firstOrCreate([
+                    'course_id' => $courseObj->id,
+                ], [
+                    'name' => "Koleksi Soal {$courseObj->code} - {$courseObj->name}",
+                    'description' => "Bank Soal resmi mata kuliah {$courseObj->name} ({$courseObj->code}).",
+                    'owner_id' => Auth::id() ?: $courseObj->teacher_id,
+                    'visibility' => 'shared',
+                ]);
+                $collectionId = $col->id;
+            }
+        }
 
         QuestionBank::create([
             'course_id' => $validated['course_id'],
             'course_meeting_id' => $validated['course_meeting_id'] ?? null,
-            'collection_id' => $validated['collection_id'] ?? null,
+            'collection_id' => $collectionId,
             'category' => $validated['category'],
             'difficulty' => $validated['difficulty'],
             'status' => $validated['status'] ?? 'approved',

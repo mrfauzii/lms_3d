@@ -194,6 +194,15 @@ class QuestionBankSeeder extends Seeder
                 ],
             ];
 
+            $col1 = \App\Models\QuestionBankCollection::firstOrCreate([
+                'course_id' => $course1->id,
+            ], [
+                'name' => "Koleksi Soal {$course1->code} - {$course1->name}",
+                'description' => "Bank Soal resmi mata kuliah {$course1->name} ({$course1->code}).",
+                'owner_id' => $dosen1?->id,
+                'visibility' => 'shared',
+            ]);
+
             foreach ($questionsTMS101 as $q) {
                 QuestionBank::updateOrCreate(
                     [
@@ -201,6 +210,7 @@ class QuestionBankSeeder extends Seeder
                         'question' => $q['question'],
                     ],
                     array_merge($q, [
+                        'collection_id' => $col1->id,
                         'created_by' => $dosen1?->id,
                         'status' => 'approved',
                     ])
@@ -250,6 +260,15 @@ class QuestionBankSeeder extends Seeder
                 ],
             ];
 
+            $col2 = \App\Models\QuestionBankCollection::firstOrCreate([
+                'course_id' => $course2->id,
+            ], [
+                'name' => "Koleksi Soal {$course2->code} - {$course2->name}",
+                'description' => "Bank Soal resmi mata kuliah {$course2->name} ({$course2->code}).",
+                'owner_id' => $dosen2?->id,
+                'visibility' => 'shared',
+            ]);
+
             foreach ($questionsTMS202 as $q) {
                 QuestionBank::updateOrCreate(
                     [
@@ -257,6 +276,7 @@ class QuestionBankSeeder extends Seeder
                         'question' => $q['question'],
                     ],
                     array_merge($q, [
+                        'collection_id' => $col2->id,
                         'created_by' => $dosen2?->id,
                         'status' => 'approved',
                     ])

@@ -159,17 +159,9 @@
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Kelola repositori butir soal terpusat per mata kuliah, koleksi, taksonomi, kolaborasi tim dosen, & random sampling.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
-            <button @click="showGeneratePrePostModal = true" class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold rounded-xl text-xs sm:text-sm transition shadow-sm">
+            <button @click="showGeneratePrePostModal = true" class="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-xl text-xs sm:text-sm transition shadow-sm">
                 <svg class="w-4 h-4 text-amber-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.381z" clip-rule="evenodd"/></svg>
-                ⚡ Generate Pre & Post-Test Terpadu
-            </button>
-            <button @click="showCreateCollectionModal = true" class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-medium rounded-xl text-xs sm:text-sm transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
-                + Buat Koleksi
-            </button>
-            <button @click="showRandomSampleModal = true" class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 font-medium rounded-xl text-xs sm:text-sm transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L5.6 15.12a2 2 0 00-1.022.547l-1.398 1.4A2 2 0 004.59 20.5h14.82a2 2 0 001.414-3.414l-1.396-1.4z"/></svg>
-                🎲 Random Sample
+                Generate Pre & Post-Test
             </button>
             <button @click="showImportFromQuizModal = true" class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium rounded-xl text-xs sm:text-sm transition">
                 <svg class="w-4 h-4 text-gray-500 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
@@ -225,11 +217,8 @@
         <div class="flex items-center justify-between">
             <h3 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
                 <svg class="w-4 h-4 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                Koleksi Bank Soal (Collections)
+                Koleksi Bank Soal per Mata Kuliah
             </h3>
-            <button @click="showCreateCollectionModal = true" class="text-xs text-purple-600 hover:text-purple-700 dark:text-purple-400 font-semibold flex items-center gap-1">
-                + Tambah Koleksi Baru
-            </button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -391,11 +380,6 @@
                                 <span class="px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 rounded-lg text-[10px] font-bold">
                                     {{ $qb->course->code ?? 'TMS' }}
                                 </span>
-                                @if($qb->collection)
-                                    <span class="px-2 py-0.5 bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 rounded-lg text-[10px] font-semibold flex items-center gap-1">
-                                        📂 {{ $qb->collection->name }}
-                                    </span>
-                                @endif
                                 <span class="px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-[10px] font-medium">
                                     {{ $qb->category }}
                                 </span>
@@ -489,38 +473,55 @@
                     <!-- Footer Actions -->
                     <div class="pt-3 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between text-xs text-gray-500">
                         <span>Bobot: <strong class="text-gray-800 dark:text-gray-200">{{ $qb->weight }} Poin</strong></span>
-                        <div class="flex items-center gap-1.5">
-                            <button @click="openItemAnalysisModal({{ $qb->id }})" class="px-2 py-1 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 font-medium rounded-lg text-xs transition flex items-center gap-1">
-                                📈 Analisis
-                            </button>
-                            <button @click="openReviewModal({{ json_encode($qb) }})" class="px-2 py-1 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-medium rounded-lg text-xs transition">
-                                Review
-                            </button>
-                            <form method="POST" action="{{ route('dosen.question-banks.duplicate', $qb->id) }}" class="inline">
-                                @csrf
-                                <button type="submit" class="px-2 py-1 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-medium rounded-lg text-xs transition">
-                                    Duplikasi
-                                </button>
-                            </form>
-                            <button @click="openEditModal({{ json_encode($qb) }})" class="px-2 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-medium rounded-lg text-xs transition">
+                        <div class="flex items-center gap-2">
+                            <!-- Main Edit Button -->
+                            <button @click="openEditModal({{ json_encode($qb) }})" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-2xs">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                 Edit
                             </button>
-                            <form id="delete-qb-form-{{ $qb->id }}" method="POST" action="{{ route('dosen.question-banks.destroy', $qb->id) }}" class="inline">
-                                @csrf
-                                @method('DELETE')
-                                <button type="button"
-                                        @click="$dispatch('open-confirm-modal', {
-                                            title: 'Konfirmasi Hapus Soal',
-                                            message: 'Apakah Anda yakin ingin menghapus soal ini dari Bank Soal?',
-                                            confirmText: 'Ya, Hapus Soal',
-                                            cancelText: 'Batal',
-                                            type: 'danger',
-                                            formId: 'delete-qb-form-{{ $qb->id }}'
-                                        })"
-                                        class="px-2 py-1 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 font-medium rounded-lg text-xs transition cursor-pointer">
-                                    Hapus
+
+                            <!-- More Options Kebab Dropdown (⋮) -->
+                            <div class="relative" x-data="{ openMenu: false }">
+                                <button @click="openMenu = !openMenu" @click.outside="openMenu = false" type="button" class="p-1.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-xl text-xs font-bold transition flex items-center justify-center cursor-pointer" title="Opsi Lainnya">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
                                 </button>
-                            </form>
+
+                                <div x-show="openMenu" x-transition x-cloak class="absolute right-0 bottom-full mb-2 w-48 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 py-1.5 z-30 space-y-0.5">
+                                    <button @click="openItemAnalysisModal({{ $qb->id }}); openMenu = false" class="w-full px-3 py-2 text-left text-xs font-medium text-purple-700 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/40 flex items-center gap-2 transition">
+                                        <span>📊</span> Analisis Butir Soal
+                                    </button>
+                                    
+                                    <button @click="openReviewModal({{ json_encode($qb) }}); openMenu = false" class="w-full px-3 py-2 text-left text-xs font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 flex items-center gap-2 transition">
+                                        <span>👁</span> Review Soal
+                                    </button>
+
+                                    <form method="POST" action="{{ route('dosen.question-banks.duplicate', $qb->id) }}">
+                                        @csrf
+                                        <button type="submit" @click="openMenu = false" class="w-full px-3 py-2 text-left text-xs font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 flex items-center gap-2 transition">
+                                            <span>📋</span> Duplikasi Soal
+                                        </button>
+                                    </form>
+
+                                    <div class="border-t border-gray-100 dark:border-gray-700/60 my-1"></div>
+
+                                    <form id="delete-qb-form-{{ $qb->id }}" method="POST" action="{{ route('dosen.question-banks.destroy', $qb->id) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="button"
+                                                @click="openMenu = false; $dispatch('open-confirm-modal', {
+                                                    title: 'Konfirmasi Hapus Soal',
+                                                    message: 'Apakah Anda yakin ingin menghapus soal ini dari Bank Soal?',
+                                                    confirmText: 'Ya, Hapus Soal',
+                                                    cancelText: 'Batal',
+                                                    type: 'danger',
+                                                    formId: 'delete-qb-form-{{ $qb->id }}'
+                                                })"
+                                                class="w-full px-3 py-2 text-left text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 transition cursor-pointer">
+                                            <span>🗑</span> Hapus Soal
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
