@@ -50,7 +50,8 @@
 
             <!-- Logo (mobile only) -->
             <a href="/" class="xl:hidden flex items-center">
-                <img src="{{ asset('images/logo/lms-teknik-mesin-logo.png') }}" alt="LMS Teknik Mesin Logo" class="h-9 w-auto object-contain" />
+                <img src="{{ asset('images/logo/lms-teknik-mesin-logo.png') }}" alt="LMS Teknik Mesin Logo" class="dark:hidden h-9 w-auto object-contain" />
+                <img src="{{ asset('images/logo/lms-teknik-mesin-logo-dark.png') }}" alt="LMS Teknik Mesin Logo" class="hidden dark:block h-9 w-auto object-contain" />
             </a>
 
             <!-- Application Menu Toggle (mobile only) -->

@@ -121,7 +121,9 @@
         'justify-center'">
         <a href="/" class="flex items-center justify-center w-full">
             <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                src="{{ asset('images/logo/lms-teknik-mesin-logo.png') }}" alt="LMS Teknik Mesin Logo" class="h-20 w-auto max-w-[240px] object-contain transition-all duration-200" />
+                src="{{ asset('images/logo/lms-teknik-mesin-logo.png') }}" alt="LMS Teknik Mesin Logo" class="dark:hidden h-20 w-auto max-w-[240px] object-contain transition-all duration-200" />
+            <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
+                src="{{ asset('images/logo/lms-teknik-mesin-logo-dark.png') }}" alt="LMS Teknik Mesin Logo" class="hidden dark:block h-20 w-auto max-w-[240px] object-contain transition-all duration-200" />
             <img x-show="!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen"
                 src="{{ asset('images/logo/lms-teknik-mesin-icon.png') }}" alt="LMS Teknik Mesin Icon" class="h-12 w-12 object-contain transition-all duration-200" />
         </a>
