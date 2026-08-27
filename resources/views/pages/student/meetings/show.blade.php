@@ -3,12 +3,20 @@
 @section('content')
 <div class="space-y-6" x-data="{
     active3dModal: null,
+    activeMarkerModal: null,
     open3dModal(asset) {
         this.active3dModal = asset;
         this.logArInteraction(asset.id, 'preview_3d');
     },
     close3dModal() {
         this.active3dModal = null;
+    },
+    openMarkerModal(asset) {
+        this.activeMarkerModal = asset;
+        this.logArInteraction(asset.id, 'preview_marker');
+    },
+    closeMarkerModal() {
+        this.activeMarkerModal = null;
     },
     logArInteraction(assetId, type) {
         fetch('/student/ar/' + assetId + '/log-interaction', {
@@ -175,10 +183,30 @@
 
                                                         <h4 class="text-sm font-extrabold text-gray-900 dark:text-white">{{ $arAsset->title }}</h4>
 
-                                                        <!-- Large Clear Marker Image Container -->
-                                                        <div class="w-full h-56 sm:h-64 bg-white dark:bg-gray-900 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 flex items-center justify-center p-3 shadow-inner">
+                                                        <!-- Interactive HD Marker Image Preview Container -->
+                                                        <div @click="openMarkerModal({
+                                                                id: '{{ $arAsset->id }}',
+                                                                title: '{{ addslashes($arAsset->title) }}',
+                                                                markerUrl: '{{ Storage::url($arAsset->marker_image_path) }}',
+                                                                patternUrl: '{{ Storage::url($arAsset->pattern_file_path) }}',
+                                                                modelUrl: '{{ Storage::url($arAsset->model_file_path) }}',
+                                                                downloadUrl: '{{ route('student.ar.download', [$arAsset, 'marker']) }}'
+                                                             })" 
+                                                             class="group relative w-full h-56 sm:h-64 bg-slate-950 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 flex items-center justify-center p-1 shadow-inner cursor-pointer select-none">
+                                                            
                                                             @if($arAsset->marker_image_path)
-                                                                <img src="{{ Storage::url($arAsset->marker_image_path) }}" alt="Marker {{ $arAsset->title }}" class="w-full h-full object-contain">
+                                                                <!-- Marker Image (Fills ~90% container for maximum visibility) -->
+                                                                <img src="{{ Storage::url($arAsset->marker_image_path) }}" 
+                                                                     alt="Marker {{ $arAsset->title }}" 
+                                                                     class="w-full h-full object-contain p-1.5 transition-transform duration-300 group-hover:scale-105 group-hover:blur-[2px]">
+
+                                                                <!-- Hover Overlay with Solid Button -->
+                                                                <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center justify-center p-4">
+                                                                    <span class="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs rounded-xl shadow-xl border border-purple-400/40 transform -translate-y-1 group-hover:translate-y-0 transition-all duration-300 flex items-center gap-2">
+                                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
+                                                                        Perbesar Marker
+                                                                    </span>
+                                                                </div>
                                                             @else
                                                                 <span class="text-xs text-gray-400">Marker Image Tidak Tersedia</span>
                                                             @endif
@@ -399,13 +427,90 @@
                     <span x-text="isPlaying ? '⏹️ Stop Animasi' : '▶️ Start Animasi'"></span>
                 </button>
             </div>
-            <div class="flex justify-between items-center text-xs text-gray-400">
+            <div class="flex justify-between items-center text-xs text-gray-500 dark:text-gray-300">
                 <span>💡 Gunakan kursor mouse / sentuhan layar HP untuk memutar 360°, zoom, dan pan.</span>
                 <button @click="close3dModal()" type="button" class="px-4 py-1.5 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-bold rounded-lg transition">Tutup</button>
             </div>
         </div>
     </div>
 </template>
+
+
+    <!-- POPUP MODAL 2: HD MARKER LIGHTBOX MODAL -->
+    <template x-teleport="body">
+        <div x-show="activeMarkerModal !== null" x-cloak class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-6 overflow-y-auto">
+            <div @click.away="closeMarkerModal()" class="relative bg-white dark:bg-gray-800 rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl border border-gray-200 dark:border-gray-700 my-auto overflow-hidden">
+                
+                <!-- Close Button -->
+                <button @click="closeMarkerModal()" type="button" class="absolute right-4 top-4 text-gray-400 hover:text-gray-600 dark:hover:text-white p-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition cursor-pointer">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+
+                <!-- Modal Header -->
+                <div class="flex items-center gap-2 pr-8">
+                    <span class="px-2.5 py-0.5 text-xs font-extrabold bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200 rounded-lg uppercase">Marker HD</span>
+                    <h3 class="text-lg font-extrabold text-gray-900 dark:text-white" x-text="activeMarkerModal ? activeMarkerModal.title : ''"></h3>
+                </div>
+
+                <!-- Large High Definition Marker Preview Display -->
+                <div class="w-full bg-slate-900 dark:bg-slate-950 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center gap-3 shadow-inner">
+                    <div class="w-full max-w-[420px] aspect-square bg-white p-2 rounded-xl border-4 border-slate-800 shadow-2xl overflow-hidden flex items-center justify-center">
+                        <img :src="activeMarkerModal ? activeMarkerModal.markerUrl : ''" 
+                             :alt="activeMarkerModal ? activeMarkerModal.title : 'Marker HD'"
+                             class="w-full h-full object-contain">
+                    </div>
+                    <span class="text-xs font-extrabold text-purple-900 dark:text-purple-200 bg-purple-100 dark:bg-purple-950/90 px-3.5 py-1.5 rounded-full border border-purple-300 dark:border-purple-600/50 flex items-center gap-1.5 shadow-xs text-center">
+                        💡 Siap Dinisikan: Arahkan Kamera HP ke Gambar Marker di Atas
+                    </span>
+                </div>
+
+                <!-- Panduan 3 Langkah Scan AR -->
+                <div class="grid grid-cols-3 gap-2 text-center p-3.5 bg-purple-50 dark:bg-purple-900/40 rounded-2xl border border-purple-200 dark:border-purple-700/60 text-xs">
+                    <div class="space-y-1">
+                        <span class="w-6 h-6 rounded-full bg-purple-600 text-white font-black inline-flex items-center justify-center text-xs shadow-xs">1</span>
+                        <p class="font-extrabold text-gray-900 dark:text-white text-[12px]">Tampilkan Marker</p>
+                        <p class="text-[11px] font-medium text-gray-600 dark:text-purple-200">Di layar laptop ini atau cetak</p>
+                    </div>
+                    <div class="space-y-1">
+                        <span class="w-6 h-6 rounded-full bg-purple-600 text-white font-black inline-flex items-center justify-center text-xs shadow-xs">2</span>
+                        <p class="font-extrabold text-gray-900 dark:text-white text-[12px]">Buka Kamera AR</p>
+                        <p class="text-[11px] font-medium text-gray-600 dark:text-purple-200">Gunakan browser HP Anda</p>
+                    </div>
+                    <div class="space-y-1">
+                        <span class="w-6 h-6 rounded-full bg-purple-600 text-white font-black inline-flex items-center justify-center text-xs shadow-xs">3</span>
+                        <p class="font-extrabold text-gray-900 dark:text-white text-[12px]">Scan & Lihat 3D</p>
+                        <p class="text-[11px] font-medium text-gray-600 dark:text-purple-200">Arahkan kamera ke marker</p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <!-- Open AR Camera Tab Button -->
+                        <a :href="activeMarkerModal ? ('/student/ar/camera-frame?pattern=' + encodeURIComponent(activeMarkerModal.patternUrl) + '&model=' + encodeURIComponent(activeMarkerModal.modelUrl) + '&ar_asset_id=' + activeMarkerModal.id) : '#'"
+                           target="_blank"
+                           @click="if(activeMarkerModal) logArInteraction(activeMarkerModal.id, 'ar_scan')"
+                           class="py-2.5 px-4 bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs rounded-xl transition shadow-sm flex items-center justify-center gap-1.5 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+                            📷 Buka Kamera AR ↗
+                        </a>
+
+                        <!-- Download Marker Button -->
+                        <a :href="activeMarkerModal ? activeMarkerModal.downloadUrl : '#'"
+                           class="py-2.5 px-4 bg-indigo-50 dark:bg-indigo-900/60 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-200 font-extrabold text-xs rounded-xl transition border border-indigo-200 dark:border-indigo-700 flex items-center justify-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            📥 Download PNG
+                        </a>
+                    </div>
+
+                    <button @click="closeMarkerModal()" type="button" class="py-2.5 px-5 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white font-extrabold text-xs rounded-xl transition cursor-pointer w-full sm:w-auto">
+                        Tutup
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </template>
 
 </div>
 @endsection

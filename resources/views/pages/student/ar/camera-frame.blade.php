@@ -69,6 +69,8 @@
             margin: 0;
             overflow: hidden;
             background-color: #000;
+            user-select: none;
+            -webkit-user-select: none;
         }
         .ar-overlay {
             position: fixed;
@@ -142,7 +144,7 @@
             transform: scale(1.03);
         }
 
-        /* Zoom Controls Overlay */
+        /* Zoom & Transform Controls Overlay */
         .ar-zoom-controls {
             position: fixed;
             bottom: 24px;
@@ -159,6 +161,8 @@
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.15);
             pointer-events: auto;
             font-family: system-ui, -apple-system, sans-serif;
+            max-width: 92vw;
+            overflow-x: auto;
         }
         .zoom-btn {
             background: rgba(255, 255, 255, 0.15);
@@ -171,6 +175,7 @@
             cursor: pointer;
             transition: all 0.15s ease;
             user-select: none;
+            white-space: nowrap;
         }
         .zoom-btn:hover {
             background: rgba(255, 255, 255, 0.3);
@@ -180,7 +185,7 @@
             transform: scale(0.95);
         }
         .zoom-label {
-            min-width: 55px;
+            min-width: 50px;
             text-align: center;
         }
         .zoom-hint {
@@ -188,6 +193,7 @@
             font-size: 11px;
             margin-left: 4px;
             display: none;
+            white-space: nowrap;
         }
         @media (min-width: 640px) {
             .zoom-hint {
@@ -400,12 +406,13 @@
         </div>
     </div>
 
-    <!-- Floating Zoom Controls -->
+    <!-- Floating Zoom & Transform Controls -->
     <div class="ar-zoom-controls">
         <button onclick="zoomOut()" class="zoom-btn" title="Perkecil (-)">➖</button>
         <button onclick="resetZoom()" class="zoom-btn zoom-label" id="zoom-level" title="Reset Skala (100%)">100%</button>
         <button onclick="zoomIn()" class="zoom-btn" title="Perbesar (+)">➕</button>
-        <span class="zoom-hint">💡 Cubit 2 jari / Scroll untuk Zoom</span>
+        <button onclick="resetTransform()" class="zoom-btn" title="Reset Rotasi & Posisi">🔄 Reset</button>
+        <span class="zoom-hint">💡 1-Jari: Putar | 2-Jari: Zoom & Geser</span>
     </div>
 
     <!-- AR Scene (A-Frame 1.6.0 & AR.js) -->
@@ -458,14 +465,6 @@
 
         let reticleHideTimeout = null;
 
-        function updateLoadingProgress(percent, title, status) {
-            const clamped = Math.min(100, Math.max(0, Math.round(percent)));
-            if (progressBar) progressBar.style.width = clamped + '%';
-            if (percentageText) percentageText.textContent = clamped + '%';
-            if (title && titleText) titleText.textContent = title;
-            if (status && statusText) statusText.textContent = status;
-        }
-
         function hideLoadingModal() {
             if (loadingModal) {
                 loadingModal.style.opacity = '0';
@@ -480,30 +479,98 @@
             }
         }
 
-        // 1. Dynamic Download Progress using THREE.DefaultLoadingManager
+        // --- Real-Time Progress Engine (Byte-level XHR Progress & Smooth Interpolation) ---
+        let currentProgress = 5;
+        let targetProgress = 5;
+        let progressTimer = null;
+        let isRealXhrActive = false;
+
+        function updateLoadingProgress(percent, title, status) {
+            targetProgress = Math.min(96, Math.max(targetProgress, percent));
+            if (title && titleText) titleText.textContent = title;
+            if (status && statusText) statusText.textContent = status;
+        }
+
+        function startSmoothProgressTimer() {
+            if (progressTimer) return;
+            progressTimer = setInterval(() => {
+                if (currentProgress < targetProgress) {
+                    // Smooth lerp towards target
+                    const step = Math.max(0.4, (targetProgress - currentProgress) * 0.12);
+                    currentProgress = Math.min(targetProgress, currentProgress + step);
+                } else if (!isRealXhrActive && currentProgress < 90) {
+                    // Crawl progress smoothly if byte size is missing
+                    currentProgress += (90 - currentProgress) * 0.015;
+                }
+
+                const rounded = Math.round(currentProgress);
+                if (progressBar) progressBar.style.width = rounded + '%';
+                if (percentageText) percentageText.textContent = rounded + '%';
+            }, 50);
+        }
+
+        function completeLoadingProgress(title, status) {
+            if (progressTimer) {
+                clearInterval(progressTimer);
+                progressTimer = null;
+            }
+            currentProgress = 100;
+            targetProgress = 100;
+            if (progressBar) progressBar.style.width = '100%';
+            if (percentageText) percentageText.textContent = '100%';
+            if (title && titleText) titleText.textContent = title;
+            if (status && statusText) statusText.textContent = status;
+            setTimeout(() => {
+                hideLoadingModal();
+            }, 500);
+        }
+
+        // Intercept THREE.FileLoader to capture exact byte-level download progress
+        if (typeof THREE !== 'undefined' && THREE.FileLoader) {
+            const origFileLoad = THREE.FileLoader.prototype.load;
+            THREE.FileLoader.prototype.load = function (url, onLoad, onProgress, onError) {
+                showLoadingModal();
+                startSmoothProgressTimer();
+
+                const customOnProgress = function (xhr) {
+                    if (xhr && xhr.lengthComputable && xhr.total > 0) {
+                        isRealXhrActive = true;
+                        const loadedMB = (xhr.loaded / (1024 * 1024)).toFixed(1);
+                        const totalMB = (xhr.total / (1024 * 1024)).toFixed(1);
+                        const percent = Math.round((xhr.loaded / xhr.total) * 92);
+                        
+                        updateLoadingProgress(
+                            percent,
+                            'Mengunduh Objek 3D',
+                            `Mengunduh aset 3D (${loadedMB} MB / ${totalMB} MB)`
+                        );
+                    }
+                    if (onProgress) onProgress(xhr);
+                };
+                return origFileLoad.call(this, url, onLoad, customOnProgress, onError);
+            };
+        }
+
         THREE.DefaultLoadingManager.onStart = function (url, itemsLoaded, itemsTotal) {
             showLoadingModal();
+            startSmoothProgressTimer();
             updateLoadingProgress(10, 'Mengunduh Objek 3D', 'Memulai unduhan file 3D...');
         };
 
         THREE.DefaultLoadingManager.onProgress = function (url, itemsLoaded, itemsTotal) {
-            const percent = Math.round((itemsLoaded / itemsTotal) * 90);
-            updateLoadingProgress(percent, 'Mengunduh Objek 3D', `Memuat file (${itemsLoaded}/${itemsTotal})...`);
+            if (!isRealXhrActive) {
+                const percent = Math.round((itemsLoaded / itemsTotal) * 90);
+                updateLoadingProgress(percent, 'Mengunduh Objek 3D', `Memuat file (${itemsLoaded}/${itemsTotal})...`);
+            }
         };
 
         THREE.DefaultLoadingManager.onLoad = function () {
-            updateLoadingProgress(100, 'Objek 3D Siap!', 'Model 3D berhasil dimuat.');
-            setTimeout(() => {
-                hideLoadingModal();
-            }, 600);
+            completeLoadingProgress('Objek 3D Siap!', 'Model 3D berhasil dimuat.');
         };
 
         THREE.DefaultLoadingManager.onError = function (url) {
-            updateLoadingProgress(100, 'Gagal Memuat File 3D', 'Terjadi kesalahan saat mengunduh file.');
+            completeLoadingProgress('Gagal Memuat File 3D', 'Terjadi kesalahan saat mengunduh file.');
             if (statusText) statusText.style.color = '#f87171';
-            setTimeout(() => {
-                hideLoadingModal();
-            }, 3000);
         };
 
         // 2. AR Marker Detection Events & Reticle Auto-Hide (Hilang setelah 1 Detik saat Terdeteksi)
@@ -556,23 +623,24 @@
             const entities = document.querySelectorAll('[gltf-model]');
             entities.forEach(el => {
                 el.addEventListener('model-loaded', () => {
-                    updateLoadingProgress(100, 'Siap Dilihat!', 'Objek 3D telah dirender di atas marker.');
-                    setTimeout(() => {
-                        hideLoadingModal();
-                    }, 500);
+                    completeLoadingProgress('Siap Dilihat!', 'Objek 3D telah dirender di atas marker.');
                 });
             });
         });
 
-        // --- Zoom Multiplier & Touch Pinch / Mouse Wheel Event Handlers ---
+        // --- Zoom Multiplier & Touch / Mouse Transform Handlers ---
         let currentScaleFactor = 1.0;
         window.currentScaleFactor = 1.0;
+
+        function getTargetEntities() {
+            return document.querySelectorAll('[auto-scale]');
+        }
 
         function setScaleMultiplier(multiplier) {
             currentScaleFactor = Math.max(0.1, Math.min(10.0, multiplier));
             window.currentScaleFactor = currentScaleFactor;
             
-            const entities = document.querySelectorAll('[auto-scale]');
+            const entities = getTargetEntities();
             entities.forEach(el => {
                 const baseScale = parseFloat(el.dataset.baseScale) || 0.3;
                 const newScale = baseScale * currentScaleFactor;
@@ -597,9 +665,128 @@
             setScaleMultiplier(1.0);
         }
 
-        // Pinch-to-zoom (2 Jari di HP) & Mouse Wheel (di Laptop/PC)
+        function rotateEntities(deltaX, deltaY) {
+            const entities = getTargetEntities();
+            entities.forEach(el => {
+                const rot = el.getAttribute('rotation') || { x: 0, y: 0, z: 0 };
+                // Drag Horisontal = Putar Y-axis, Drag Vertikal = Putar X-axis
+                const newY = rot.y + deltaX * 0.55;
+                const newX = Math.max(-85, Math.min(85, rot.x + deltaY * 0.55));
+                el.setAttribute('rotation', `${newX} ${newY} ${rot.z}`);
+            });
+        }
+
+        function moveEntities(deltaX, deltaY) {
+            const entities = getTargetEntities();
+            entities.forEach(el => {
+                const pos = el.getAttribute('position') || { x: 0, y: 0, z: 0 };
+                // Geser posisi X dan Z relatif terhadap arah sentuhan
+                const speed = 0.004;
+                const newX = pos.x + deltaX * speed;
+                const newZ = pos.z + deltaY * speed;
+                el.setAttribute('position', `${newX} ${pos.y} ${newZ}`);
+            });
+        }
+
+        function resetTransform() {
+            setScaleMultiplier(1.0);
+            const entities = getTargetEntities();
+            entities.forEach(el => {
+                el.setAttribute('rotation', '0 0 0');
+                el.setAttribute('position', '0 0 0');
+            });
+        }
+
+        // --- Touch Gestures Handler (1-Finger Rotate, 2-Finger Zoom & Pan) ---
+        let isDragging = false;
+        let touchCount = 0;
+        let lastTouchX = 0;
+        let lastTouchY = 0;
         let initialPinchDistance = null;
         let initialScaleOnPinch = 1.0;
+        let lastPinchCenter = { x: 0, y: 0 };
+
+        window.addEventListener('touchstart', (e) => {
+            if (e.target.closest('.ar-overlay') || e.target.closest('.ar-zoom-controls') || e.target.closest('.ar-loading-overlay')) return;
+
+            touchCount = e.touches.length;
+
+            if (touchCount === 1) {
+                isDragging = true;
+                lastTouchX = e.touches[0].clientX;
+                lastTouchY = e.touches[0].clientY;
+            } else if (touchCount === 2) {
+                isDragging = true;
+                const t1 = e.touches[0];
+                const t2 = e.touches[1];
+                const dx = t1.clientX - t2.clientX;
+                const dy = t1.clientY - t2.clientY;
+                initialPinchDistance = Math.hypot(dx, dy);
+                initialScaleOnPinch = currentScaleFactor;
+
+                lastPinchCenter = {
+                    x: (t1.clientX + t2.clientX) / 2,
+                    y: (t1.clientY + t2.clientY) / 2
+                };
+            }
+        });
+
+        window.addEventListener('touchmove', (e) => {
+            if (!isDragging) return;
+            if (e.target.closest('.ar-overlay') || e.target.closest('.ar-zoom-controls')) return;
+
+            if (e.touches.length === 1) {
+                // 1 Jari: Putar 3D Model
+                const currentX = e.touches[0].clientX;
+                const currentY = e.touches[0].clientY;
+                const deltaX = currentX - lastTouchX;
+                const deltaY = currentY - lastTouchY;
+
+                rotateEntities(deltaX, deltaY);
+
+                lastTouchX = currentX;
+                lastTouchY = currentY;
+            } else if (e.touches.length === 2 && initialPinchDistance) {
+                // 2 Jari: Zoom Pinch & Geser Posisi
+                const t1 = e.touches[0];
+                const t2 = e.touches[1];
+
+                // Pinch Zoom
+                const dx = t1.clientX - t2.clientX;
+                const dy = t1.clientY - t2.clientY;
+                const currentDistance = Math.hypot(dx, dy);
+                const factor = currentDistance / initialPinchDistance;
+                setScaleMultiplier(initialScaleOnPinch * factor);
+
+                // Geser Posisi (Pan)
+                const currentCenter = {
+                    x: (t1.clientX + t2.clientX) / 2,
+                    y: (t1.clientY + t2.clientY) / 2
+                };
+                const moveDeltaX = currentCenter.x - lastPinchCenter.x;
+                const moveDeltaY = currentCenter.y - lastPinchCenter.y;
+
+                moveEntities(moveDeltaX, moveDeltaY);
+
+                lastPinchCenter = currentCenter;
+            }
+        });
+
+        window.addEventListener('touchend', (e) => {
+            if (e.touches.length === 0) {
+                isDragging = false;
+                initialPinchDistance = null;
+            } else if (e.touches.length === 1) {
+                lastTouchX = e.touches[0].clientX;
+                lastTouchY = e.touches[0].clientY;
+            }
+        });
+
+        // --- Mouse Drag Handler (Desktop/Laptop) ---
+        let isMouseDown = false;
+        let mouseButton = 0; // 0 = Left (Rotate), 2 = Right (Shift)
+        let lastMouseX = 0;
+        let lastMouseY = 0;
 
         window.addEventListener('wheel', (e) => {
             if (e.target.closest('.ar-overlay') || e.target.closest('.ar-zoom-controls')) return;
@@ -610,28 +797,38 @@
             }
         }, { passive: true });
 
-        window.addEventListener('touchstart', (e) => {
-            if (e.touches.length === 2) {
-                const dx = e.touches[0].clientX - e.touches[1].clientX;
-                const dy = e.touches[0].clientY - e.touches[1].clientY;
-                initialPinchDistance = Math.hypot(dx, dy);
-                initialScaleOnPinch = currentScaleFactor;
-            }
+        window.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.ar-overlay') || e.target.closest('.ar-zoom-controls') || e.target.closest('.ar-loading-overlay')) return;
+            isMouseDown = true;
+            mouseButton = e.button;
+            lastMouseX = e.clientX;
+            lastMouseY = e.clientY;
         });
 
-        window.addEventListener('touchmove', (e) => {
-            if (e.touches.length === 2 && initialPinchDistance) {
-                const dx = e.touches[0].clientX - e.touches[1].clientX;
-                const dy = e.touches[0].clientY - e.touches[1].clientY;
-                const currentDistance = Math.hypot(dx, dy);
-                const factor = currentDistance / initialPinchDistance;
-                setScaleMultiplier(initialScaleOnPinch * factor);
+        window.addEventListener('mousemove', (e) => {
+            if (!isMouseDown) return;
+            const deltaX = e.clientX - lastMouseX;
+            const deltaY = e.clientY - lastMouseY;
+
+            if (mouseButton === 0 && !e.shiftKey) {
+                // Drag Klik Kiri: Putar Objek
+                rotateEntities(deltaX, deltaY);
+            } else if (mouseButton === 2 || (mouseButton === 0 && e.shiftKey)) {
+                // Drag Klik Kanan / Shift + Klik Kiri: Geser Objek
+                moveEntities(deltaX, deltaY);
             }
+
+            lastMouseX = e.clientX;
+            lastMouseY = e.clientY;
         });
 
-        window.addEventListener('touchend', (e) => {
-            if (e.touches.length < 2) {
-                initialPinchDistance = null;
+        window.addEventListener('mouseup', () => {
+            isMouseDown = false;
+        });
+
+        window.addEventListener('contextmenu', (e) => {
+            if (!e.target.closest('.ar-overlay') && !e.target.closest('.ar-zoom-controls')) {
+                e.preventDefault(); // Mencegah munculnya menu klik kanan agar drag geser mulus
             }
         });
     </script>
