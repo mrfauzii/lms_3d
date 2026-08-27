@@ -64,14 +64,14 @@
                 <select name="teacher_id" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500">
                     <option value="semua">Semua Dosen</option>
                     @foreach($teachers as $t)
-                        <option value="{{ $t->id }}" {{ $teacherId == $t->id ? 'selected' : '' }}>{{ $t->name }}</option>
+                        <option value="{{ $t->id }}" {{ (string)$teacherId === (string)$t->id ? 'selected' : '' }}>{{ $t->name }}</option>
                     @endforeach
                 </select>
             </div>
 
             <!-- Actions -->
             <div class="flex items-center gap-2">
-                <button type="submit" class="flex-1 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-xs sm:text-sm transition text-center">
+                <button type="submit" class="flex-1 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-xs sm:text-sm transition text-center shadow-xs">
                     Filter
                 </button>
                 <a href="{{ route('admin.ar-assets.index') }}" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold rounded-xl text-xs sm:text-sm transition text-center">
@@ -112,7 +112,7 @@
                     </div>
 
                     <div class="p-3 bg-gray-50 dark:bg-gray-900/40 rounded-xl space-y-1 text-xs text-gray-600 dark:text-gray-400">
-                        <div>Dosen: <strong class="text-gray-900 dark:text-white">{{ $asset->owner->name ?? 'Dosen' }}</strong></div>
+                        <div>Dosen: <strong class="text-gray-900 dark:text-white">{{ $asset->owner?->name ?? 'Dosen' }}</strong></div>
                         <div>Digunakan di: <strong class="text-indigo-600 dark:text-indigo-400">{{ $asset->materials_count }} Materi Perkuliahan</strong></div>
                     </div>
                 </div>

@@ -19,28 +19,28 @@ class ArAssetController extends Controller
 
         $query = ArAsset::with(['owner', 'materials'])->withCount('materials');
 
-        if ($search) {
+        if (!empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
                   ->orWhere('description', 'like', "%{$search}%");
             });
         }
 
-        if ($category && $category !== 'semua') {
+        if (!empty($category) && $category !== 'semua') {
             $query->where('category', $category);
         }
 
-        if ($visibility && $visibility !== 'semua') {
+        if (!empty($visibility) && $visibility !== 'semua') {
             $query->where('visibility', $visibility);
         }
 
-        if ($teacherId && $teacherId !== 'semua') {
-            $query->where('user_id', $teacherId);
+        if (!empty($teacherId) && $teacherId !== 'semua' && is_numeric($teacherId)) {
+            $query->where('user_id', (int) $teacherId);
         }
 
         $assets = $query->latest()->paginate(12)->withQueryString();
         $teachers = User::where('role', 'dosen')->orderBy('name')->get();
-        $categories = ArAsset::distinct()->pluck('category')->filter()->values();
+        $categories = ArAsset::whereNotNull('category')->where('category', '!=', '')->distinct()->pluck('category')->filter()->values();
 
         $stats = [
             'total' => ArAsset::count(),

@@ -56,9 +56,13 @@ class QuestionBankController extends Controller
         $selectedDifficulty = $request->input('difficulty');
         $selectedStatus = $request->input('status');
         $selectedCreatorId = $request->input('created_by');
+        $selectedMeetingId = $request->input('meeting_id');
         $search = $request->input('search');
 
-        $query = QuestionBank::with(['course', 'collection', 'creator', 'reviewer']);
+        // ── Grouping view: show modules summary table ──
+        $viewMode = $selectedMeetingId ? 'detail' : 'modules';
+
+        $query = QuestionBank::with(['course', 'meeting', 'collection', 'creator', 'reviewer']);
 
         if ($selectedCourseId) {
             $query->where('course_id', $selectedCourseId);
@@ -130,6 +134,61 @@ class QuestionBankController extends Controller
             'new_this_month' => QuestionBank::where('created_at', '>=', now()->startOfMonth())->count(),
         ];
 
+        // ── Build module summary data (for module table view) ──
+        $moduleGroups = collect();
+        if ($viewMode === 'modules') {
+            $courseQuery = QuestionBank::query();
+            if ($selectedCourseId) {
+                $courseQuery->where('course_id', $selectedCourseId);
+            }
+            if ($selectedStatus) {
+                $courseQuery->where('status', $selectedStatus);
+            }
+            if ($selectedCategory) {
+                $courseQuery->where('category', $selectedCategory);
+            }
+            if ($search) {
+                $courseQuery->where('question', 'like', "%{$search}%");
+            }
+
+            $allQuestions = $courseQuery->get();
+
+            // Group by course_meeting_id
+            $grouped = $allQuestions->groupBy('course_meeting_id');
+
+            foreach ($grouped as $meetingId => $questions) {
+                $meeting = $meetingId ? \App\Models\CourseMeeting::find($meetingId) : null;
+                $course = $questions->first()->course ?? null;
+
+                $moduleGroups->push([
+                    'meeting_id' => $meetingId,
+                    'meeting_number' => $meeting?->meeting_number,
+                    'meeting_title' => $meeting?->title ?? 'Tanpa Modul / Umum',
+                    'course_code' => $course?->code ?? '-',
+                    'course_name' => $course?->name ?? '-',
+                    'total_questions' => $questions->count(),
+                    'approved_count' => $questions->where('status', 'approved')->count(),
+                    'needs_review_count' => $questions->where('status', 'needs_review')->count(),
+                    'draft_count' => $questions->where('status', 'draft')->count(),
+                    'mudah_count' => $questions->where('difficulty', 'mudah')->count(),
+                    'sedang_count' => $questions->where('difficulty', 'sedang')->count(),
+                    'sulit_count' => $questions->where('difficulty', 'sulit')->count(),
+                    'types' => $questions->pluck('type')->unique()->values()->toArray(),
+                ]);
+            }
+
+            // Sort by meeting_number (nulls last)
+            $moduleGroups = $moduleGroups->sortBy(function ($item) {
+                return $item['meeting_number'] ?? 9999;
+            })->values();
+        }
+
+        // ── Detail view: selected meeting info ──
+        $selectedMeeting = null;
+        if ($selectedMeetingId) {
+            $selectedMeeting = \App\Models\CourseMeeting::with('course')->find($selectedMeetingId);
+        }
+
         return view('pages.dosen.question-banks.index', compact(
             'questionBanks',
             'courses',
@@ -138,6 +197,9 @@ class QuestionBankController extends Controller
             'quizzes',
             'creators',
             'stats',
+            'moduleGroups',
+            'selectedMeeting',
+            'viewMode',
             'selectedCourseId',
             'selectedCollectionId',
             'selectedCategory',
@@ -145,6 +207,7 @@ class QuestionBankController extends Controller
             'selectedDifficulty',
             'selectedStatus',
             'selectedCreatorId',
+            'selectedMeetingId',
             'search'
         ));
     }
