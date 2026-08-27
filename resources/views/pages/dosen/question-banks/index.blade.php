@@ -534,8 +534,9 @@
     @endif
 
     <!-- MODAL 1: CREATE / EDIT QUESTION -->
-    <div x-show="showCreateModal || showEditModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-2xl max-h-[calc(100vh-100px)] sm:max-h-[calc(100vh-110px)] flex flex-col overflow-hidden my-auto" @click.outside="showCreateModal = false; showEditModal = false">
+    <template x-teleport="body">
+        <div x-show="showCreateModal || showEditModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-2xl max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto" @click.outside="showCreateModal = false; showEditModal = false">
             
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base sm:text-lg font-bold text-gray-900 dark:text-white" x-text="editId ? 'Edit Soal Bank Soal' : 'Tambah Soal Baru ke Bank Soal'"></h3>
@@ -675,9 +676,11 @@
             </form>
         </div>
     </div>
+</template>
 
     <!-- MODAL: CREATE / EDIT COLLECTION -->
-    <div x-show="showCreateCollectionModal || showEditCollectionModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+    <template x-teleport="body">
+        <div x-show="showCreateCollectionModal || showEditCollectionModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
         <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.outside="showCreateCollectionModal = false; showEditCollectionModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base font-bold text-gray-900 dark:text-white" x-text="collectionEditId ? 'Edit Koleksi Bank Soal' : 'Buat Koleksi Bank Soal Baru'"></h3>
@@ -734,8 +737,6 @@
                             Batal
                         </button>
                         <button type="submit" class="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-xl shadow-xs">
-                            Simpan Koleksi
-                        </button>
                     </div>
                 </div>
             </form>
@@ -748,9 +749,11 @@
             </template>
         </div>
     </div>
+</template>
 
     <!-- MODAL: RANDOM SAMPLING TO QUIZ -->
-    <div x-show="showRandomSampleModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+    <template x-teleport="body">
+        <div x-show="showRandomSampleModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
         <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.outside="showRandomSampleModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base font-bold text-gray-900 dark:text-white">🎲 Random Sampling ke Kuis</h3>
@@ -818,7 +821,8 @@
     </div>
 
     <!-- MODAL: REVIEW QUESTION -->
-    <div x-show="showReviewModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+    <template x-teleport="body">
+        <div x-show="showReviewModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
         <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.outside="showReviewModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base font-bold text-gray-900 dark:text-white">Review Quality Assessment Soal</h3>
@@ -863,8 +867,9 @@
     </div>
 
     <!-- MODAL 2: COPY SELECTED TO QUIZ -->
-    <div x-show="showCopyToQuizModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.outside="showCopyToQuizModal = false">
+    <template x-teleport="body">
+        <div x-show="showCopyToQuizModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto" @click.outside="showCopyToQuizModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base font-bold text-gray-900 dark:text-white">Salin Soal ke Kuis Ujian</h3>
                 <button type="button" @click="showCopyToQuizModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
@@ -909,8 +914,9 @@
     </div>
 
     <!-- MODAL 3: IMPORT FROM QUIZ -->
-    <div x-show="showImportFromQuizModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.outside="showImportFromQuizModal = false">
+    <template x-teleport="body">
+        <div x-show="showImportFromQuizModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto" @click.outside="showImportFromQuizModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base font-bold text-gray-900 dark:text-white">Impor Soal dari Kuis Terpisah</h3>
                 <button type="button" @click="showImportFromQuizModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
@@ -980,7 +986,8 @@
     </div>
 
     <!-- MODAL: GENERATE PRE & POST-TEST TERPADU -->
-    <div x-show="showGeneratePrePostModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+    <template x-teleport="body">
+        <div x-show="showGeneratePrePostModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
         <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-lg overflow-hidden my-auto" @click.outside="showGeneratePrePostModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-white dark:bg-gray-800">
                 <div class="flex items-center gap-2">
@@ -1037,7 +1044,8 @@
     </div>
 
     <!-- MODAL: ITEM ANALYSIS DETAIL -->
-    <div x-show="showItemAnalysisModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+    <template x-teleport="body">
+        <div x-show="showItemAnalysisModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
         <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-2xl max-h-[calc(100vh-100px)] flex flex-col overflow-hidden my-auto" @click.outside="showItemAnalysisModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <div class="flex items-center gap-2">
@@ -1160,6 +1168,7 @@
             </div>
         </div>
     </div>
+</template>
 
 </div>
 @endsection

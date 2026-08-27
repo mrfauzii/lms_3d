@@ -7,9 +7,9 @@
     </div>
 
     <!-- Modal -->
-    <div class="fixed inset-0 items-center justify-center hidden p-5 overflow-y-auto modal z-99999" id="eventModal">
-        <div class="modal-close-btn fixed inset-0 h-full w-full bg-gray-400/50 backdrop-blur-[32px]"></div>
-        <div class="modal-dialog relative flex w-full max-w-[700px] flex-col overflow-y-auto rounded-3xl bg-white p-6 lg:p-11 dark:bg-gray-900">
+    <div class="fixed inset-0 w-screen h-screen items-center justify-center hidden p-5 overflow-y-auto modal z-[99999]" id="eventModal">
+        <div class="modal-close-btn fixed inset-0 w-screen h-screen bg-black/65 backdrop-blur-md"></div>
+        <div class="modal-dialog relative flex w-full max-w-[700px] max-h-[85vh] sm:max-h-[90vh] flex-col overflow-hidden rounded-3xl bg-white p-6 lg:p-11 dark:bg-gray-900 my-auto shadow-2xl border border-gray-200 dark:border-gray-700">
 
             <!-- Close Button -->
             <button class="modal-close-btn transition-color absolute top-5 right-5 z-999 flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 hover:text-gray-600 sm:h-11 sm:w-11 dark:bg-white/[0.05] dark:text-gray-400 dark:hover:bg-white/[0.07] dark:hover:text-gray-300">

@@ -214,174 +214,199 @@
     </div>
 
     <!-- Modal: Create User -->
-    <div x-show="showCreateModal" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs">
-        <div @click.away="showCreateModal = false" class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl max-w-lg w-full p-6 space-y-4">
-            <div class="flex justify-between items-center pb-3 border-b border-gray-100 dark:border-gray-700">
-                <h3 class="text-lg font-bold text-gray-900 dark:text-white">Tambah Pengguna Baru</h3>
-                <button type="button" @click="showCreateModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-white">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
+    <template x-teleport="body">
+        <div x-show="showCreateModal" style="display: none;" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+            <div @click.away="showCreateModal = false" class="relative bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-lg max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto">
+                <!-- Pinned Header -->
+                <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
+                    <h3 class="text-base sm:text-lg font-bold text-gray-900 dark:text-white">Tambah Pengguna Baru</h3>
+                    <button type="button" @click="showCreateModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-white p-1 rounded-xl transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <!-- Form with Scrollable Body & Pinned Footer -->
+                <form method="POST" action="{{ route('admin.users.store') }}" class="flex flex-col flex-1 min-h-0 overflow-hidden" x-data="{ newRole: 'mahasiswa' }">
+                    @csrf
+
+                    <!-- Scrollable Body Content -->
+                    <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Nama Lengkap *</label>
+                            <input type="text" name="name" required class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Email *</label>
+                            <input type="email" name="email" required class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Role *</label>
+                                <select name="role" x-model="newRole" required class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
+                                    <option value="mahasiswa">Mahasiswa</option>
+                                    <option value="dosen">Dosen</option>
+                                    <option value="admin">Administrator</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Password *</label>
+                                <input type="password" name="password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+
+                        <!-- Academic Info for Mahasiswa -->
+                        <div x-show="newRole === 'mahasiswa'" class="p-3.5 bg-gray-50 dark:bg-gray-900/50 rounded-xl space-y-3 border border-gray-200 dark:border-gray-700">
+                            <p class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Atribut Mahasiswa (Opsional)</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">NIM</label>
+                                    <input type="text" name="nim" placeholder="202601..." class="w-full px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">Program Studi</label>
+                                    <input type="text" name="study_program" placeholder="Teknik Mesin" class="w-full px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">Kelas</label>
+                                    <input type="text" name="class_name" placeholder="TM-3A" class="w-full px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-white">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pinned Footer -->
+                    <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 bg-white dark:bg-gray-800">
+                        <button type="button" @click="showCreateModal = false" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold rounded-xl text-xs transition cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition shadow-md cursor-pointer">
+                            Simpan Pengguna
+                        </button>
+                    </div>
+                </form>
             </div>
-
-            <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-4" x-data="{ newRole: 'mahasiswa' }">
-                @csrf
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Nama Lengkap *</label>
-                    <input type="text" name="name" required class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Email *</label>
-                    <input type="email" name="email" required class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
-                </div>
-
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Role *</label>
-                        <select name="role" x-model="newRole" required class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
-                            <option value="mahasiswa">Mahasiswa</option>
-                            <option value="dosen">Dosen</option>
-                            <option value="admin">Administrator</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Password *</label>
-                        <input type="password" name="password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                </div>
-
-                <!-- Academic Info for Mahasiswa -->
-                <div x-show="newRole === 'mahasiswa'" class="p-3.5 bg-gray-50 dark:bg-gray-900/50 rounded-xl space-y-3 border border-gray-200 dark:border-gray-700">
-                    <p class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Atribut Mahasiswa (Opsional)</p>
-                    <div class="grid grid-cols-3 gap-3">
-                        <div>
-                            <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">NIM</label>
-                            <input type="text" name="nim" placeholder="202601..." class="w-full px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-white">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">Program Studi</label>
-                            <input type="text" name="study_program" placeholder="Teknik Mesin" class="w-full px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-white">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">Kelas</label>
-                            <input type="text" name="class_name" placeholder="TM-3A" class="w-full px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-white">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-3 pt-3 border-t border-gray-100 dark:border-gray-700">
-                    <button type="button" @click="showCreateModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold rounded-xl text-xs transition">
-                        Batal
-                    </button>
-                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition">
-                        Simpan Pengguna
-                    </button>
-                </div>
-            </form>
         </div>
-    </div>
+    </template>
 
     <!-- Modal: Edit User -->
-    <div x-show="showEditModal" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs">
-        <div @click.away="showEditModal = false" class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl max-w-lg w-full p-6 space-y-4">
-            <div class="flex justify-between items-center pb-3 border-b border-gray-100 dark:border-gray-700">
-                <h3 class="text-lg font-bold text-gray-900 dark:text-white">Edit Data Pengguna</h3>
-                <button type="button" @click="showEditModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-white">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
+    <template x-teleport="body">
+        <div x-show="showEditModal" style="display: none;" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+            <div @click.away="showEditModal = false" class="relative bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-lg max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto">
+                <!-- Pinned Header -->
+                <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
+                    <h3 class="text-base sm:text-lg font-bold text-gray-900 dark:text-white">Edit Data Pengguna</h3>
+                    <button type="button" @click="showEditModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-white p-1 rounded-xl transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <!-- Form with Scrollable Body & Pinned Footer -->
+                <form method="POST" :action="'/admin/users/' + editUser.id" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                    @csrf
+                    @method('PUT')
+
+                    <!-- Scrollable Body Content -->
+                    <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Nama Lengkap *</label>
+                            <input type="text" name="name" x-model="editUser.name" required class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Email *</label>
+                            <input type="email" name="email" x-model="editUser.email" required class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Role *</label>
+                                <select name="role" x-model="editUser.role" required class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
+                                    <option value="mahasiswa">Mahasiswa</option>
+                                    <option value="dosen">Dosen</option>
+                                    <option value="admin">Administrator</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Ubah Password</label>
+                                <input type="password" name="password" minlength="6" placeholder="Kosongkan jika tetap" class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+
+                        <!-- Academic Info for Mahasiswa -->
+                        <div x-show="editUser.role === 'mahasiswa'" class="p-3.5 bg-gray-50 dark:bg-gray-900/50 rounded-xl space-y-3 border border-gray-200 dark:border-gray-700">
+                            <p class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Atribut Mahasiswa</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">NIM</label>
+                                    <input type="text" name="nim" x-model="editUser.nim" class="w-full px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">Program Studi</label>
+                                    <input type="text" name="study_program" x-model="editUser.study_program" class="w-full px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">Kelas</label>
+                                    <input type="text" name="class_name" x-model="editUser.class_name" class="w-full px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-white">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pinned Footer -->
+                    <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 bg-white dark:bg-gray-800">
+                        <button type="button" @click="showEditModal = false" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold rounded-xl text-xs transition cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition shadow-md cursor-pointer">
+                            Perbarui Data
+                        </button>
+                    </div>
+                </form>
             </div>
-
-            <form method="POST" :action="'/admin/users/' + editUser.id" class="space-y-4">
-                @csrf
-                @method('PUT')
-
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Nama Lengkap *</label>
-                    <input type="text" name="name" x-model="editUser.name" required class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Email *</label>
-                    <input type="email" name="email" x-model="editUser.email" required class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
-                </div>
-
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Role *</label>
-                        <select name="role" x-model="editUser.role" required class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
-                            <option value="mahasiswa">Mahasiswa</option>
-                            <option value="dosen">Dosen</option>
-                            <option value="admin">Administrator</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Ubah Password</label>
-                        <input type="password" name="password" minlength="6" placeholder="Kosongkan jika tetap" class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                </div>
-
-                <!-- Academic Info for Mahasiswa -->
-                <div x-show="editUser.role === 'mahasiswa'" class="p-3.5 bg-gray-50 dark:bg-gray-900/50 rounded-xl space-y-3 border border-gray-200 dark:border-gray-700">
-                    <p class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Atribut Mahasiswa</p>
-                    <div class="grid grid-cols-3 gap-3">
-                        <div>
-                            <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">NIM</label>
-                            <input type="text" name="nim" x-model="editUser.nim" class="w-full px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-white">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">Program Studi</label>
-                            <input type="text" name="study_program" x-model="editUser.study_program" class="w-full px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-white">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-1">Kelas</label>
-                            <input type="text" name="class_name" x-model="editUser.class_name" class="w-full px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs text-gray-900 dark:text-white">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-3 pt-3 border-t border-gray-100 dark:border-gray-700">
-                    <button type="button" @click="showEditModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold rounded-xl text-xs transition">
-                        Batal
-                    </button>
-                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition">
-                        Perbarui Data
-                    </button>
-                </div>
-            </form>
         </div>
-    </div>
+    </template>
 
     <!-- Modal: Reset Password -->
-    <div x-show="showResetPasswordModal" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs">
-        <div @click.away="showResetPasswordModal = false" class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl max-w-sm w-full p-6 space-y-4">
-            <div class="flex justify-between items-center pb-3 border-b border-gray-100 dark:border-gray-700">
-                <h3 class="text-base font-bold text-gray-900 dark:text-white">Reset Password</h3>
-                <button type="button" @click="showResetPasswordModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-white">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
+    <template x-teleport="body">
+        <div x-show="showResetPasswordModal" style="display: none;" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+            <div @click.away="showResetPasswordModal = false" class="relative bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-sm max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto">
+                <!-- Pinned Header -->
+                <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
+                    <h3 class="text-base font-bold text-gray-900 dark:text-white">Reset Password</h3>
+                    <button type="button" @click="showResetPasswordModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-white p-1 rounded-xl transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <!-- Form with Scrollable Body & Pinned Footer -->
+                <form method="POST" :action="'/admin/users/' + resetUser.id + '/reset-password'" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                    @csrf
+                    <!-- Scrollable Body Content -->
+                    <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
+                        <p class="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                            Masukkan password baru untuk pengguna <strong class="text-gray-900 dark:text-white" x-text="resetUser.name"></strong>:
+                        </p>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Password Baru *</label>
+                            <input type="password" name="new_password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <!-- Pinned Footer -->
+                    <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 bg-white dark:bg-gray-800">
+                        <button type="button" @click="showResetPasswordModal = false" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold rounded-xl text-xs transition cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs transition shadow-md cursor-pointer">
+                            Reset Password
+                        </button>
+                    </div>
+                </form>
             </div>
-
-            <form method="POST" :action="'/admin/users/' + resetUser.id + '/reset-password'" class="space-y-4">
-                @csrf
-                <p class="text-xs text-gray-600 dark:text-gray-400">
-                    Masukkan password baru untuk pengguna <strong class="text-gray-900 dark:text-white" x-text="resetUser.name"></strong>:
-                </p>
-
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Password Baru *</label>
-                    <input type="password" name="new_password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-3.5 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
-                </div>
-
-                <div class="flex justify-end gap-3 pt-3 border-t border-gray-100 dark:border-gray-700">
-                    <button type="button" @click="showResetPasswordModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold rounded-xl text-xs transition">
-                        Batal
-                    </button>
-                    <button type="submit" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs transition">
-                        Reset Password
-                    </button>
-                </div>
-            </form>
         </div>
-    </div>
+    </template>
 </div>
 @endsection

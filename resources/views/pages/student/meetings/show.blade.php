@@ -358,8 +358,9 @@
     @endif
 
     <!-- POPUP MODAL 1: VIEW 3D MODEL INTERACTIVE POPUP -->
-    <div x-show="active3dModal !== null" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4">
-        <div @click.away="close3dModal()" class="bg-white dark:bg-gray-800 rounded-2xl max-w-3xl w-full p-6 space-y-4 shadow-2xl border border-gray-200 dark:border-gray-700 relative">
+    <template x-teleport="body">
+        <div x-show="active3dModal !== null" x-cloak class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center bg-black/75 backdrop-blur-md p-3 sm:p-4 overflow-y-auto">
+            <div @click.away="close3dModal()" class="relative bg-white dark:bg-gray-800 rounded-3xl max-w-3xl w-full p-6 space-y-4 shadow-2xl border border-gray-200 dark:border-gray-700 my-auto overflow-hidden">
             <!-- Close Button -->
             <button @click="close3dModal()" type="button" class="absolute right-4 top-4 text-gray-400 hover:text-gray-600 dark:hover:text-white p-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition cursor-pointer">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -404,6 +405,7 @@
             </div>
         </div>
     </div>
+</template>
 
 </div>
 @endsection

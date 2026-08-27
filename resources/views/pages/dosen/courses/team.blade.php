@@ -204,132 +204,136 @@
     </div>
 
     <!-- MODAL: INVITE DOSEN -->
-    <div x-show="showInviteModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md max-h-[calc(100vh-100px)] flex flex-col overflow-hidden my-auto" @click.outside="showInviteModal = false">
+    <template x-teleport="body">
+        <div x-show="showInviteModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+            <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto" @click.outside="showInviteModal = false">
 
-            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
-                <h3 class="text-base font-bold text-gray-900 dark:text-white">Undang Dosen ke Tim</h3>
-                <button type="button" @click="showInviteModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
+                <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
+                    <h3 class="text-base font-bold text-gray-900 dark:text-white">Undang Dosen ke Tim</h3>
+                    <button type="button" @click="showInviteModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
 
-            <form method="POST" action="{{ route('dosen.courses.team.store', $course) }}" class="flex flex-col flex-1 min-h-0 overflow-hidden">
-                @csrf
-                <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pilih Dosen *</label>
-                        @if($availableDosen->isEmpty())
-                            <p class="text-xs text-gray-500 dark:text-gray-400 italic">Semua dosen sudah ada dalam tim ini.</p>
-                        @else
-                            <select name="user_id" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
-                                <option value="">-- Pilih Dosen --</option>
-                                @foreach($availableDosen as $dosen)
-                                    <option value="{{ $dosen->id }}">{{ $dosen->name }} ({{ $dosen->email }})</option>
-                                @endforeach
+                <form method="POST" action="{{ route('dosen.courses.team.store', $course) }}" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                    @csrf
+                    <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pilih Dosen *</label>
+                            @if($availableDosen->isEmpty())
+                                <p class="text-xs text-gray-500 dark:text-gray-400 italic">Semua dosen sudah ada dalam tim ini.</p>
+                            @else
+                                <select name="user_id" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                                    <option value="">-- Pilih Dosen --</option>
+                                    @foreach($availableDosen as $dosen)
+                                        <option value="{{ $dosen->id }}">{{ $dosen->name }} ({{ $dosen->email }})</option>
+                                    @endforeach
+                                </select>
+                            @endif
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Role *</label>
+                            <select name="role" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                                <option value="co_teacher">👨‍🏫 Co-Teacher (Dosen Pengajar)</option>
+                                <option value="asisten">📋 Asisten Dosen</option>
+                                <option value="koordinator">🏅 Koordinator</option>
                             </select>
-                        @endif
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Role *</label>
-                        <select name="role" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
-                            <option value="co_teacher">👨‍🏫 Co-Teacher (Dosen Pengajar)</option>
-                            <option value="asisten">📋 Asisten Dosen</option>
-                            <option value="koordinator">🏅 Koordinator</option>
-                        </select>
-                        <p class="text-[11px] text-gray-500 mt-1.5 space-y-0.5">
-                            <span class="block"><strong>Co-Teacher</strong>: Bisa mengelola bank soal, kuis, dan grading.</span>
-                            <span class="block"><strong>Asisten</strong>: Bisa membuat soal di bank soal saja.</span>
-                            <span class="block"><strong>Koordinator</strong>: Full access termasuk review soal.</span>
-                        </p>
-                    </div>
-                </div>
-
-                <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 rounded-b-2xl">
-                    <button type="button" @click="showInviteModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl transition">
-                        Batal
-                    </button>
-                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition shadow-xs" {{ $availableDosen->isEmpty() ? 'disabled' : '' }}>
-                        Tambahkan ke Tim
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- MODAL: EDIT PERMISSIONS -->
-    <div x-show="showEditModal" class="fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md max-h-[calc(100vh-100px)] flex flex-col overflow-hidden my-auto" @click.outside="showEditModal = false">
-
-            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
-                <h3 class="text-base font-bold text-gray-900 dark:text-white">Edit Role & Permission</h3>
-                <button type="button" @click="showEditModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-
-            <form method="POST" :action="`{{ url('dosen/course-teachers') }}/` + editId" class="flex flex-col flex-1 min-h-0 overflow-hidden">
-                @csrf
-                @method('PUT')
-                <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
-                    <p class="text-xs text-gray-600 dark:text-gray-400">Mengubah role dan permission untuk <strong class="text-gray-900 dark:text-white" x-text="editName"></strong></p>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Role *</label>
-                        <select name="role" x-model="editRole" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
-                            <option value="co_teacher">👨‍🏫 Co-Teacher</option>
-                            <option value="asisten">📋 Asisten Dosen</option>
-                            <option value="koordinator">🏅 Koordinator</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Permissions</label>
-                        <div class="space-y-3 bg-gray-50 dark:bg-gray-900/50 p-4 rounded-xl border border-gray-200 dark:border-gray-700">
-                            <label class="flex items-center gap-3 cursor-pointer">
-                                <input type="checkbox" name="permissions[manage_bank]" value="1" x-bind:checked="editPermissions.manage_bank" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4">
-                                <div>
-                                    <div class="text-xs font-semibold text-gray-900 dark:text-white">Kelola Bank Soal</div>
-                                    <div class="text-[10px] text-gray-500">Buat, edit, dan hapus soal di bank soal</div>
-                                </div>
-                            </label>
-                            <label class="flex items-center gap-3 cursor-pointer">
-                                <input type="checkbox" name="permissions[manage_quiz]" value="1" x-bind:checked="editPermissions.manage_quiz" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4">
-                                <div>
-                                    <div class="text-xs font-semibold text-gray-900 dark:text-white">Kelola Kuis</div>
-                                    <div class="text-[10px] text-gray-500">Buat, edit, dan publish kuis ujian</div>
-                                </div>
-                            </label>
-                            <label class="flex items-center gap-3 cursor-pointer">
-                                <input type="checkbox" name="permissions[grade_quiz]" value="1" x-bind:checked="editPermissions.grade_quiz" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4">
-                                <div>
-                                    <div class="text-xs font-semibold text-gray-900 dark:text-white">Grading Kuis</div>
-                                    <div class="text-[10px] text-gray-500">Menilai jawaban esai dan memeriksa hasil kuis</div>
-                                </div>
-                            </label>
-                            <label class="flex items-center gap-3 cursor-pointer">
-                                <input type="checkbox" name="permissions[review_questions]" value="1" x-bind:checked="editPermissions.review_questions" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4">
-                                <div>
-                                    <div class="text-xs font-semibold text-gray-900 dark:text-white">Review Soal</div>
-                                    <div class="text-[10px] text-gray-500">Approve atau reject soal yang dibuat anggota tim lain</div>
-                                </div>
-                            </label>
+                            <p class="text-[11px] text-gray-500 mt-1.5 space-y-0.5">
+                                <span class="block"><strong>Co-Teacher</strong>: Bisa mengelola bank soal, kuis, dan grading.</span>
+                                <span class="block"><strong>Asisten</strong>: Bisa membuat soal di bank soal saja.</span>
+                                <span class="block"><strong>Koordinator</strong>: Full access termasuk review soal.</span>
+                            </p>
                         </div>
                     </div>
+
+                    <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 rounded-b-2xl">
+                        <button type="button" @click="showInviteModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl transition">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition shadow-xs" {{ $availableDosen->isEmpty() ? 'disabled' : '' }}>
+                            Tambahkan ke Tim
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </template>
+
+    <!-- MODAL: EDIT PERMISSIONS -->
+    <template x-teleport="body">
+        <div x-show="showEditModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+            <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto" @click.outside="showEditModal = false">
+
+                <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
+                    <h3 class="text-base font-bold text-gray-900 dark:text-white">Edit Role & Permission</h3>
+                    <button type="button" @click="showEditModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
                 </div>
 
-                <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 rounded-b-2xl">
-                    <button type="button" @click="showEditModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl transition">
-                        Batal
-                    </button>
-                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition shadow-xs">
-                        Simpan Perubahan
-                    </button>
-                </div>
-            </form>
+                <form method="POST" :action="`{{ url('dosen/course-teachers') }}/` + editId" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                    @csrf
+                    @method('PUT')
+                    <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
+                        <p class="text-xs text-gray-600 dark:text-gray-400">Mengubah role dan permission untuk <strong class="text-gray-900 dark:text-white" x-text="editName"></strong></p>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Role *</label>
+                            <select name="role" x-model="editRole" required class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white">
+                                <option value="co_teacher">👨‍🏫 Co-Teacher</option>
+                                <option value="asisten">📋 Asisten Dosen</option>
+                                <option value="koordinator">🏅 Koordinator</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Permissions</label>
+                            <div class="space-y-3 bg-gray-50 dark:bg-gray-900/50 p-4 rounded-xl border border-gray-200 dark:border-gray-700">
+                                <label class="flex items-center gap-3 cursor-pointer">
+                                    <input type="checkbox" name="permissions[manage_bank]" value="1" x-bind:checked="editPermissions.manage_bank" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4">
+                                    <div>
+                                        <div class="text-xs font-semibold text-gray-900 dark:text-white">Kelola Bank Soal</div>
+                                        <div class="text-[10px] text-gray-500">Buat, edit, dan hapus soal di bank soal</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer">
+                                    <input type="checkbox" name="permissions[manage_quiz]" value="1" x-bind:checked="editPermissions.manage_quiz" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4">
+                                    <div>
+                                        <div class="text-xs font-semibold text-gray-900 dark:text-white">Kelola Kuis</div>
+                                        <div class="text-[10px] text-gray-500">Buat, edit, dan publish kuis ujian</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer">
+                                    <input type="checkbox" name="permissions[grade_quiz]" value="1" x-bind:checked="editPermissions.grade_quiz" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4">
+                                    <div>
+                                        <div class="text-xs font-semibold text-gray-900 dark:text-white">Grading Kuis</div>
+                                        <div class="text-[10px] text-gray-500">Menilai jawaban esai dan memeriksa hasil kuis</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer">
+                                    <input type="checkbox" name="permissions[review_questions]" value="1" x-bind:checked="editPermissions.review_questions" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4">
+                                    <div>
+                                        <div class="text-xs font-semibold text-gray-900 dark:text-white">Review Soal</div>
+                                        <div class="text-[10px] text-gray-500">Approve atau reject soal yang dibuat anggota tim lain</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 rounded-b-2xl">
+                        <button type="button" @click="showEditModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl transition">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition shadow-xs">
+                            Simpan Perubahan
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
-    </div>
+    </template>
 
 </div>
 @endsection

@@ -1,46 +1,47 @@
-<div x-data="{
-    open: false,
-    title: 'Konfirmasi Tindakan',
-    message: 'Apakah Anda yakin ingin melanjutkan tindakan ini?',
-    confirmText: 'Ya, Lanjutkan',
-    cancelText: 'Batal',
-    type: 'primary',
-    onConfirmCallback: null,
-    targetFormId: null,
-    targetFormElement: null,
+<template x-teleport="body">
+    <div x-data="{
+        open: false,
+        title: 'Konfirmasi Tindakan',
+        message: 'Apakah Anda yakin ingin melanjutkan tindakan ini?',
+        confirmText: 'Ya, Lanjutkan',
+        cancelText: 'Batal',
+        type: 'primary',
+        onConfirmCallback: null,
+        targetFormId: null,
+        targetFormElement: null,
 
-    handleConfirmModal(detail) {
-        this.title = detail.title || 'Konfirmasi Tindakan';
-        this.message = detail.message || 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
-        this.confirmText = detail.confirmText || 'Ya, Lanjutkan';
-        this.cancelText = detail.cancelText || 'Batal';
-        this.type = detail.type || 'primary';
-        this.onConfirmCallback = detail.onConfirm || null;
-        this.targetFormId = detail.formId || null;
-        this.targetFormElement = detail.form || null;
-        this.open = true;
-    },
+        handleConfirmModal(detail) {
+            this.title = detail.title || 'Konfirmasi Tindakan';
+            this.message = detail.message || 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
+            this.confirmText = detail.confirmText || 'Ya, Lanjutkan';
+            this.cancelText = detail.cancelText || 'Batal';
+            this.type = detail.type || 'primary';
+            this.onConfirmCallback = detail.onConfirm || null;
+            this.targetFormId = detail.formId || null;
+            this.targetFormElement = detail.form || null;
+            this.open = true;
+        },
 
-    executeConfirm() {
-        this.open = false;
-        if (typeof this.onConfirmCallback === 'function') {
-            this.onConfirmCallback();
-        } else if (this.targetFormId) {
-            const form = document.getElementById(this.targetFormId);
-            if (form) form.submit();
-        } else if (this.targetFormElement) {
-            this.targetFormElement.submit();
+        executeConfirm() {
+            this.open = false;
+            if (typeof this.onConfirmCallback === 'function') {
+                this.onConfirmCallback();
+            } else if (this.targetFormId) {
+                const form = document.getElementById(this.targetFormId);
+                if (form) form.submit();
+            } else if (this.targetFormElement) {
+                this.targetFormElement.submit();
+            }
         }
-    }
-}"
-@open-confirm-modal.window="handleConfirmModal($event.detail)"
-x-show="open"
-x-cloak
-class="modal fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-9999 flex items-center justify-center p-4 bg-black/65 backdrop-blur-md overflow-y-auto"
-@keydown.escape.window="open = false">
+    }"
+    @open-confirm-modal.window="handleConfirmModal($event.detail)"
+    x-show="open"
+    x-cloak
+    class="modal fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-4 bg-black/65 backdrop-blur-md overflow-y-auto"
+    @keydown.escape.window="open = false">
 
-    <!-- Backdrop overlay -->
-    <div @click="open = false" class="fixed inset-0 bg-transparent"></div>
+        <!-- Backdrop overlay -->
+        <div @click="open = false" class="fixed inset-0 w-screen h-screen bg-transparent"></div>
 
     <!-- Modal Card Box -->
     <div class="relative bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700/80 shadow-2xl w-full max-w-md p-6 sm:p-7 space-y-5 text-center my-auto overflow-hidden"
@@ -109,3 +110,4 @@ class="modal fixed top-[65px] xl:top-[73px] inset-x-0 bottom-0 z-9999 flex items
 
     </div>
 </div>
+</template>
