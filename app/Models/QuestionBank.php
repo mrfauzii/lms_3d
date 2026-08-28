@@ -12,15 +12,11 @@ class QuestionBank extends Model
     protected $fillable = [
         'course_id',
         'course_meeting_id',
-        'collection_id',
-        'category',
-        'difficulty',
         'type',
         'question',
         'options',
         'correct_answers',
         'explanation',
-        'weight',
         'created_by',
         'reviewed_by',
         'status',
@@ -37,7 +33,6 @@ class QuestionBank extends Model
         'options' => 'array',
         'correct_answers' => 'array',
         'tags' => 'array',
-        'weight' => 'integer',
         'usage_count' => 'integer',
         'version' => 'integer',
         'difficulty_index' => 'float',
@@ -55,11 +50,6 @@ class QuestionBank extends Model
     public function meeting()
     {
         return $this->belongsTo(CourseMeeting::class, 'course_meeting_id');
-    }
-
-    public function collection()
-    {
-        return $this->belongsTo(QuestionBankCollection::class, 'collection_id');
     }
 
     public function creator()

@@ -80,14 +80,6 @@ class Course extends Model
     }
 
     /**
-     * Get question bank collections for this course.
-     */
-    public function questionBankCollections()
-    {
-        return $this->hasMany(QuestionBankCollection::class, 'course_id');
-    }
-
-    /**
      * Get all question bank items for this course.
      */
     public function questionBanks()

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Dosen;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\QuestionBank;
-use App\Models\QuestionBankCollection;
 use App\Models\Quiz;
 use App\Models\QuizQuestion;
 use App\Models\User;
@@ -23,69 +22,59 @@ class QuestionBankController extends Controller
             if ($user) Auth::login($user);
         }
 
-        // Get courses where user is owner or co-teacher
+        // Get courses where user is owner or co-teacher with question bank & meeting counts
         $coTeachingIds = $user ? $user->coTeachingCourses()->pluck('courses.id')->toArray() : [];
         $ownedIds = Course::where('teacher_id', $user ? $user->id : 0)->pluck('id')->toArray();
         $allCourseIds = array_unique(array_merge($ownedIds, $coTeachingIds));
 
-        $courses = Course::whereIn('id', $allCourseIds)->orderBy('name')->get();
-        if ($courses::class === \Illuminate\Database\Eloquent\Collection::class && $courses->isEmpty()) {
-            $courses = Course::orderBy('name')->get();
+        $coursesQuery = Course::with(['teacher'])
+            ->withCount([
+                'meetings',
+                'questionBanks',
+                'questionBanks as approved_question_banks_count' => function ($q) {
+                    $q->where('status', 'approved');
+                },
+                'questionBanks as needs_review_question_banks_count' => function ($q) {
+                    $q->where('status', 'needs_review');
+                }
+            ])
+            ->orderBy('name');
+
+        if (!empty($allCourseIds)) {
+            $courses = (clone $coursesQuery)->whereIn('id', $allCourseIds)->get();
+        } else {
+            $courses = collect();
         }
 
-        // Auto-ensure a QuestionBankCollection exists for each course & sync unassigned questions
-        foreach ($courses as $c) {
-            $col = QuestionBankCollection::firstOrCreate([
-                'course_id' => $c->id,
-            ], [
-                'name' => "Koleksi Soal {$c->code} - {$c->name}",
-                'description' => "Bank Soal resmi mata kuliah {$c->name} ({$c->code}).",
-                'owner_id' => $user ? $user->id : $c->teacher_id,
-                'visibility' => 'shared',
-            ]);
-
-            QuestionBank::where('course_id', $c->id)
-                ->whereNull('collection_id')
-                ->update(['collection_id' => $col->id]);
+        if ($courses->isEmpty()) {
+            $courses = $coursesQuery->get();
         }
 
         $selectedCourseId = $request->input('course_id');
-        $selectedCollectionId = $request->input('collection_id');
-        $selectedCategory = $request->input('category');
         $selectedType = $request->input('type');
-        $selectedDifficulty = $request->input('difficulty');
         $selectedStatus = $request->input('status');
         $selectedCreatorId = $request->input('created_by');
         $selectedMeetingId = $request->input('meeting_id');
         $search = $request->input('search');
 
-        // ── Grouping view: show modules summary table ──
-        $viewMode = $selectedMeetingId ? 'detail' : 'modules';
+        $selectedCourse = $selectedCourseId ? $courses->firstWhere('id', $selectedCourseId) : null;
 
-        $query = QuestionBank::with(['course', 'meeting', 'collection', 'creator', 'reviewer']);
+        $query = QuestionBank::with(['course', 'meeting', 'creator', 'reviewer']);
 
         if ($selectedCourseId) {
             $query->where('course_id', $selectedCourseId);
         }
 
-        if ($selectedCollectionId) {
-            if ($selectedCollectionId === 'none') {
-                $query->whereNull('collection_id');
+        if ($selectedMeetingId) {
+            if ($selectedMeetingId === 'none') {
+                $query->whereNull('course_meeting_id');
             } else {
-                $query->where('collection_id', $selectedCollectionId);
+                $query->where('course_meeting_id', $selectedMeetingId);
             }
-        }
-
-        if ($selectedCategory) {
-            $query->where('category', $selectedCategory);
         }
 
         if ($selectedType) {
             $query->where('type', $selectedType);
-        }
-
-        if ($selectedDifficulty) {
-            $query->where('difficulty', $selectedDifficulty);
         }
 
         if ($selectedStatus) {
@@ -100,111 +89,94 @@ class QuestionBankController extends Controller
             $query->where('question', 'like', "%{$search}%");
         }
 
-        $questionBanks = $query->latest()->paginate(12)->withQueryString();
+        $questionBanks = $query->latest()->paginate(15)->withQueryString();
 
-        // Get collections for filter & display
-        $collectionsQuery = QuestionBankCollection::withCount('questions');
+        // Get meetings for module filter
+        $meetingsQuery = \App\Models\CourseMeeting::with('course')->orderBy('meeting_number');
         if ($selectedCourseId) {
-            $collectionsQuery->where('course_id', $selectedCourseId);
+            $meetingsQuery->where('course_id', $selectedCourseId);
         }
-        $collections = $collectionsQuery->get();
-
-        // Get distinct categories for filtering
-        $categories = QuestionBank::select('category')
-            ->distinct()
-            ->whereNotNull('category')
-            ->orderBy('category')
-            ->pluck('category');
+        $meetings = $meetingsQuery->get();
 
         // Get available quizzes for "Salin ke Kuis" modal
-        $quizzes = Quiz::with('meeting.course')->latest()->get();
+        $quizzes = Quiz::with('meeting.course')->withCount('attempts')->latest()->get();
 
         // Distinct creators for filter
         $creators = User::whereIn('id', QuestionBank::whereNotNull('created_by')->pluck('created_by')->unique())->get();
 
+        $statsQuery = QuestionBank::query();
+        if ($selectedCourseId) {
+            $statsQuery->where('course_id', $selectedCourseId);
+        }
+
         $stats = [
-            'total' => QuestionBank::count(),
-            'single_choice' => QuestionBank::where('type', 'single_choice')->count(),
-            'multiple_choice' => QuestionBank::where('type', 'multiple_choice')->count(),
-            'true_false' => QuestionBank::where('type', 'true_false')->count(),
-            'essay' => QuestionBank::where('type', 'essay')->count(),
-            'short_answer' => QuestionBank::where('type', 'short_answer')->count(),
-            'unused' => QuestionBank::where('usage_count', 0)->count(),
-            'needs_review' => QuestionBank::where('status', 'needs_review')->count(),
-            'new_this_month' => QuestionBank::where('created_at', '>=', now()->startOfMonth())->count(),
+            'total' => (clone $statsQuery)->count(),
+            'approved' => (clone $statsQuery)->where('status', 'approved')->count(),
+            'needs_review' => (clone $statsQuery)->where('status', 'needs_review')->count(),
+            'draft' => (clone $statsQuery)->where('status', 'draft')->count(),
+            'total_meetings' => $selectedCourse ? $selectedCourse->meetings_count : \App\Models\CourseMeeting::count(),
         ];
 
-        // ── Build module summary data (for module table view) ──
-        $moduleGroups = collect();
-        if ($viewMode === 'modules') {
-            $courseQuery = QuestionBank::query();
-            if ($selectedCourseId) {
-                $courseQuery->where('course_id', $selectedCourseId);
-            }
-            if ($selectedStatus) {
-                $courseQuery->where('status', $selectedStatus);
-            }
-            if ($selectedCategory) {
-                $courseQuery->where('category', $selectedCategory);
-            }
-            if ($search) {
-                $courseQuery->where('question', 'like', "%{$search}%");
-            }
-
-            $allQuestions = $courseQuery->get();
-
-            // Group by course_meeting_id
-            $grouped = $allQuestions->groupBy('course_meeting_id');
-
-            foreach ($grouped as $meetingId => $questions) {
-                $meeting = $meetingId ? \App\Models\CourseMeeting::find($meetingId) : null;
-                $course = $questions->first()->course ?? null;
-
-                $moduleGroups->push([
-                    'meeting_id' => $meetingId,
-                    'meeting_number' => $meeting?->meeting_number,
-                    'meeting_title' => $meeting?->title ?? 'Tanpa Modul / Umum',
-                    'course_code' => $course?->code ?? '-',
-                    'course_name' => $course?->name ?? '-',
-                    'total_questions' => $questions->count(),
-                    'approved_count' => $questions->where('status', 'approved')->count(),
-                    'needs_review_count' => $questions->where('status', 'needs_review')->count(),
-                    'draft_count' => $questions->where('status', 'draft')->count(),
-                    'mudah_count' => $questions->where('difficulty', 'mudah')->count(),
-                    'sedang_count' => $questions->where('difficulty', 'sedang')->count(),
-                    'sulit_count' => $questions->where('difficulty', 'sulit')->count(),
-                    'types' => $questions->pluck('type')->unique()->values()->toArray(),
-                ]);
-            }
-
-            // Sort by meeting_number (nulls last)
-            $moduleGroups = $moduleGroups->sortBy(function ($item) {
-                return $item['meeting_number'] ?? 9999;
-            })->values();
-        }
-
-        // ── Detail view: selected meeting info ──
         $selectedMeeting = null;
-        if ($selectedMeetingId) {
+        if ($selectedMeetingId && $selectedMeetingId !== 'none') {
             $selectedMeeting = \App\Models\CourseMeeting::with('course')->find($selectedMeetingId);
         }
+
+        $coursesData = $courses->map(function($c) {
+            $generalCount = \App\Models\QuestionBank::where('course_id', $c->id)->whereNull('course_meeting_id')->count();
+            return [
+                'id' => (string)$c->id,
+                'code' => $c->code,
+                'name' => $c->name,
+                'general_questions_count' => $generalCount,
+                'meetings' => $c->meetings->map(fn($m) => [
+                    'id' => (string)$m->id,
+                    'meeting_number' => $m->meeting_number,
+                    'title' => $m->title,
+                    'questions_count' => \App\Models\QuestionBank::where('course_meeting_id', $m->id)->count(),
+                ])->values()->toArray()
+            ];
+        })->values()->toArray();
+
+        $quizzesData = $quizzes->map(function($q) {
+            $courseId = $q->course_id ?? ($q->meeting->course_id ?? null);
+            $typeLabel = match($q->type) {
+                'pre_test' => 'PRE-TEST',
+                'post_test' => 'POST-TEST',
+                default => ($q->meeting ? 'MODUL ' . $q->meeting->meeting_number : 'KUIS GENERAL')
+            };
+
+            $hasAttempts = ($q->attempts_count ?? $q->attempts()->count()) > 0;
+            $statusLabel = $hasAttempts ? '🔒 Terkunci (Sudah Ada Pengerjaan)' : ($q->status === 'published' ? 'Published' : 'Belum Dipublish / Draft');
+
+            return [
+                'id' => (string)$q->id,
+                'course_id' => (string)$courseId,
+                'course_meeting_id' => (string)($q->course_meeting_id ?? ''),
+                'title' => $q->title,
+                'type' => $q->type,
+                'type_label' => $typeLabel,
+                'status' => $q->status,
+                'has_attempts' => $hasAttempts,
+                'attempts_count' => $q->attempts_count ?? 0,
+                'meeting_number' => $q->meeting ? $q->meeting->meeting_number : null,
+                'display_label' => "[{$typeLabel}] {$q->title}" . ($q->meeting ? " (Pertemuan {$q->meeting->meeting_number})" : '') . " — ({$statusLabel})",
+            ];
+        })->values()->toArray();
 
         return view('pages.dosen.question-banks.index', compact(
             'questionBanks',
             'courses',
-            'collections',
-            'categories',
+            'coursesData',
+            'quizzesData',
+            'selectedCourse',
+            'meetings',
             'quizzes',
             'creators',
             'stats',
-            'moduleGroups',
             'selectedMeeting',
-            'viewMode',
             'selectedCourseId',
-            'selectedCollectionId',
-            'selectedCategory',
             'selectedType',
-            'selectedDifficulty',
             'selectedStatus',
             'selectedCreatorId',
             'selectedMeetingId',
@@ -214,18 +186,12 @@ class QuestionBankController extends Controller
 
     public function store(Request $request)
     {
-        $type = 'multiple_choice';
-
         $validated = $request->validate([
             'course_id' => ['required', 'exists:courses,id'],
             'course_meeting_id' => ['nullable', 'exists:course_meetings,id'],
-            'collection_id' => ['nullable', 'exists:question_bank_collections,id'],
-            'category' => ['required', 'string', 'max:255'],
-            'difficulty' => ['required', 'in:mudah,sedang,sulit'],
             'status' => ['nullable', 'in:draft,needs_review,approved,archived'],
             'type' => ['nullable', 'string'],
             'question' => ['required', 'string'],
-            'weight' => ['required', 'integer', 'min:1'],
             'explanation' => ['nullable', 'string'],
             'options_text' => ['nullable', 'array'],
             'options_text.*' => ['nullable', 'string'],
@@ -236,6 +202,8 @@ class QuestionBankController extends Controller
             'correct_answer' => ['nullable', 'string'],
             'correct_answers' => ['nullable', 'array'],
         ]);
+
+        $type = $validated['type'] ?? 'multiple_choice';
 
         $options = [];
         if (!empty($request->options_text)) {
@@ -254,55 +222,31 @@ class QuestionBankController extends Controller
             ], fn($opt) => !empty($opt['text'])));
         }
 
-        $collectionId = $validated['collection_id'] ?? null;
-        if (!$collectionId && !empty($validated['course_id'])) {
-            $courseObj = Course::find($validated['course_id']);
-            if ($courseObj) {
-                $col = QuestionBankCollection::firstOrCreate([
-                    'course_id' => $courseObj->id,
-                ], [
-                    'name' => "Koleksi Soal {$courseObj->code} - {$courseObj->name}",
-                    'description' => "Bank Soal resmi mata kuliah {$courseObj->name} ({$courseObj->code}).",
-                    'owner_id' => Auth::id() ?: $courseObj->teacher_id,
-                    'visibility' => 'shared',
-                ]);
-                $collectionId = $col->id;
-            }
-        }
+        $correctAnswers = array_values((array) ($request->input('correct_answers') ?? [$request->input('correct_answer', 'a')]));
 
         QuestionBank::create([
             'course_id' => $validated['course_id'],
             'course_meeting_id' => $validated['course_meeting_id'] ?? null,
-            'collection_id' => $collectionId,
-            'category' => $validated['category'],
-            'difficulty' => $validated['difficulty'],
             'status' => $validated['status'] ?? 'approved',
             'type' => $type,
             'question' => $validated['question'],
             'options' => $options,
             'correct_answers' => $correctAnswers,
             'explanation' => $validated['explanation'] ?? null,
-            'weight' => $validated['weight'] ?? 5,
             'created_by' => Auth::id(),
         ]);
 
-        return back()->with('success', 'Soal Multiple Choice berhasil ditambahkan ke Bank Soal!');
+        return back()->with('success', 'Soal berhasil ditambahkan ke Bank Soal!');
     }
 
     public function update(Request $request, QuestionBank $questionBank)
     {
-        $type = 'multiple_choice';
-
         $validated = $request->validate([
             'course_id' => ['required', 'exists:courses,id'],
             'course_meeting_id' => ['nullable', 'exists:course_meetings,id'],
-            'collection_id' => ['nullable', 'exists:question_bank_collections,id'],
-            'category' => ['required', 'string', 'max:255'],
-            'difficulty' => ['required', 'in:mudah,sedang,sulit'],
             'status' => ['nullable', 'in:draft,needs_review,approved,archived'],
             'type' => ['nullable', 'string'],
             'question' => ['required', 'string'],
-            'weight' => ['required', 'integer', 'min:1'],
             'explanation' => ['nullable', 'string'],
             'options_text' => ['nullable', 'array'],
             'options_text.*' => ['nullable', 'string'],
@@ -313,6 +257,8 @@ class QuestionBankController extends Controller
             'correct_answer' => ['nullable', 'string'],
             'correct_answers' => ['nullable', 'array'],
         ]);
+
+        $type = $validated['type'] ?? $questionBank->type ?? 'multiple_choice';
 
         $options = [];
         if (!empty($request->options_text)) {
@@ -336,16 +282,12 @@ class QuestionBankController extends Controller
         $questionBank->update([
             'course_id' => $validated['course_id'],
             'course_meeting_id' => $validated['course_meeting_id'] ?? null,
-            'collection_id' => $validated['collection_id'] ?? null,
-            'category' => $validated['category'],
-            'difficulty' => $validated['difficulty'],
             'status' => $validated['status'] ?? $questionBank->status,
             'type' => $type,
             'question' => $validated['question'],
             'options' => $options,
             'correct_answers' => $correctAnswers,
             'explanation' => $validated['explanation'] ?? null,
-            'weight' => $validated['weight'] ?? 5,
             'version' => ($questionBank->version ?? 1) + 1,
         ]);
 
@@ -359,9 +301,6 @@ class QuestionBankController extends Controller
         return back()->with('success', 'Soal berhasil dihapus dari Bank Soal.');
     }
 
-    /**
-     * Review a question (approve, reject, add review notes)
-     */
     public function review(Request $request, QuestionBank $questionBank)
     {
         $validated = $request->validate([
@@ -379,19 +318,13 @@ class QuestionBankController extends Controller
         return back()->with('success', "Status soal berhasil diperbarui menjadi \"{$statusLabel}\"!");
     }
 
-    /**
-     * Bulk actions on selected questions
-     */
     public function bulkAction(Request $request)
     {
         $validated = $request->validate([
-            'action' => ['required', 'in:delete,change_status,change_category,change_collection,change_difficulty'],
+            'action' => ['required', 'in:delete,change_status'],
             'question_bank_ids' => ['required', 'array'],
             'question_bank_ids.*' => ['exists:question_banks,id'],
             'target_status' => ['required_if:action,change_status', 'in:draft,needs_review,approved,archived'],
-            'target_category' => ['required_if:action,change_category', 'string', 'max:255'],
-            'target_collection_id' => ['nullable', 'exists:question_bank_collections,id'],
-            'target_difficulty' => ['required_if:action,change_difficulty', 'in:mudah,sedang,sulit'],
         ]);
 
         $ids = $validated['question_bank_ids'];
@@ -409,26 +342,11 @@ class QuestionBankController extends Controller
                 ]);
                 return back()->with('success', "Berhasil memperbarui status {$count} soal!");
 
-            case 'change_category':
-                QuestionBank::whereIn('id', $ids)->update(['category' => $validated['target_category']]);
-                return back()->with('success', "Berhasil mengubah kategori {$count} soal!");
-
-            case 'change_collection':
-                QuestionBank::whereIn('id', $ids)->update(['collection_id' => $validated['target_collection_id'] ?? null]);
-                return back()->with('success', "Berhasil memindahkan {$count} soal ke koleksi target!");
-
-            case 'change_difficulty':
-                QuestionBank::whereIn('id', $ids)->update(['difficulty' => $validated['target_difficulty']]);
-                return back()->with('success', "Berhasil memperbarui tingkat kesulitan {$count} soal!");
-
             default:
                 return back()->with('error', 'Aksi tidak valid.');
         }
     }
 
-    /**
-     * Duplicate a question
-     */
     public function duplicate(QuestionBank $questionBank)
     {
         $newQuestion = $questionBank->replicate();
@@ -445,9 +363,6 @@ class QuestionBankController extends Controller
         return back()->with('success', 'Soal berhasil diduplikasi!');
     }
 
-    /**
-     * Copy questions from Question Bank to a specific Quiz
-     */
     public function copyToQuiz(Request $request)
     {
         $validated = $request->validate([
@@ -474,7 +389,7 @@ class QuestionBankController extends Controller
                 'options' => $qb->options,
                 'correct_answers' => $qb->correct_answers,
                 'explanation' => $qb->explanation,
-                'weight' => $qb->weight ?? 1,
+                'weight' => 1,
                 'option_a' => $optA,
                 'option_b' => $optB,
                 'option_c' => $optC,
@@ -487,50 +402,118 @@ class QuestionBankController extends Controller
             $copiedCount++;
         }
 
+        // Auto equalize quiz question weights to sum 100
+        $this->equalizeQuizWeights($quiz);
+
         return back()->with('success', "Berhasil menyalin {$copiedCount} soal dari Bank Soal ke Kuis \"{$quiz->title}\"!");
     }
 
-    /**
-     * Random Sampling to Quiz
-     */
     public function randomSample(Request $request)
     {
         $validated = $request->validate([
-            'quiz_id' => ['required', 'exists:quizzes,id'],
-            'collection_id' => ['nullable', 'exists:question_bank_collections,id'],
-            'course_id' => ['nullable', 'exists:courses,id'],
-            'count' => ['required', 'integer', 'min:1'],
-            'difficulty' => ['nullable', 'in:mudah,sedang,sulit'],
+            'quiz_id' => ['nullable', 'exists:quizzes,id'],
+            'course_id' => ['required', 'exists:courses,id'],
+            'target_type' => ['nullable', 'string', 'in:pre_test,post_test,modul_test'],
+            'target_meeting_id' => ['nullable', 'exists:course_meetings,id'],
+            'module_counts' => ['nullable', 'array'],
+            'module_counts.*' => ['nullable', 'integer', 'min:0'],
+            'count' => ['nullable', 'integer', 'min:1'],
             'type' => ['nullable', 'in:single_choice,multiple_choice,true_false,short_answer,essay'],
         ]);
 
-        $quiz = Quiz::findOrFail($validated['quiz_id']);
-
-        $query = QuestionBank::query();
-        if ($validated['collection_id']) {
-            $query->where('collection_id', $validated['collection_id']);
-        } elseif ($validated['course_id']) {
-            $query->where('course_id', $validated['course_id']);
+        $quiz = null;
+        if (!empty($validated['quiz_id'])) {
+            $quiz = Quiz::find($validated['quiz_id']);
         }
 
-        if ($validated['difficulty']) {
-            $query->where('difficulty', $validated['difficulty']);
+        if (!$quiz) {
+            $courseId = $validated['course_id'];
+            $targetType = $validated['target_type'] ?? 'modul_test';
+            $targetMeetingId = $validated['target_meeting_id'] ?? null;
+
+            // Search for existing quiz for this target
+            $qQuery = Quiz::where('course_id', $courseId)->where('type', $targetType);
+            if ($targetMeetingId) {
+                $qQuery->where('course_meeting_id', $targetMeetingId);
+            } else {
+                $qQuery->whereNull('course_meeting_id');
+            }
+            $quiz = $qQuery->first();
+
+            // Create new Quiz automatically if none exists yet
+            if (!$quiz) {
+                $course = Course::findOrFail($courseId);
+                $meeting = $targetMeetingId ? CourseMeeting::find($targetMeetingId) : null;
+
+                $title = match($targetType) {
+                    'pre_test' => "Pre-Test - {$course->name}",
+                    'post_test' => "Post-Test - {$course->name}",
+                    default => ($meeting ? "Kuis Modul {$meeting->meeting_number}: {$meeting->title}" : "Kuis - {$course->name}")
+                };
+
+                $quiz = Quiz::create([
+                    'course_id' => $courseId,
+                    'course_meeting_id' => $targetMeetingId,
+                    'title' => $title,
+                    'type' => $targetType,
+                    'status' => 'draft',
+                    'duration_minutes' => 30,
+                    'layout' => 'all_in_one',
+                    'grading_method' => 'highest',
+                    'shuffle_questions' => true,
+                    'shuffle_options' => true,
+                ]);
+            }
         }
 
-        if ($validated['type']) {
-            $query->where('type', $validated['type']);
+        // Lock check: Reject if students have already attempted this quiz
+        if ($quiz->attempts()->count() > 0) {
+            return back()->with('error', "Kuis \"{$quiz->title}\" sudah memiliki riwayat pengerjaan dari {$quiz->attempts()->count()} mahasiswa dan tidak dapat diubah atau dijadikan target Random Sampling.");
         }
 
-        $query->where('status', 'approved');
+        $selectedQuestions = collect();
 
-        $questions = $query->inRandomOrder()->limit($validated['count'])->get();
+        if (!empty($request->input('module_counts'))) {
+            foreach ($request->input('module_counts') as $meetingId => $cnt) {
+                $cnt = (int)$cnt;
+                if ($cnt <= 0) continue;
 
-        if ($questions->isEmpty()) {
+                $qQuery = QuestionBank::query();
+                if ($meetingId === 'none' || $meetingId === 'general') {
+                    $qQuery->whereNull('course_meeting_id');
+                } else {
+                    $qQuery->where('course_meeting_id', $meetingId);
+                }
+
+                if (!empty($validated['course_id'])) {
+                    $qQuery->where('course_id', $validated['course_id']);
+                }
+
+                if (!empty($validated['type'])) {
+                    $qQuery->where('type', $validated['type']);
+                }
+
+                $modQuestions = $qQuery->inRandomOrder()->limit($cnt)->get();
+                $selectedQuestions = $selectedQuestions->merge($modQuestions);
+            }
+        } else {
+            $count = (int)($validated['count'] ?? 10);
+            $query = QuestionBank::query();
+            if (!empty($validated['course_id'])) {
+                $query->where('course_id', $validated['course_id']);
+            }
+            if (!empty($validated['type'])) {
+                $query->where('type', $validated['type']);
+            }
+            $selectedQuestions = $query->inRandomOrder()->limit($count)->get();
+        }
+
+        if ($selectedQuestions->isEmpty()) {
             return back()->with('error', 'Tidak ada soal yang memenuhi kriteria pengacakan ini.');
         }
 
         $copiedCount = 0;
-        foreach ($questions as $qb) {
+        foreach ($selectedQuestions as $qb) {
             $formattedOptions = $qb->formatted_options;
             $optA = $formattedOptions[0]['text'] ?? null;
             $optB = $formattedOptions[1]['text'] ?? null;
@@ -544,7 +527,7 @@ class QuestionBankController extends Controller
                 'options' => $qb->options,
                 'correct_answers' => $qb->correct_answers,
                 'explanation' => $qb->explanation,
-                'weight' => $qb->weight ?? 1,
+                'weight' => 1,
                 'option_a' => $optA,
                 'option_b' => $optB,
                 'option_c' => $optC,
@@ -557,53 +540,171 @@ class QuestionBankController extends Controller
             $copiedCount++;
         }
 
-        return back()->with('success', "Berhasil menambahkan {$copiedCount} soal acak ke Kuis \"{$quiz->title}\"!");
+        // Ensure quiz status is set to 'draft' (unpublished) so lecturer configures timing first
+        $quiz->update(['status' => 'draft']);
+
+        // Auto equalize quiz question weights to sum 100
+        $this->equalizeQuizWeights($quiz);
+
+        $targetCourseId = $quiz->course_id ?? ($quiz->meeting->course_id ?? $validated['course_id']);
+        $quizCtaUrl = route('dosen.courses.show', $targetCourseId);
+
+        return back()->with('success', "Berhasil menambahkan {$copiedCount} soal acak ke Kuis \"{$quiz->title}\"! Status kuis diset ke Draf (Belum Dipublish) agar Anda dapat mengatur jadwal & waktu pengerjaan terlebih dahulu.")
+                     ->with('quiz_cta_url', $quizCtaUrl)
+                     ->with('quiz_cta_title', "Atur Waktu & Setting Kuis \"{$quiz->title}\"");
     }
 
-    /**
-     * Import questions from a Quiz into Question Bank
-     */
-    public function importFromQuiz(Request $request)
+    public function importFile(Request $request)
     {
         $validated = $request->validate([
-            'quiz_id' => ['required', 'exists:quizzes,id'],
             'course_id' => ['required', 'exists:courses,id'],
-            'collection_id' => ['nullable', 'exists:question_bank_collections,id'],
-            'category' => ['required', 'string', 'max:255'],
-            'difficulty' => ['required', 'in:mudah,sedang,sulit'],
+            'course_meeting_id' => ['nullable', 'exists:course_meetings,id'],
+            'file' => ['required', 'file', 'max:5120'], // max 5MB
         ]);
 
-        $quiz = Quiz::with('questions')->findOrFail($validated['quiz_id']);
-
-        if ($quiz->questions->isEmpty()) {
-            return back()->with('error', 'Kuis yang dipilih tidak memiliki soal.');
-        }
+        $file = $request->file('file');
+        $extension = strtolower($file->getClientOriginalExtension());
+        $content = file_get_contents($file->getRealPath());
 
         $importedCount = 0;
-        foreach ($quiz->questions as $qq) {
-            QuestionBank::create([
-                'course_id' => $validated['course_id'],
-                'collection_id' => $validated['collection_id'] ?? null,
-                'category' => $validated['category'],
-                'difficulty' => $validated['difficulty'],
-                'status' => 'approved',
-                'type' => $qq->type ?? 'single_choice',
-                'question' => $qq->question,
-                'options' => $qq->formatted_options,
-                'correct_answers' => $qq->formatted_correct_answers,
-                'explanation' => $qq->explanation,
-                'weight' => $qq->weight ?? 5,
-                'created_by' => Auth::id(),
-            ]);
-            $importedCount++;
+
+        if (in_array($extension, ['txt', 'aiken'])) {
+            $importedCount = $this->parseAikenFormat($content, $validated['course_id'], $validated['course_meeting_id'] ?? null);
+        } elseif (in_array($extension, ['csv'])) {
+            $importedCount = $this->parseCsvFormat($file->getRealPath(), $validated['course_id'], $validated['course_meeting_id'] ?? null);
+        } else {
+            return back()->with('error', 'Format file tidak didukung. Harap unggah file CSV (.csv) atau Aiken Format (.txt / .aiken).');
         }
 
-        return back()->with('success', "Berhasil mengimpor {$importedCount} soal dari Kuis \"{$quiz->title}\" ke Bank Soal!");
+        if ($importedCount === 0) {
+            return back()->with('error', 'Tidak ada butir soal yang berhasil diimpor. Harap periksa kembali isi dan format file Anda.');
+        }
+
+        return back()->with('success', "Berhasil mengimpor {$importedCount} butir soal ke Bank Soal!");
     }
 
-    /**
-     * Get item analysis details as JSON response for AJAX modal
-     */
+    public function downloadTemplate(Request $request)
+    {
+        $format = $request->input('format', 'csv');
+
+        if ($format === 'aiken') {
+            $content = "Berapakah hasil dari 2 + 3?\nA. 4\nB. 5\nC. 6\nD. 7\nANSWER: B\n\nManakah komponen utama dari mesin transmisi?\nA. Spindle\nB. Gearbox / Roda Gigi\nC. Busu\nD. Rantai\nANSWER: B\n";
+            return response($content, 200, [
+                'Content-Type' => 'text/plain',
+                'Content-Disposition' => 'attachment; filename="template_bank_soal_aiken.txt"',
+            ]);
+        }
+
+        $csvHeader = "question,option_a,option_b,option_c,option_d,correct_answer,explanation\n";
+        $csvSample = "\"Berapakah hasil dari 2 + 2?\",\"3\",\"4\",\"5\",\"6\",\"b\",\"Penjumlahan sederhana 2 tambah 2 sama dengan 4\"\n\"Apa fungsi utama transmisi mesin?\",\"Mengatur kecepatan & torsi\",\"Pengereman\",\"Pendingin\",\"Pencahayaan\",\"a\",\"Fungsi utama transmisi adalah mengatur torsi dan rasio kecepatan\"\n";
+        
+        return response($csvHeader . $csvSample, 200, [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="template_bank_soal.csv"',
+        ]);
+    }
+
+    protected function parseAikenFormat(string $content, int $courseId, ?int $meetingId): int
+    {
+        $blocks = preg_split('/\r?\n\r?\n/', trim($content));
+        $imported = 0;
+
+        foreach ($blocks as $block) {
+            $lines = array_filter(array_map('trim', explode("\n", $block)));
+            if (empty($lines)) continue;
+
+            $questionLines = [];
+            $options = [];
+            $correctAnswer = 'a';
+
+            foreach ($lines as $line) {
+                if (preg_match('/^(ANSWER|JAWABAN):\s*([A-Za-d])/i', $line, $matches)) {
+                    $correctAnswer = strtolower($matches[2]);
+                } elseif (preg_match('/^([A-Z])[\.\)]\s*(.+)$/i', $line, $matches)) {
+                    $optKey = strtolower($matches[1]);
+                    $options[] = [
+                        'id' => $optKey,
+                        'text' => trim($matches[2]),
+                    ];
+                } else {
+                    $questionLines[] = $line;
+                }
+            }
+
+            $questionText = implode("\n", $questionLines);
+            if (empty($questionText) || empty($options)) continue;
+
+            QuestionBank::create([
+                'course_id' => $courseId,
+                'course_meeting_id' => $meetingId,
+                'status' => 'approved',
+                'type' => 'multiple_choice',
+                'question' => $questionText,
+                'options' => $options,
+                'correct_answers' => [$correctAnswer],
+                'created_by' => Auth::id(),
+            ]);
+
+            $imported++;
+        }
+
+        return $imported;
+    }
+
+    protected function parseCsvFormat(string $filepath, int $courseId, ?int $meetingId): int
+    {
+        $handle = fopen($filepath, 'r');
+        if (!$handle) return 0;
+
+        $header = fgetcsv($handle, 1000, ',');
+        if (!$header) {
+            fclose($handle);
+            return 0;
+        }
+
+        $headerMap = array_flip(array_map(fn($h) => strtolower(trim($h)), $header));
+        $imported = 0;
+
+        while (($data = fgetcsv($handle, 2000, ',')) !== false) {
+            $getCol = fn($key) => isset($headerMap[$key]) && isset($data[$headerMap[$key]]) ? trim($data[$headerMap[$key]]) : null;
+
+            $questionText = $getCol('question') ?? $getCol('soal');
+            if (!$questionText) continue;
+
+            $optA = $getCol('option_a') ?? $getCol('opsi_a') ?? $getCol('a');
+            $optB = $getCol('option_b') ?? $getCol('opsi_b') ?? $getCol('b');
+            $optC = $getCol('option_c') ?? $getCol('opsi_c') ?? $getCol('c');
+            $optD = $getCol('option_d') ?? $getCol('opsi_d') ?? $getCol('d');
+
+            $options = array_values(array_filter([
+                $optA ? ['id' => 'a', 'text' => $optA] : null,
+                $optB ? ['id' => 'b', 'text' => $optB] : null,
+                $optC ? ['id' => 'c', 'text' => $optC] : null,
+                $optD ? ['id' => 'd', 'text' => $optD] : null,
+            ]));
+
+            $correctAnswer = strtolower($getCol('correct_answer') ?? $getCol('kunci') ?? 'a');
+            $explanation = $getCol('explanation') ?? $getCol('pembahasan');
+
+            QuestionBank::create([
+                'course_id' => $courseId,
+                'course_meeting_id' => $meetingId,
+                'status' => 'approved',
+                'type' => 'multiple_choice',
+                'question' => $questionText,
+                'options' => $options,
+                'correct_answers' => [$correctAnswer],
+                'explanation' => $explanation,
+                'created_by' => Auth::id(),
+            ]);
+
+            $imported++;
+        }
+
+        fclose($handle);
+        return $imported;
+    }
+
     public function itemAnalysis(QuestionBank $questionBank, ItemAnalysisService $analysisService)
     {
         $analysis = $analysisService->analyzeQuestion($questionBank);
@@ -612,10 +713,24 @@ class QuestionBankController extends Controller
         return response()->json([
             'question_id' => $questionBank->id,
             'question_text' => $questionBank->question,
-            'category' => $questionBank->category,
-            'difficulty' => $questionBank->difficulty,
             'type' => $questionBank->type,
             'analysis' => $analysis,
         ]);
+    }
+
+    private function equalizeQuizWeights(Quiz $quiz): void
+    {
+        $questions = $quiz->questions;
+        $count = $questions->count();
+        if ($count === 0) return;
+
+        $targetTotal = 100;
+        $baseWeight = (int)floor($targetTotal / $count);
+        $remainder = $targetTotal % $count;
+
+        foreach ($questions as $index => $question) {
+            $assignedWeight = $baseWeight + ($index < $remainder ? 1 : 0);
+            $question->update(['weight' => max(1, $assignedWeight)]);
+        }
     }
 }

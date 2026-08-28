@@ -164,14 +164,13 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
     // Modul 4: Question Bank (Bank Soal) & Collections
     Route::resource('question-banks', QuestionBankController::class)->except(['create', 'edit', 'show']);
     Route::post('/question-banks/copy-to-quiz', [QuestionBankController::class, 'copyToQuiz'])->name('question-banks.copy-to-quiz');
-    Route::post('/question-banks/import-from-quiz', [QuestionBankController::class, 'importFromQuiz'])->name('question-banks.import-from-quiz');
+    Route::post('/question-banks/import-file', [QuestionBankController::class, 'importFile'])->name('question-banks.import-file');
+    Route::get('/question-banks/download-template', [QuestionBankController::class, 'downloadTemplate'])->name('question-banks.download-template');
     Route::post('/question-banks/{questionBank}/review', [QuestionBankController::class, 'review'])->name('question-banks.review');
     Route::post('/question-banks/bulk-action', [QuestionBankController::class, 'bulkAction'])->name('question-banks.bulk-action');
     Route::post('/question-banks/{questionBank}/duplicate', [QuestionBankController::class, 'duplicate'])->name('question-banks.duplicate');
     Route::post('/question-banks/random-sample', [QuestionBankController::class, 'randomSample'])->name('question-banks.random-sample');
     Route::get('/question-banks/{questionBank}/item-analysis', [QuestionBankController::class, 'itemAnalysis'])->name('question-banks.item-analysis');
-
-    Route::resource('question-bank-collections', QuestionBankCollectionController::class)->only(['store', 'update', 'destroy']);
 
     // Team Teaching
     Route::get('/courses/{course}/team', [CourseTeacherController::class, 'index'])->name('courses.team.index');
