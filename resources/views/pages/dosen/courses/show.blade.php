@@ -261,9 +261,118 @@
     </div>
 
     <!-- TAB 2: PERTEMUAN 1-16 CONTENT -->
-    <div x-show="activeTab === 'content'" class="space-y-4">
+    <div x-show="activeTab === 'content'" x-data="{ showGeneratePrePostModal: false }" class="space-y-4">
+
+        <!-- PRE-TEST & POST-TEST TERPADU CARD -->
+        @php
+            $coursePreTest = \App\Models\Quiz::where('course_id', $course->id)->where('type', 'pre_test')->first();
+            $coursePostTest = \App\Models\Quiz::where('course_id', $course->id)->where('type', 'post_test')->first();
+            $hasPrePostTest = $coursePreTest && $coursePostTest;
+            $bankSoalCount = \App\Models\QuestionBank::where('course_id', $course->id)->count();
+        @endphp
+        <div class="p-5 bg-white dark:bg-gray-800 border-2 {{ $hasPrePostTest ? 'border-emerald-300 dark:border-emerald-700' : 'border-indigo-300 dark:border-indigo-700' }} rounded-2xl shadow-xs">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div class="flex items-start gap-3">
+                    <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 {{ $hasPrePostTest ? 'bg-emerald-100 dark:bg-emerald-900/50' : 'bg-indigo-100 dark:bg-indigo-900/50' }}">
+                        @if($hasPrePostTest)
+                            <svg class="w-6 h-6 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        @else
+                            <svg class="w-6 h-6 text-indigo-600 dark:text-indigo-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.381z" clip-rule="evenodd"/></svg>
+                        @endif
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-gray-900 dark:text-white text-base">Pre-Test & Post-Test Terpadu</h3>
+                        @if($hasPrePostTest)
+                            <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-0.5 font-semibold">
+                                ✅ Sudah di-generate — {{ $coursePreTest->questions->count() }} soal identik
+                            </p>
+                            <div class="flex flex-wrap gap-2 mt-2">
+                                <span class="px-2.5 py-1 text-[11px] font-bold bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-lg">
+                                    📋 Pre-Test: {{ $coursePreTest->title }} (Pertemuan {{ $coursePreTest->meeting?->meeting_number ?? '1' }})
+                                </span>
+                                <span class="px-2.5 py-1 text-[11px] font-bold bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 rounded-lg">
+                                    📋 Post-Test: {{ $coursePostTest->title }} (Pertemuan {{ $coursePostTest->meeting?->meeting_number ?? '16' }})
+                                </span>
+                            </div>
+                        @else
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                Belum di-generate. Soal diambil dari Bank Soal per modul/pertemuan. 
+                                <span class="font-semibold text-amber-600 dark:text-amber-400">({{ $bankSoalCount }} soal tersedia di Bank Soal)</span>
+                            </p>
+                        @endif
+                    </div>
+                </div>
+                <div class="shrink-0">
+                    @if($hasPrePostTest)
+                        <span class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 font-bold rounded-xl text-xs cursor-not-allowed">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                            Sudah Di-generate (Final)
+                        </span>
+                    @else
+                        <button type="button" @click.stop="showGeneratePrePostModal = true" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-xl text-xs transition shadow-sm cursor-pointer">
+                            <svg class="w-4 h-4 text-amber-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.381z" clip-rule="evenodd"/></svg>
+                            ⚡ Generate Pre & Post-Test
+                        </button>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: GENERATE PRE & POST-TEST TERPADU -->
+        @if(!$hasPrePostTest)
+        <div x-show="showGeneratePrePostModal" style="display: none;" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+            <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-lg overflow-hidden my-auto" @click.away="showGeneratePrePostModal = false">
+                <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-white dark:bg-gray-800">
+                    <div class="flex items-center gap-2">
+                        <span class="p-1.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 rounded-lg text-xs font-bold">⚡</span>
+                        <h3 class="text-base font-bold text-gray-900 dark:text-white">Generate Pre-Test & Post-Test — {{ $course->name }}</h3>
+                    </div>
+                    <button type="button" @click="showGeneratePrePostModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <form action="{{ route('dosen.courses.generate-pre-post-test', $course) }}" method="POST" class="p-6 space-y-4">
+                    @csrf
+                    <div class="p-3.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xl text-xs text-blue-800 dark:text-blue-300 leading-relaxed">
+                        <span class="font-bold block mb-1">ℹ️ Ketentuan Pre-Test & Post-Test Riset:</span>
+                        Sistem akan memilih butir soal dari <strong>Bank Soal ({{ $bankSoalCount }} soal tersedia)</strong> secara acak & proporsional dari setiap Modul/Pertemuan.
+                        Pre-Test dan Post-Test yang dihasilkan akan memiliki <strong>100% soal yang identik</strong> untuk validitas pengujian.
+                        <br><br>
+                        <span class="font-bold text-amber-700 dark:text-amber-400">⚠️ Perhatian: Generate hanya bisa dilakukan 1 kali dan bersifat final.</span>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Judul Evaluasi / Ujian *</label>
+                        <input type="text" name="title" value="Evaluasi Pembelajaran {{ $course->name }}" class="w-full text-xs rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500" placeholder="Misal: Evaluasi Pembelajaran Python" required>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Durasi Pengerjaan (Menit) *</label>
+                            <input type="number" name="duration_minutes" value="30" min="5" max="180" class="w-full text-xs rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Jumlah Soal per Modul *</label>
+                            <input type="number" name="questions_per_module" value="2" min="1" max="20" class="w-full text-xs rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500" required>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-2">
+                        <button type="button" @click="showGeneratePrePostModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5">
+                            <span>⚡ Generate Pre & Post-Test (Final)</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        @endif
+
         <div class="flex justify-between items-center bg-blue-50 dark:bg-blue-950/40 p-4 rounded-xl border border-blue-200 dark:border-blue-800">
-            <span class="text-xs font-semibold text-blue-800 dark:text-blue-300">💡 Pertemuan 1–16 telah dibuat secara otomatis. Klik pada judul pertemuan untuk mengelola Materi, AR Asset, Pre-Test, Post-Test, Tugas, atau Absensi.</span>
+            <span class="text-xs font-semibold text-blue-800 dark:text-blue-300">💡 Pertemuan 1–16 telah dibuat secara otomatis. Klik pada judul pertemuan untuk mengelola Materi, AR Asset, Modul Test, Tugas, atau Absensi.</span>
         </div>
 
         <!-- 16 Meetings Accordion -->
@@ -416,41 +525,22 @@
                                 <label class="font-bold text-gray-700 dark:text-gray-300">Judul Kuis *</label>
                                 <input type="text" name="title" required placeholder="Contoh: Kuis Evaluasi Transmisi Roda Gigi" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
                             </div>
-                            <div x-data="{ selectedType: 'pre_test' }">
+                            <div>
                                 @php
-                                    $hasPreTest = $meeting->quizzes->where('type', 'pre_test')->first();
                                     $hasModulTest = $meeting->quizzes->where('type', 'modul_test')->first();
-                                    $hasPostTest = $meeting->quizzes->where('type', 'post_test')->first();
                                 @endphp
-                                <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Evaluasi / Ujian *</label>
-                                <select name="type" x-model="selectedType" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-xl font-semibold text-gray-900 dark:text-white shadow-2xs">
-                                    <option value="pre_test">1. Pre-Test (Evaluasi Awal)</option>
-                                    <option value="modul_test">2. Modul Test (Ujian Pertemuan)</option>
-                                    <option value="post_test">3. Post-Test (Evaluasi Akhir)</option>
-                                </select>
+                                <input type="hidden" name="type" value="modul_test">
+                                <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Evaluasi</label>
+                                <div class="mt-1 px-3 py-2 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700 rounded-xl font-semibold text-emerald-800 dark:text-emerald-300 text-xs">
+                                    📝 Modul Test (Ujian Pertemuan {{ $meeting->meeting_number }})
+                                </div>
 
-                                <!-- LIVE STATUS BADGES ROW -->
-                                <div class="mt-2.5 space-y-1.5">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Status Evaluasi Pertemuan {{ $meeting->meeting_number }}:</span>
-                                    <div class="flex flex-wrap gap-1.5 text-[11px]">
-                                        <!-- Pre-Test Badge -->
-                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $hasPreTest ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
-                                            <span>{{ $hasPreTest ? '✅' : '⚪' }} Pre-Test:</span>
-                                            <strong class="{{ $hasPreTest ? 'text-blue-900 dark:text-blue-200' : 'text-gray-400' }}">{{ $hasPreTest ? 'Sudah Ada' : 'Belum' }}</strong>
-                                        </span>
-
-                                        <!-- Modul Test Badge -->
-                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $hasModulTest ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
-                                            <span>{{ $hasModulTest ? '✅' : '⚪' }} Modul Test:</span>
-                                            <strong class="{{ $hasModulTest ? 'text-emerald-900 dark:text-emerald-200' : 'text-gray-400' }}">{{ $hasModulTest ? 'Sudah Ada' : 'Belum' }}</strong>
-                                        </span>
-
-                                        <!-- Post-Test Badge -->
-                                        <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 {{ $hasPostTest ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
-                                            <span>{{ $hasPostTest ? '✅' : '⚪' }} Post-Test:</span>
-                                            <strong class="{{ $hasPostTest ? 'text-indigo-900 dark:text-indigo-200' : 'text-gray-400' }}">{{ $hasPostTest ? 'Sudah Ada' : 'Belum' }}</strong>
-                                        </span>
-                                    </div>
+                                <!-- STATUS BADGE -->
+                                <div class="mt-2.5">
+                                    <span class="px-2 py-0.5 rounded-lg font-bold border flex items-center gap-1 text-[11px] w-fit {{ $hasModulTest ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800' : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700' }}">
+                                        <span>{{ $hasModulTest ? '✅' : '⚪' }} Modul Test:</span>
+                                        <strong class="{{ $hasModulTest ? 'text-emerald-900 dark:text-emerald-200' : 'text-gray-400' }}">{{ $hasModulTest ? 'Sudah Ada' : 'Belum Dibuat' }}</strong>
+                                    </span>
                                 </div>
                             </div>
                             <div class="grid grid-cols-2 gap-3">
@@ -1101,12 +1191,18 @@
                                                         <input type="text" name="title" value="{{ $quiz->title }}" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
                                                     </div>
                                                     <div>
-                                                        <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Kuis *</label>
-                                                        <select name="type" required class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl font-semibold">
-                                                            <option value="pre_test" {{ $quiz->type === 'pre_test' ? 'selected' : '' }}>1. Pre-Test (Evaluasi Awal)</option>
-                                                            <option value="modul_test" {{ $quiz->type === 'modul_test' ? 'selected' : '' }}>2. Modul Test (Ujian Pertemuan)</option>
-                                                            <option value="post_test" {{ $quiz->type === 'post_test' ? 'selected' : '' }}>3. Post-Test (Evaluasi Akhir)</option>
-                                                        </select>
+                                                        <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Kuis</label>
+                                                        @if(in_array($quiz->type, ['pre_test', 'post_test']))
+                                                            <input type="hidden" name="type" value="{{ $quiz->type }}">
+                                                            <div class="mt-1 px-3 py-2 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-700 rounded-xl font-semibold text-blue-800 dark:text-blue-300 text-xs">
+                                                                🔒 {{ $quiz->type === 'pre_test' ? 'Pre-Test (Dikelola otomatis oleh sistem)' : 'Post-Test (Dikelola otomatis oleh sistem)' }}
+                                                            </div>
+                                                        @else
+                                                            <input type="hidden" name="type" value="modul_test">
+                                                            <div class="mt-1 px-3 py-2 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700 rounded-xl font-semibold text-emerald-800 dark:text-emerald-300 text-xs">
+                                                                📝 Modul Test (Ujian Pertemuan)
+                                                            </div>
+                                                        @endif
                                                     </div>
                                                     <div class="grid grid-cols-2 gap-3">
                                                         <div>

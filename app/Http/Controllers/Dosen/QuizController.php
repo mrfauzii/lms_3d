@@ -17,7 +17,7 @@ class QuizController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'type' => ['required', 'in:pre_test,modul_test,post_test'],
+            'type' => ['required', 'in:modul_test'],
             'duration_minutes' => ['required', 'integer', 'min:1'],
             'max_attempts' => ['required', 'integer', 'min:1'],
             'layout' => ['nullable', 'in:all_in_one,one_per_page'],

@@ -117,6 +117,7 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
 
     // Modul 1 & 2: Course & Course Detail
     Route::resource('courses', CourseController::class);
+    Route::post('/courses/{course}/generate-pre-post-test', [CourseController::class, 'generatePrePostTest'])->name('courses.generate-pre-post-test');
 
     // Meetings update
     Route::put('/courses/{course}/meetings/{meeting}', [CourseMeetingController::class, 'update'])->name('courses.meetings.update');
@@ -162,7 +163,6 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
 
     // Modul 4: Question Bank (Bank Soal) & Collections
     Route::resource('question-banks', QuestionBankController::class)->except(['create', 'edit', 'show']);
-    Route::post('/question-banks/generate-pre-post', [QuestionBankController::class, 'generatePrePostTest'])->name('question-banks.generate-pre-post');
     Route::post('/question-banks/copy-to-quiz', [QuestionBankController::class, 'copyToQuiz'])->name('question-banks.copy-to-quiz');
     Route::post('/question-banks/import-from-quiz', [QuestionBankController::class, 'importFromQuiz'])->name('question-banks.import-from-quiz');
     Route::post('/question-banks/{questionBank}/review', [QuestionBankController::class, 'review'])->name('question-banks.review');

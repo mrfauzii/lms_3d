@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\ArAsset;
 use App\Models\Course;
 use App\Models\CourseMeeting;
+use App\Models\QuestionBank;
+use App\Models\Quiz;
+use App\Models\QuizQuestion;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -179,6 +182,110 @@ class CourseController extends Controller
         $course->students()->updateExistingPivot($student->id, ['group' => $newGroup]);
 
         return back()->with('success', "Kelompok riset {$student->name} berhasil diubah menjadi Kelas " . ucfirst($newGroup));
+    }
+
+    /**
+     * Generate paired Pre-Test and Post-Test with identical question set from Bank Soal.
+     * This is a one-time operation — once generated, it cannot be regenerated.
+     */
+    public function generatePrePostTest(Request $request, Course $course)
+    {
+        $this->ensureAuth();
+        $this->authorizeCourse($course);
+
+        // Guard: only allow one-time generation
+        $existingPreTest = Quiz::where('course_id', $course->id)->where('type', 'pre_test')->first();
+        $existingPostTest = Quiz::where('course_id', $course->id)->where('type', 'post_test')->first();
+
+        if ($existingPreTest || $existingPostTest) {
+            return back()->with('error', 'Pre-Test & Post-Test untuk mata kuliah ini sudah pernah di-generate. Fitur ini hanya bisa digunakan 1 kali per mata kuliah.');
+        }
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'duration_minutes' => ['required', 'integer', 'min:5', 'max:180'],
+            'questions_per_module' => ['required', 'integer', 'min:1', 'max:20'],
+        ]);
+
+        $course->load('meetings');
+        $questionsPerModule = (int) $validated['questions_per_module'];
+
+        // Sample questions proportionally from each meeting/module
+        $selectedQuestions = collect();
+
+        foreach ($course->meetings as $meeting) {
+            $meetingQuestions = QuestionBank::where('course_id', $course->id)
+                ->where('course_meeting_id', $meeting->id)
+                ->inRandomOrder()
+                ->take($questionsPerModule)
+                ->get();
+
+            // Fallback if not enough questions bound to specific meeting
+            if ($meetingQuestions->count() < $questionsPerModule) {
+                $additional = QuestionBank::where('course_id', $course->id)
+                    ->whereNotIn('id', $selectedQuestions->pluck('id')->concat($meetingQuestions->pluck('id')))
+                    ->inRandomOrder()
+                    ->take($questionsPerModule - $meetingQuestions->count())
+                    ->get();
+                $meetingQuestions = $meetingQuestions->concat($additional);
+            }
+
+            $selectedQuestions = $selectedQuestions->concat($meetingQuestions);
+        }
+
+        // Fallback if no questions bound to meetings: get from general course pool
+        if ($selectedQuestions->isEmpty()) {
+            $selectedQuestions = QuestionBank::where('course_id', $course->id)
+                ->inRandomOrder()
+                ->take(10)
+                ->get();
+        }
+
+        if ($selectedQuestions->isEmpty()) {
+            return back()->with('error', 'Bank Soal untuk mata kuliah ini belum memiliki soal. Silakan tambahkan soal terlebih dahulu di halaman Bank Soal.');
+        }
+
+        // Create Pre-Test (assigned to first meeting)
+        $preTest = Quiz::create([
+            'course_id' => $course->id,
+            'course_meeting_id' => $course->meetings->first()?->id,
+            'title' => 'Pre-Test: ' . $validated['title'],
+            'description' => 'Pre-test terpadu untuk mengukur pemahaman awal mahasiswa sebelum pembelajaran.',
+            'type' => 'pre_test',
+            'duration_minutes' => $validated['duration_minutes'],
+            'max_attempts' => 1,
+            'status' => 'published',
+        ]);
+
+        foreach ($selectedQuestions as $qb) {
+            QuizQuestion::create([
+                'quiz_id' => $preTest->id,
+                'type' => 'multiple_choice',
+                'question' => $qb->question,
+                'options' => $qb->options,
+                'correct_answers' => $qb->correct_answers,
+                'explanation' => $qb->explanation,
+                'weight' => $qb->weight ?? 5,
+            ]);
+            $qb->increment('usage_count');
+        }
+
+        // Create Post-Test paired with Pre-Test (assigned to last meeting)
+        $postTest = Quiz::create([
+            'course_id' => $course->id,
+            'course_meeting_id' => $course->meetings->last()?->id,
+            'parent_quiz_id' => $preTest->id,
+            'title' => 'Post-Test: ' . $validated['title'],
+            'description' => 'Post-test terpadu untuk mengukur hasil akhir pembelajaran mahasiswa.',
+            'type' => 'post_test',
+            'duration_minutes' => $validated['duration_minutes'],
+            'max_attempts' => 1,
+            'status' => 'published',
+        ]);
+
+        $postTest->syncQuestionsFromParent();
+
+        return back()->with('success', 'Pre-Test dan Post-Test terpadu berhasil di-generate dengan ' . $selectedQuestions->count() . ' soal yang 100% identik! Pre-Test di Pertemuan 1, Post-Test di Pertemuan ' . $course->meetings->last()?->meeting_number . '.');
     }
 
     private function authorizeCourse(Course $course)

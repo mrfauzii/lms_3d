@@ -4,7 +4,6 @@
 <div class="space-y-6" x-data="{
     showCreateModal: false,
     showEditModal: false,
-    showGeneratePrePostModal: false,
     showCreateCollectionModal: false,
     showEditCollectionModal: false,
     showCopyToQuizModal: false,
@@ -671,9 +670,8 @@
     @endif
 
     <!-- MODAL 1: CREATE / EDIT QUESTION -->
-    <template x-teleport="body">
-        <div x-show="showCreateModal || showEditModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-2xl max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto" @click.outside="showCreateModal = false; showEditModal = false">
+    <div x-show="showCreateModal || showEditModal" style="display: none;" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-2xl max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto" @click.away="showCreateModal = false; showEditModal = false">
             
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base sm:text-lg font-bold text-gray-900 dark:text-white" x-text="editId ? 'Edit Soal Bank Soal' : 'Tambah Soal Baru ke Bank Soal'"></h3>
@@ -813,12 +811,10 @@
             </form>
         </div>
     </div>
-</template>
 
     <!-- MODAL: CREATE / EDIT COLLECTION -->
-    <template x-teleport="body">
-        <div x-show="showCreateCollectionModal || showEditCollectionModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.outside="showCreateCollectionModal = false; showEditCollectionModal = false">
+    <div x-show="showCreateCollectionModal || showEditCollectionModal" style="display: none;" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.away="showCreateCollectionModal = false; showEditCollectionModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base font-bold text-gray-900 dark:text-white" x-text="collectionEditId ? 'Edit Koleksi Bank Soal' : 'Buat Koleksi Bank Soal Baru'"></h3>
                 <button type="button" @click="showCreateCollectionModal = false; showEditCollectionModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
@@ -874,6 +870,8 @@
                             Batal
                         </button>
                         <button type="submit" class="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-xl shadow-xs">
+                            Simpan Koleksi
+                        </button>
                     </div>
                 </div>
             </form>
@@ -886,12 +884,10 @@
             </template>
         </div>
     </div>
-</template>
 
     <!-- MODAL: RANDOM SAMPLING TO QUIZ -->
-    <template x-teleport="body">
-        <div x-show="showRandomSampleModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.outside="showRandomSampleModal = false">
+    <div x-show="showRandomSampleModal" style="display: none;" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.away="showRandomSampleModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base font-bold text-gray-900 dark:text-white">🎲 Random Sampling ke Kuis</h3>
                 <button type="button" @click="showRandomSampleModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
@@ -958,9 +954,8 @@
     </div>
 
     <!-- MODAL: REVIEW QUESTION -->
-    <template x-teleport="body">
-        <div x-show="showReviewModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.outside="showReviewModal = false">
+    <div x-show="showReviewModal" style="display: none;" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md flex flex-col overflow-hidden my-auto" @click.away="showReviewModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base font-bold text-gray-900 dark:text-white">Review Quality Assessment Soal</h3>
                 <button type="button" @click="showReviewModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
@@ -1004,9 +999,8 @@
     </div>
 
     <!-- MODAL 2: COPY SELECTED TO QUIZ -->
-    <template x-teleport="body">
-        <div x-show="showCopyToQuizModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto" @click.outside="showCopyToQuizModal = false">
+    <div x-show="showCopyToQuizModal" style="display: none;" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto" @click.away="showCopyToQuizModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base font-bold text-gray-900 dark:text-white">Salin Soal ke Kuis Ujian</h3>
                 <button type="button" @click="showCopyToQuizModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
@@ -1051,9 +1045,8 @@
     </div>
 
     <!-- MODAL 3: IMPORT FROM QUIZ -->
-    <template x-teleport="body">
-        <div x-show="showImportFromQuizModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto" @click.outside="showImportFromQuizModal = false">
+    <div x-show="showImportFromQuizModal" style="display: none;" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto" @click.away="showImportFromQuizModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <h3 class="text-base font-bold text-gray-900 dark:text-white">Impor Soal dari Kuis Terpisah</h3>
                 <button type="button" @click="showImportFromQuizModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
@@ -1122,68 +1115,9 @@
         </div>
     </div>
 
-    <!-- MODAL: GENERATE PRE & POST-TEST TERPADU -->
-    <template x-teleport="body">
-        <div x-show="showGeneratePrePostModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-lg overflow-hidden my-auto" @click.outside="showGeneratePrePostModal = false">
-            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-white dark:bg-gray-800">
-                <div class="flex items-center gap-2">
-                    <span class="p-1.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 rounded-lg text-xs font-bold">⚡</span>
-                    <h3 class="text-base font-bold text-gray-900 dark:text-white">Generate Pre-Test & Post-Test Terpadu</h3>
-                </div>
-                <button type="button" @click="showGeneratePrePostModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-
-            <form action="{{ route('dosen.question-banks.generate-pre-post') }}" method="POST" class="p-6 space-y-4">
-                @csrf
-                <div class="p-3.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xl text-xs text-blue-800 dark:text-blue-300 leading-relaxed">
-                    <span class="font-bold block mb-1">ℹ️ Ketentuan Pre-Test & Post-Test Riset:</span>
-                    Sistem akan memilih butir soal Multiple Choice secara acak & proporsional dari setiap Modul/Pertemuan di Bank Soal. Pre-Test dan Post-Test yang dihasilkan akan memiliki <strong>100% soal yang persis sama (identik)</strong> untuk validitas pengujian Kelas Kontrol vs Kelas Eksperimen.
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Mata Kuliah Target *</label>
-                    <select name="course_id" class="w-full text-xs rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500" required>
-                        @foreach($courses as $c)
-                            <option value="{{ $c->id }}">{{ $c->code }} - {{ $c->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Judul Evaluasi / Ujian *</label>
-                    <input type="text" name="title" value="Evaluasi Pembelajaran AR 3D" class="w-full text-xs rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500" placeholder="Misal: Evaluasi Pembelajaran Python" required>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Durasi Pengerjaan (Menit) *</label>
-                        <input type="number" name="duration_minutes" value="30" min="5" max="180" class="w-full text-xs rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500" required>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Jumlah Soal per Modul *</label>
-                        <input type="number" name="questions_per_module" value="2" min="1" max="20" class="w-full text-xs rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500" required>
-                    </div>
-                </div>
-
-                <div class="pt-4 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-2">
-                    <button type="button" @click="showGeneratePrePostModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl">
-                        Batal
-                    </button>
-                    <button type="submit" class="px-5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5">
-                        <span>⚡ Generate Pre & Post-Test</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- MODAL: ITEM ANALYSIS DETAIL -->
-    <template x-teleport="body">
-        <div x-show="showItemAnalysisModal" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-2xl max-h-[calc(100vh-100px)] flex flex-col overflow-hidden my-auto" @click.outside="showItemAnalysisModal = false">
+    <div x-show="showItemAnalysisModal" style="display: none;" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-2xl max-h-[calc(100vh-100px)] flex flex-col overflow-hidden my-auto" @click.away="showItemAnalysisModal = false">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
                 <div class="flex items-center gap-2">
                     <span class="p-1.5 bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-300 rounded-lg text-xs">📈</span>
@@ -1305,7 +1239,6 @@
             </div>
         </div>
     </div>
-</template>
 
 </div>
 @endsection
