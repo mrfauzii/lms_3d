@@ -152,15 +152,7 @@ class LmsSeeder extends Seeder
                 'permissions' => \App\Models\CourseTeacher::getDefaultPermissions('co_teacher'),
             ]);
 
-            // Question Bank Collection setup per course
-            \App\Models\QuestionBankCollection::firstOrCreate([
-                'course_id' => $course->id,
-            ], [
-                'name' => "Koleksi Soal {$course->code} - {$course->name}",
-                'description' => "Koleksi butir soal resmi mata kuliah {$course->name} ({$course->code}).",
-                'owner_id' => $dosen->id,
-                'visibility' => 'shared',
-            ]);
+
 
             // Enroll all demo students to published courses with research group pivot
             foreach ($students as $stIndex => $st) {

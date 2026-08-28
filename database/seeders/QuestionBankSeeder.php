@@ -31,8 +31,6 @@ class QuestionBankSeeder extends Seeder
                 // MODUL 1: Konsep Dasar & Gambar Teknik 3D AR
                 [
                     'course_meeting_id' => $m1?->id,
-                    'category' => 'Modul 1 - Konsep Dasar Elemen Mesin',
-                    'difficulty' => 'mudah',
                     'type' => 'multiple_choice',
                     'question' => 'Komponen mekanis yang dirancang khusus untuk mentransmisikan daya putar antar dua poros paralel yang berjarak relatif dekat tanpa slip adalah...',
                     'options' => [
@@ -44,12 +42,9 @@ class QuestionBankSeeder extends Seeder
                     ],
                     'correct_answers' => ['a'],
                     'explanation' => 'Roda gigi lurus (Spur Gear) dirancang khusus untuk mentransmisikan daya dan putaran antar dua poros paralel dengan jarak sumbu yang dekat tanpa slip.',
-                    'weight' => 5,
                 ],
                 [
                     'course_meeting_id' => $m1?->id,
-                    'category' => 'Modul 1 - Termodinamika Dasar',
-                    'difficulty' => 'mudah',
                     'type' => 'multiple_choice',
                     'question' => 'Hukum Termodinamika yang menyatakan bahwa energi tidak dapat diciptakan atau dimusnahkan, tetapi hanya dapat diubah dari satu bentuk ke bentuk lain adalah...',
                     'options' => [
@@ -61,14 +56,11 @@ class QuestionBankSeeder extends Seeder
                     ],
                     'correct_answers' => ['b'],
                     'explanation' => 'Hukum I Termodinamika merupakan spesifikasi dari Hukum Kekekalan Energi dalam sistem termal.',
-                    'weight' => 5,
                 ],
 
                 // MODUL 2: Transmisi Roda Gigi (Spur, Helical, Bevel Gear)
                 [
                     'course_meeting_id' => $m2?->id,
-                    'category' => 'Modul 2 - Transmisi Roda Gigi',
-                    'difficulty' => 'sedang',
                     'type' => 'multiple_choice',
                     'question' => 'Pada transmisi pasang roda gigi, rasio kecepatan sudut (velocity ratio) berbanding terbalik dengan...',
                     'options' => [
@@ -80,12 +72,9 @@ class QuestionBankSeeder extends Seeder
                     ],
                     'correct_answers' => ['a'],
                     'explanation' => 'Rasio putaran N1/N2 = Z2/Z1 (berbanding terbalik dengan jumlah gigi Z pada masing-masing roda gigi).',
-                    'weight' => 5,
                 ],
                 [
                     'course_meeting_id' => $m2?->id,
-                    'category' => 'Modul 2 - Elemen Pengikat Poros',
-                    'difficulty' => 'sedang',
                     'type' => 'multiple_choice',
                     'question' => 'Elemen mesin yang dipasang pada alur di antara poros dan hub roda gigi untuk mencegah rotasi relatif saat mentransmisikan torsi adalah...',
                     'options' => [
@@ -97,14 +86,11 @@ class QuestionBankSeeder extends Seeder
                     ],
                     'correct_answers' => ['a'],
                     'explanation' => 'Pasak (Key) adalah komponen standar pengikat mekanis yang mentransmisikan torsi dari poros ke hub puli/roda gigi.',
-                    'weight' => 5,
                 ],
 
                 // MODUL 3: Bantalan (Bearing) & Pelumasan
                 [
                     'course_meeting_id' => $m3?->id,
-                    'category' => 'Modul 3 - Bantalan & Tribologi',
-                    'difficulty' => 'sedang',
                     'type' => 'multiple_choice',
                     'question' => 'Fungsi utama penggunaan bantalan (bearing) pada tumpuan poros mesin berputar adalah...',
                     'options' => [
@@ -116,12 +102,9 @@ class QuestionBankSeeder extends Seeder
                     ],
                     'correct_answers' => ['a'],
                     'explanation' => 'Bantalan menumpu poros agar dapat berputar halus tanpa gesekan langsung antar logam.',
-                    'weight' => 5,
                 ],
                 [
                     'course_meeting_id' => $m3?->id,
-                    'category' => 'Modul 3 - Pelumasan Mesin',
-                    'difficulty' => 'mudah',
                     'type' => 'multiple_choice',
                     'question' => 'Sifat oli pelumas yang mengukur ketahanan atau kepekatan cairan pelumas terhadap aliran pada suhu tertentu disebut...',
                     'options' => [
@@ -133,14 +116,11 @@ class QuestionBankSeeder extends Seeder
                     ],
                     'correct_answers' => ['a'],
                     'explanation' => 'Viskositas adalah ukuran kekentalan fluida pelumas yang menentukan tebal lapisan film pelumas.',
-                    'weight' => 5,
                 ],
 
                 // MODUL 4: Kinematika Piston & Poros Engkol
                 [
                     'course_meeting_id' => $m4?->id,
-                    'category' => 'Modul 4 - Kinematika Piston',
-                    'difficulty' => 'sulit',
                     'type' => 'multiple_choice',
                     'question' => 'Komponen utama mesin pembakaran dalam yang bertugas mengubah gerak translasi bolak-balik (reciprocating) piston menjadi gerak rotasi putar adalah...',
                     'options' => [
@@ -152,14 +132,11 @@ class QuestionBankSeeder extends Seeder
                     ],
                     'correct_answers' => ['a'],
                     'explanation' => 'Crankshaft (Poros Engkol) mengonversi gaya dorong linear piston lewat batang torak menjadi energi putar pada flywheel.',
-                    'weight' => 5,
                 ],
 
                 // MODUL 5: Analisis Tegangan & Kekuatan Bahan
                 [
                     'course_meeting_id' => $m5?->id,
-                    'category' => 'Modul 5 - Mekanika Bahan',
-                    'difficulty' => 'sulit',
                     'type' => 'multiple_choice',
                     'question' => 'Perbandingan antara perubahan panjang (deformasi) akibat beban tarik terhadap panjang mula-mula benda kerja didefinisikan sebagai...',
                     'options' => [
@@ -171,14 +148,11 @@ class QuestionBankSeeder extends Seeder
                     ],
                     'correct_answers' => ['a'],
                     'explanation' => 'Regangan (Strain, ε) adalah rasio pertambahan panjang (ΔL) dibagi panjang awal (L0).',
-                    'weight' => 5,
                 ],
 
                 // MODUL 6: Sistem Kopling & Rem Mekanis
                 [
                     'course_meeting_id' => $m6?->id,
-                    'category' => 'Modul 6 - Kopling Gesek',
-                    'difficulty' => 'sedang',
                     'type' => 'multiple_choice',
                     'question' => 'Komponen sistem pemindah tenaga yang berfungsi menghubungkan dan memutus putaran mesin ke transmisi secara halus saat perpindahan gigi adalah...',
                     'options' => [
@@ -190,18 +164,8 @@ class QuestionBankSeeder extends Seeder
                     ],
                     'correct_answers' => ['a'],
                     'explanation' => 'Kopling memutus dan menyambungkan aliran torsi dari poros mesin ke poros input transmisi.',
-                    'weight' => 5,
                 ],
             ];
-
-            $col1 = \App\Models\QuestionBankCollection::firstOrCreate([
-                'course_id' => $course1->id,
-            ], [
-                'name' => "Koleksi Soal {$course1->code} - {$course1->name}",
-                'description' => "Bank Soal resmi mata kuliah {$course1->name} ({$course1->code}).",
-                'owner_id' => $dosen1?->id,
-                'visibility' => 'shared',
-            ]);
 
             foreach ($questionsTMS101 as $q) {
                 QuestionBank::updateOrCreate(
@@ -210,7 +174,6 @@ class QuestionBankSeeder extends Seeder
                         'question' => $q['question'],
                     ],
                     array_merge($q, [
-                        'collection_id' => $col1->id,
                         'created_by' => $dosen1?->id,
                         'status' => 'approved',
                     ])
@@ -226,8 +189,6 @@ class QuestionBankSeeder extends Seeder
             $questionsTMS202 = [
                 [
                     'course_meeting_id' => $m1_2?->id,
-                    'category' => 'Desain 3D CAD & AR',
-                    'difficulty' => 'sedang',
                     'type' => 'multiple_choice',
                     'question' => 'Format berkas standar 3D yang umum digunakan untuk pertukaran model CAD antar perangkat lunak tanpa kehilangan geometri permukaan adalah...',
                     'options' => [
@@ -239,12 +200,9 @@ class QuestionBankSeeder extends Seeder
                     ],
                     'correct_answers' => ['a'],
                     'explanation' => 'STEP (Standard for the Exchange of Product model data) adalah format netral standar industri 3D CAD.',
-                    'weight' => 5,
                 ],
                 [
                     'course_meeting_id' => $m2_2?->id,
-                    'category' => 'Augmented Reality System',
-                    'difficulty' => 'mudah',
                     'type' => 'multiple_choice',
                     'question' => 'Fungsi utama dari marker (gambar pelacak) pada aplikasi Web Augmented Reality adalah...',
                     'options' => [
@@ -256,18 +214,8 @@ class QuestionBankSeeder extends Seeder
                     ],
                     'correct_answers' => ['a'],
                     'explanation' => 'Image Target / Marker berfungsi sebagai titik jangkar (anchor point) pose koordinat 3D kamera AR.',
-                    'weight' => 5,
                 ],
             ];
-
-            $col2 = \App\Models\QuestionBankCollection::firstOrCreate([
-                'course_id' => $course2->id,
-            ], [
-                'name' => "Koleksi Soal {$course2->code} - {$course2->name}",
-                'description' => "Bank Soal resmi mata kuliah {$course2->name} ({$course2->code}).",
-                'owner_id' => $dosen2?->id,
-                'visibility' => 'shared',
-            ]);
 
             foreach ($questionsTMS202 as $q) {
                 QuestionBank::updateOrCreate(
@@ -276,7 +224,6 @@ class QuestionBankSeeder extends Seeder
                         'question' => $q['question'],
                     ],
                     array_merge($q, [
-                        'collection_id' => $col2->id,
                         'created_by' => $dosen2?->id,
                         'status' => 'approved',
                     ])
