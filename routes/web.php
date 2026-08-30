@@ -24,6 +24,7 @@ use App\Http\Controllers\Student\AssignmentController as StudentAssignmentContro
 use App\Http\Controllers\Student\ArViewerController as StudentArViewerController;
 use App\Http\Controllers\Student\ProgressController as StudentProgressController;
 use App\Http\Controllers\Student\ProfileController as StudentProfileController;
+use App\Http\Controllers\ProfileController;
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -179,5 +180,8 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
     Route::delete('/course-teachers/{courseTeacher}', [CourseTeacherController::class, 'destroy'])->name('course-teachers.destroy');
 });
 
-// Extra template routes
-Route::get('/profile', fn () => Auth::check() && Auth::user()->isMahasiswa() ? redirect()->route('student.profile') : view('pages.profile', ['title' => 'Profile']))->name('profile');
+// Profile routes (All roles)
+Route::middleware(['auth'])->group(function () {
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+});

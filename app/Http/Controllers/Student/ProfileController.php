@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
@@ -22,16 +24,23 @@ class ProfileController extends Controller
     {
         $student = Auth::user();
 
+        // Regular users (Mahasiswa) can ONLY update login credentials (email & password)
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $student->id],
-            'study_program' => ['nullable', 'string', 'max:100'],
-            'class_name' => ['nullable', 'string', 'max:50'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($student->id)],
+            'current_password' => ['nullable', 'required_with:new_password', 'string'],
+            'new_password' => ['nullable', 'string', 'min:6', 'confirmed'],
         ]);
 
-        // Student CANNOT modify role or NIM
-        $student->update($validated);
+        if ($request->filled('new_password')) {
+            if (!Hash::check($request->input('current_password'), $student->password)) {
+                return back()->withErrors(['current_password' => 'Password saat ini tidak sesuai.'])->withInput();
+            }
+            $student->password = Hash::make($request->input('new_password'));
+        }
 
-        return back()->with('success', 'Profil berhasil diperbarui!');
+        $student->email = $validated['email'];
+        $student->save();
+
+        return back()->with('success', 'Kredensial login berhasil diperbarui!');
     }
 }
