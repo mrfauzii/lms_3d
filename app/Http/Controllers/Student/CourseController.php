@@ -81,7 +81,7 @@ class CourseController extends Controller
         $course->load([
             'teacher',
             'meetings' => function ($q) {
-                $q->with(['materials.arAssets', 'quizzes', 'assignments']);
+                $q->with(['materials.arAssets', 'quizzes.questions', 'assignments.submissions', 'attendanceSession']);
             }
         ]);
 
@@ -91,20 +91,46 @@ class CourseController extends Controller
         $completedCourseItems = 0;
 
         $meetingsStatus = $course->meetings->map(function ($meeting) use ($student, &$unlockedMeetings, &$totalCourseItems, &$completedCourseItems) {
+            $isUnlocked = $meeting->isUnlockedFor($student);
             $activityProgress = $meeting->getActivityProgressFor($student);
 
-            if ($activityProgress['is_unlocked']) {
+            if ($isUnlocked) {
                 $unlockedMeetings++;
+                // Auto-mark text-only materials (without file_path) as viewed for unlocked meetings
+                foreach ($meeting->materials as $mat) {
+                    if (!$mat->file_path) {
+                        \App\Models\MaterialView::firstOrCreate([
+                            'user_id' => $student->id,
+                            'material_id' => $mat->id,
+                        ]);
+                    }
+                }
             }
 
             $totalCourseItems += $activityProgress['total_items'];
             $completedCourseItems += $activityProgress['completed_items'];
 
+            $preTest = $meeting->quizzes->where('type', 'pre_test')->first();
+            $postTest = $meeting->quizzes->where('type', 'post_test')->first();
+
+            $assignmentsWithStatus = $meeting->assignments->where('status', 'published')->map(function ($assignment) use ($student) {
+                $submission = $assignment->submissionFor($student);
+
+                return [
+                    'assignment' => $assignment,
+                    'is_submitted' => $submission !== null,
+                    'submission' => $submission,
+                ];
+            });
+
             return [
                 'meeting' => $meeting,
-                'is_unlocked' => $activityProgress['is_unlocked'],
+                'is_unlocked' => $isUnlocked,
                 'status_label' => $activityProgress['status_label'],
                 'activity_progress' => $activityProgress,
+                'preTest' => $preTest,
+                'postTest' => $postTest,
+                'assignmentsWithStatus' => $assignmentsWithStatus,
             ];
         });
 
