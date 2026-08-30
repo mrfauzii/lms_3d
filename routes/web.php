@@ -180,5 +180,4 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
 });
 
 // Extra template routes
-Route::get('/calendar', fn () => view('pages.calender', ['title' => 'Calendar']))->name('calendar');
 Route::get('/profile', fn () => Auth::check() && Auth::user()->isMahasiswa() ? redirect()->route('student.profile') : view('pages.profile', ['title' => 'Profile']))->name('profile');

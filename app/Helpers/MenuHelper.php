@@ -147,11 +147,6 @@ class MenuHelper
 
         return [
             [
-                'icon' => 'calendar',
-                'name' => 'Calendar',
-                'path' => '/calendar',
-            ],
-            [
                 'icon' => 'user-profile',
                 'name' => 'User Profile',
                 'path' => $profilePath,
