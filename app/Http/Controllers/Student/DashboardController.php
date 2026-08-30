@@ -54,15 +54,14 @@ class DashboardController extends Controller
         $enrolledCourseIds = $courses->pluck('id');
         $meetingIds = CourseMeeting::whereIn('course_id', $enrolledCourseIds)->pluck('id');
 
-        // Pending / Available Pre-Tests
-        $pendingPreTests = Quiz::whereIn('course_meeting_id', $meetingIds)
-            ->where('type', 'pre_test')
+        // Pending / Available Tests (Pre-Test, Modul Test, Post-Test)
+        $pendingTests = Quiz::whereIn('course_meeting_id', $meetingIds)
             ->where('status', 'published')
             ->whereDoesntHave('attempts', function ($q) use ($student) {
                 $q->where('user_id', $student->id)->where('status', 'completed');
             })
             ->with('meeting.course')
-            ->take(5)
+            ->latest('created_at')
             ->get();
 
         // Available Assignments
@@ -92,7 +91,7 @@ class DashboardController extends Controller
             ->orderBy('meeting_number', 'asc')
             ->first();
 
-        // Calculate Total Pending Tasks & Tests (Unsubmitted assignments + pending pre/post tests)
+        // Calculate Total Pending Tasks & Tests (Unsubmitted assignments + pending tests)
         $unsubmittedAssignmentsCount = Assignment::whereIn('course_meeting_id', $meetingIds)
             ->where('status', 'published')
             ->whereDoesntHave('submissions', function ($q) use ($student) {
@@ -100,9 +99,8 @@ class DashboardController extends Controller
             })
             ->count();
 
-        $pendingPreTestsCount = $pendingPreTests->count();
-        $pendingPostTestsCount = $pendingPostTests->count();
-        $totalPendingTasks = $unsubmittedAssignmentsCount + $pendingPreTestsCount + $pendingPostTestsCount;
+        $pendingTestsCount = $pendingTests->count();
+        $totalPendingTasks = $unsubmittedAssignmentsCount + $pendingTestsCount;
 
         // Calculate Total Progress Percentage Across Courses
         $totalProgressPercentage = $coursesWithProgress->count() > 0 
@@ -125,7 +123,7 @@ class DashboardController extends Controller
                     'created_at' => $material->created_at,
                     'time_formatted' => $material->created_at ? $material->created_at->format('d M Y, H:i') : '-',
                     'diff_time' => $material->created_at ? $material->created_at->diffForHumans() : '',
-                    'url' => route('student.meetings.show', $material->meeting),
+                    'url' => route('student.courses.show', $material->meeting->course),
                     'badge_bg' => 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-950/60 dark:text-blue-400 dark:border-blue-800',
                 ];
             });
@@ -166,7 +164,12 @@ class DashboardController extends Controller
             ->take(20)
             ->get()
             ->map(function ($quiz) {
-                $typeLabel = $quiz->type === 'pre_test' ? 'Pre-Test' : 'Post-Test';
+                $typeLabel = match($quiz->type) {
+                    'pre_test' => 'Pre-Test',
+                    'modul_test' => 'Modul Test',
+                    'post_test' => 'Post-Test',
+                    default => strtoupper(str_replace('_', ' ', $quiz->type))
+                };
                 return [
                     'type' => 'kuis',
                     'title' => $quiz->title,
@@ -193,7 +196,8 @@ class DashboardController extends Controller
             'title' => 'Dashboard Mahasiswa',
             'student' => $student,
             'coursesWithProgress' => $coursesWithProgress,
-            'pendingPreTests' => $pendingPreTests,
+            'pendingTests' => $pendingTests,
+            'pendingPreTests' => $pendingTests,
             'availableAssignments' => $availableAssignments,
             'pendingPostTests' => $pendingPostTests,
             'recentMeeting' => $recentMeeting,

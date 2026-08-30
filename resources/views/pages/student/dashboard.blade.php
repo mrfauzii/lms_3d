@@ -34,22 +34,22 @@
             </a>
         </div>
 
-        <!-- Card 2: Pre-Test Perlu Dikerjakan -->
+        <!-- Card 2: Test Perlu Dikerjakan -->
         <div class="p-5 bg-white dark:bg-gray-800 border border-amber-200 dark:border-amber-800/60 rounded-2xl shadow-xs flex flex-col justify-between space-y-3">
             <div class="flex items-center gap-3">
                 <div class="w-11 h-11 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                 </div>
                 <div>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Pre-Test Perlu Dikerjakan</p>
-                    <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">{{ $pendingPreTests->count() }} Pre-Test</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Test Perlu Dikerjakan</p>
+                    <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">{{ $pendingTests->count() }} Test</h3>
                 </div>
             </div>
-            <a href="#pretest-section" class="w-full py-1.5 px-3 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/80 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1">
-                Daftar Pre-Test ➔
+            <a href="#test-section" class="w-full py-1.5 px-3 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/80 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1">
+                Daftar Test ➔
             </a>
         </div>
-
+        
         <!-- Card 3: Tugas Pembelajaran -->
         <div class="p-5 bg-white dark:bg-gray-800 border border-purple-200 dark:border-purple-800/60 rounded-2xl shadow-xs flex flex-col justify-between space-y-3">
             <div class="flex items-center gap-3">
@@ -136,24 +136,48 @@
 
     <!-- Aktivitas Pembelajaran Section -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Pre-Test / Tasks Alert -->
-        <div id="pretest-section" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-6 shadow-xs space-y-4 scroll-mt-6">
+        <!-- Test Perlu Dikerjakan Alert -->
+        <div id="test-section" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-6 shadow-xs space-y-4 scroll-mt-6">
             <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                Pre-Test Perlu Dikerjakan
+                <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                Test Perlu Dikerjakan
             </h2>
 
-            @if($pendingPreTests->isEmpty())
-                <p class="text-xs text-gray-400 italic py-4 text-center">Tidak ada Pre-Test yang tertunda saat ini.</p>
+            @if($pendingTests->isEmpty())
+                <p class="text-xs text-gray-400 italic py-4 text-center">Tidak ada Test yang tertunda saat ini.</p>
             @else
                 <div class="space-y-2.5">
-                    @foreach($pendingPreTests as $quiz)
-                        <div class="p-3 bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/50 rounded-xl flex items-center justify-between gap-4 shadow-2xs hover:bg-amber-50 dark:hover:bg-amber-950/40 transition">
-                            <div>
-                                <h4 class="text-xs font-bold text-gray-900 dark:text-white">{{ $quiz->title }}</h4>
-                                <p class="text-[11px] text-gray-500 dark:text-gray-400">{{ $quiz->meeting->course->name }} • Pertemuan {{ $quiz->meeting->meeting_number }}</p>
+                    @foreach($pendingTests as $quiz)
+                        @php
+                            $qTypeLabel = match($quiz->type) {
+                                'pre_test' => 'Pre-Test',
+                                'modul_test' => 'Modul Test',
+                                'post_test' => 'Post-Test',
+                                default => strtoupper(str_replace('_', ' ', $quiz->type))
+                            };
+                            $qBadgeClass = match($quiz->type) {
+                                'pre_test' => 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800',
+                                'modul_test' => 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
+                                'post_test' => 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
+                                default => 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+                            };
+                        @endphp
+                        <div class="p-3 bg-gray-50/70 dark:bg-gray-750 border border-gray-200/80 dark:border-gray-700/60 rounded-xl flex items-center justify-between gap-3 shadow-2xs hover:border-amber-300 dark:hover:border-amber-700/60 hover:bg-amber-50/30 dark:hover:bg-amber-950/20 transition">
+                            <div class="space-y-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide border rounded-md {{ $qBadgeClass }}">
+                                        {{ $qTypeLabel }}
+                                    </span>
+                                    <span class="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1 font-medium">
+                                        ⏱️ {{ $quiz->duration_minutes }} Menit
+                                    </span>
+                                </div>
+                                <h4 class="text-xs font-bold text-gray-900 dark:text-white line-clamp-1">{{ $quiz->title }}</h4>
+                                <p class="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                                    {{ $quiz->meeting->course->name }} • Pertemuan {{ $quiz->meeting->meeting_number }}
+                                </p>
                             </div>
-                            <a href="{{ route('student.quizzes.show', $quiz) }}" class="shrink-0 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg transition shadow-2xs">
+                            <a href="{{ route('student.quizzes.show', $quiz) }}" class="shrink-0 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg transition shadow-2xs">
                                 Kerjakan
                             </a>
                         </div>
