@@ -248,15 +248,217 @@
             @include('layouts.app-header')
             <!-- app header end -->
             <div class="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6">
-                @yield('content')
+                <main id="main-content" class="transition-opacity duration-200">
+                    @yield('content')
+                </main>
             </div>
         </div>
+
+    <!-- Top SPA Progress Bar -->
+    <div id="spa-progress-bar" class="fixed top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 z-[100001] transition-all duration-300 pointer-events-none opacity-0 w-0"></div>
 
     <!-- Global Confirmation Modal Component -->
     <x-ui.confirm-modal />
 
+    <!-- Global Floating Toast Notification Component -->
+    <x-ui.toast />
+
 </body>
 
 @stack('scripts')
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const progressBar = document.getElementById('spa-progress-bar');
+        const mainContent = document.getElementById('main-content');
+
+        function startProgress() {
+            if (!progressBar) return;
+            progressBar.style.opacity = '1';
+            progressBar.style.width = '30%';
+            setTimeout(() => {
+                if (progressBar.style.opacity === '1') progressBar.style.width = '70%';
+            }, 150);
+        }
+
+        function finishProgress() {
+            if (!progressBar) return;
+            progressBar.style.width = '100%';
+            setTimeout(() => {
+                progressBar.style.opacity = '0';
+                setTimeout(() => {
+                    progressBar.style.width = '0%';
+                }, 300);
+            }, 200);
+        }
+
+        window.loadSpaPage = async function(url, pushState = true) {
+            startProgress();
+            if (mainContent) mainContent.style.opacity = '0.4';
+
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-SPA-Request': 'true'
+                    }
+                });
+
+                if (response.redirected) {
+                    url = response.url;
+                }
+
+                const htmlText = await response.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(htmlText, 'text/html');
+
+                const newMain = doc.getElementById('main-content');
+                if (newMain && mainContent) {
+                    mainContent.innerHTML = newMain.innerHTML;
+                    document.title = doc.title || document.title;
+
+                    if (pushState && window.location.href !== url) {
+                        history.pushState({ url: url }, '', url);
+                    }
+
+                    // Re-initialize Alpine JS on newly injected main content
+                    if (window.Alpine) {
+                        window.Alpine.initTree(mainContent);
+                    }
+
+                    window.dispatchEvent(new CustomEvent('spa-navigated'));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    // Fallback if no #main-content found
+                    window.location.href = url;
+                }
+            } catch (err) {
+                console.error('SPA Navigation Error:', err);
+                window.location.href = url;
+            } finally {
+                if (mainContent) mainContent.style.opacity = '1';
+                finishProgress();
+            }
+        };
+
+        // Intercept link clicks for SPA Navigation
+        document.body.addEventListener('click', function(e) {
+            const link = e.target.closest('a[href]');
+            if (!link) return;
+
+            const href = link.getAttribute('href');
+            if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.hasAttribute('download') || link.getAttribute('target') === '_blank' || link.hasAttribute('data-no-spa')) {
+                return;
+            }
+
+            // Check if same origin
+            if (link.origin === window.location.origin) {
+                e.preventDefault();
+                window.loadSpaPage(link.href);
+            }
+        });
+
+        // Intercept browser back/forward buttons
+        window.addEventListener('popstate', function(e) {
+            window.loadSpaPage(window.location.href, false);
+        });
+
+        // Global AJAX Form Submitter
+        document.body.addEventListener('submit', async function(e) {
+            const form = e.target;
+            if (!form || form.hasAttribute('data-no-ajax')) return;
+
+            // Only intercept forms with data-ajax-form attribute or POST/PUT/DELETE forms
+            if (!form.hasAttribute('data-ajax-form') && form.method.toUpperCase() === 'GET') {
+                return;
+            }
+
+            e.preventDefault();
+            startProgress();
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<svg class="animate-spin h-4 w-4 text-current inline mr-1" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Memproses...';
+            }
+
+            const formData = new FormData(form);
+            const action = form.action || window.location.href;
+            const method = (form.method || 'POST').toUpperCase();
+
+            try {
+                const response = await fetch(action, {
+                    method: method,
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json, text/html'
+                    }
+                });
+
+                const contentType = response.headers.get('content-type') || '';
+
+                if (contentType.includes('application/json')) {
+                    const resData = await response.json();
+                    
+                    // Trigger notification toast
+                    window.dispatchEvent(new CustomEvent('notify', {
+                        detail: {
+                            type: response.ok ? (resData.type || 'success') : 'danger',
+                            title: response.ok ? 'Berhasil' : 'Gagal',
+                            message: resData.message || resData.error || (response.ok ? 'Data berhasil diperbarui!' : 'Terjadi kesalahan.')
+                        }
+                    }));
+
+                    if (response.ok) {
+                        // Close any open Alpine modals
+                        document.querySelectorAll('[x-data]').forEach(el => {
+                            if (el.__x && el.__x.$data) {
+                                if ('open' in el.__x.$data) el.__x.$data.open = false;
+                                if ('showCreateModal' in el.__x.$data) el.__x.$data.showCreateModal = false;
+                                if ('showEditModal' in el.__x.$data) el.__x.$data.showEditModal = false;
+                                if ('showResetPasswordModal' in el.__x.$data) el.__x.$data.showResetPasswordModal = false;
+                                if ('showInviteModal' in el.__x.$data) el.__x.$data.showInviteModal = false;
+                            }
+                        });
+
+                        // Reload partial page content seamlessly
+                        if (resData.redirect) {
+                            window.loadSpaPage(resData.redirect);
+                        } else {
+                            window.loadSpaPage(window.location.href, false);
+                        }
+                    }
+                } else {
+                    // HTML response or redirect
+                    window.dispatchEvent(new CustomEvent('notify', {
+                        detail: {
+                            type: 'success',
+                            title: 'Berhasil',
+                            message: 'Tindakan berhasil dilaksanakan!'
+                        }
+                    }));
+                    window.loadSpaPage(response.redirected ? response.url : window.location.href, false);
+                }
+            } catch (err) {
+                console.error('AJAX Form Submission Error:', err);
+                window.dispatchEvent(new CustomEvent('notify', {
+                    detail: {
+                        type: 'danger',
+                        title: 'Gagal',
+                        message: 'Koneksi bermasalah atau terjadi kesalahan server.'
+                    }
+                }));
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnHtml;
+                }
+                finishProgress();
+            }
+        });
+    });
+</script>
 
 </html>

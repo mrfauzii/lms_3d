@@ -226,7 +226,7 @@
                 </div>
 
                 <!-- Form with Scrollable Body & Pinned Footer -->
-                <form method="POST" action="{{ route('admin.users.store') }}" class="flex flex-col flex-1 min-h-0 overflow-hidden" x-data="{ newRole: 'mahasiswa' }">
+                <form data-ajax-form="true" method="POST" action="{{ route('admin.users.store') }}" class="flex flex-col flex-1 min-h-0 overflow-hidden" x-data="{ newRole: 'mahasiswa' }">
                     @csrf
 
                     <!-- Scrollable Body Content -->
@@ -309,7 +309,7 @@
                 </div>
 
                 <!-- Form with Scrollable Body & Pinned Footer -->
-                <form method="POST" :action="'/admin/users/' + editUser.id" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                <form data-ajax-form="true" method="POST" :action="'/admin/users/' + editUser.id" class="flex flex-col flex-1 min-h-0 overflow-hidden">
                     @csrf
                     @method('PUT')
 
@@ -393,7 +393,7 @@
                 </div>
 
                 <!-- Form with Scrollable Body & Pinned Footer -->
-                <form method="POST" :action="'/admin/users/' + resetUser.id + '/reset-password'" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                <form data-ajax-form="true" method="POST" :action="'/admin/users/' + resetUser.id + '/reset-password'" class="flex flex-col flex-1 min-h-0 overflow-hidden">
                     @csrf
                     <!-- Scrollable Body Content -->
                     <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">

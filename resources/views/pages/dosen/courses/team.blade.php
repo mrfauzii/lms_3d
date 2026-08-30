@@ -215,7 +215,7 @@
                     </button>
                 </div>
 
-                <form method="POST" action="{{ route('dosen.courses.team.store', $course) }}" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                <form data-ajax-form="true" method="POST" action="{{ route('dosen.courses.team.store', $course) }}" class="flex flex-col flex-1 min-h-0 overflow-hidden">
                     @csrf
                     <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
                         <div>
@@ -272,7 +272,7 @@
                     </button>
                 </div>
 
-                <form method="POST" :action="`{{ url('dosen/course-teachers') }}/` + editId" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                <form data-ajax-form="true" method="POST" :action="`{{ url('dosen/course-teachers') }}/` + editId" class="flex flex-col flex-1 min-h-0 overflow-hidden">
                     @csrf
                     @method('PUT')
                     <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">

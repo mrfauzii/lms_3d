@@ -547,7 +547,7 @@
                 </button>
             </div>
 
-            <form method="POST" :action="editId ? '{{ url('dosen/question-banks') }}/' + editId : '{{ route('dosen.question-banks.store') }}'" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+            <form data-ajax-form="true" method="POST" :action="editId ? '{{ url('dosen/question-banks') }}/' + editId : '{{ route('dosen.question-banks.store') }}'" class="flex flex-col flex-1 min-h-0 overflow-hidden">
                 @csrf
                 <template x-if="editId">
                     <input type="hidden" name="_method" value="PUT">

@@ -52,11 +52,13 @@
     x-data="{
         openSubmenus: {},
         openCourseSubmenus: {},
+        currentUrl: window.location.pathname,
         init() {
             this.initializeActiveMenus();
         },
         initializeActiveMenus() {
-            const currentPath = '{{ $currentPath }}';
+            this.currentUrl = window.location.pathname;
+            const currentPath = window.location.pathname.replace(/^\//, '');
             const activeCourseId = {{ $activeCourseId ? $activeCourseId : 'null' }};
             const activeMeetingId = {{ $activeMeetingId ? $activeMeetingId : 'null' }};
 
@@ -101,11 +103,18 @@
             return this.openSubmenus[key] || false;
         },
         isActive(path) {
-            return window.location.pathname === path ||
-                   '{{ $currentPath }}' === path.replace(/^\//, '') ||
-                   (path !== '/dosen/courses' && path !== '/student/courses' && window.location.pathname.startsWith(path + '/'));
+            if (!path) return false;
+            const current = (this.currentUrl || window.location.pathname).replace(/\/$/, '');
+            const target = path.replace(/\/$/, '');
+            if (current === target) return true;
+            if (target !== '/dosen' && target !== '/student' && target !== '/admin' && target !== '/dosen/courses' && target !== '/student/courses' && target !== '/admin/courses') {
+                return current.startsWith(target + '/');
+            }
+            return false;
         }
     }"
+    @spa-navigated.window="initializeActiveMenus()"
+    @popstate.window="initializeActiveMenus()"
     :class="{
         'w-[290px]': $store.sidebar.isExpanded || $store.sidebar.isMobileOpen || $store.sidebar.isHovered,
         'w-[90px]': !$store.sidebar.isExpanded && !$store.sidebar.isHovered,
