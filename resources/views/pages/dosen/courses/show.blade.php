@@ -300,11 +300,13 @@
                                 ✅ Sudah di-generate — {{ $coursePreTest->questions->count() }} soal identik
                             </p>
                             <div class="flex flex-wrap gap-2 mt-2">
-                                <span class="px-2.5 py-1 text-[11px] font-bold bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-lg">
-                                    📋 Pre-Test: {{ $coursePreTest->title }} (Pertemuan {{ $coursePreTest->meeting?->meeting_number ?? '1' }})
+                                <span class="px-2.5 py-1 text-[11px] font-bold rounded-lg flex items-center gap-1.5 {{ ($coursePreTest->status ?? 'published') === 'published' ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300' }}">
+                                    <span>📋 Pre-Test: Pertemuan {{ $coursePreTest->meeting?->meeting_number ?? '1' }}</span>
+                                    <span class="font-black text-[10px] uppercase">[{{ ($coursePreTest->status ?? 'published') === 'published' ? '🟢 Published' : '🟡 Draft' }}]</span>
                                 </span>
-                                <span class="px-2.5 py-1 text-[11px] font-bold bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 rounded-lg">
-                                    📋 Post-Test: {{ $coursePostTest->title }} (Pertemuan {{ $coursePostTest->meeting?->meeting_number ?? '16' }})
+                                <span class="px-2.5 py-1 text-[11px] font-bold rounded-lg flex items-center gap-1.5 {{ ($coursePostTest->status ?? 'draft') === 'published' ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-300' : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300' }}">
+                                    <span>📋 Post-Test: Pertemuan {{ $coursePostTest->meeting?->meeting_number ?? '16' }}</span>
+                                    <span class="font-black text-[10px] uppercase">[{{ ($coursePostTest->status ?? 'draft') === 'published' ? '🟢 Published' : '🟡 Draft' }}]</span>
                                 </span>
                             </div>
                         @else
@@ -349,11 +351,25 @@
                         @csrf
 
                         <!-- SUBSECTION 1: PARAMETER TES TERPADU -->
-                        <div class="space-y-2 pb-3 border-b border-gray-100 dark:border-gray-700">
+                        <div class="space-y-3 pb-3 border-b border-gray-100 dark:border-gray-700">
                             <h5 class="font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
-                                <span>⚙️ Parameter Pengerjaan Pre-Test & Post-Test</span>
+                                <span>⚙️ Parameter & Jadwal Pengerjaan Pre-Test & Post-Test</span>
                             </h5>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 pt-1">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">Status Pre-Test (P1)</label>
+                                    <select name="pre_test_status" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500">
+                                        <option value="published" {{ ($coursePreTest->status ?? 'published') === 'published' ? 'selected' : '' }}>🟢 Published</option>
+                                        <option value="draft" {{ ($coursePreTest->status ?? 'published') === 'draft' ? 'selected' : '' }}>🟡 Draft</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">Status Post-Test (P16)</label>
+                                    <select name="post_test_status" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500">
+                                        <option value="published" {{ ($coursePostTest->status ?? 'draft') === 'published' ? 'selected' : '' }}>🟢 Published</option>
+                                        <option value="draft" {{ ($coursePostTest->status ?? 'draft') === 'draft' ? 'selected' : '' }}>🟡 Draft</option>
+                                    </select>
+                                </div>
                                 <div>
                                     <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">Durasi (Menit)</label>
                                     <input type="number" name="duration_minutes" value="{{ $coursePreTest->duration_minutes ?? 30 }}" min="5" max="180" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-bold text-gray-900 dark:text-white">
@@ -365,15 +381,53 @@
                                 <div class="flex items-center pt-4">
                                     <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                                         <input type="checkbox" name="shuffle_questions" value="1" {{ $coursePreTest->shuffle_questions ? 'checked' : '' }} class="w-4 h-4 text-emerald-600 rounded">
-                                        <span class="text-xs font-semibold text-gray-800 dark:text-gray-200">🔀 Acak Urutan Soal</span>
+                                        <span class="text-xs font-semibold text-gray-800 dark:text-gray-200">🔀 Acak Soal</span>
                                     </label>
                                 </div>
                                 <div class="flex items-center pt-4">
                                     <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                                         <input type="checkbox" name="shuffle_options" value="1" {{ $coursePreTest->shuffle_options ? 'checked' : '' }} class="w-4 h-4 text-emerald-600 rounded">
-                                        <span class="text-xs font-semibold text-gray-800 dark:text-gray-200">🔀 Acak Pilihan (A-E)</span>
+                                        <span class="text-xs font-semibold text-gray-800 dark:text-gray-200">🔀 Acak Opsi (A-E)</span>
                                     </label>
                                 </div>
+                            </div>
+
+                            <!-- Waktu Pelaksanaan (Buka & Tutup) -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-blue-700 dark:text-blue-300 mb-1">📅 Pre-Test Buka (Tanggal & Jam)</label>
+                                    <input type="datetime-local" name="pre_test_available_at" value="{{ $coursePreTest->available_at ? $coursePreTest->available_at->format('Y-m-d\TH:i') : '' }}" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-semibold text-gray-900 dark:text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-blue-700 dark:text-blue-300 mb-1">🔒 Pre-Test Tutup (Tanggal & Jam)</label>
+                                    <input type="datetime-local" name="pre_test_expired_at" value="{{ $coursePreTest->expired_at ? $coursePreTest->expired_at->format('Y-m-d\TH:i') : '' }}" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-semibold text-gray-900 dark:text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 mb-1">📅 Post-Test Buka (Tanggal & Jam)</label>
+                                    <input type="datetime-local" name="post_test_available_at" value="{{ $coursePostTest->available_at ? $coursePostTest->available_at->format('Y-m-d\TH:i') : '' }}" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-semibold text-gray-900 dark:text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 mb-1">🔒 Post-Test Tutup (Tanggal & Jam)</label>
+                                    <input type="datetime-local" name="post_test_expired_at" value="{{ $coursePostTest->expired_at ? $coursePostTest->expired_at->format('Y-m-d\TH:i') : '' }}" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-semibold text-gray-900 dark:text-white">
+                                </div>
+                            </div>
+
+                            <!-- Wajibkan Pre-Test Gate Toggle -->
+                            @php
+                                $isPretestRequiredGlobal = $course->meetings->where('is_pretest_required', true)->count() > 0;
+                            @endphp
+                            <div class="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl">
+                                <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                                    <input type="checkbox" name="is_pretest_required" value="1" {{ $isPretestRequiredGlobal ? 'checked' : '' }} class="mt-0.5 w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500">
+                                    <div>
+                                        <span class="text-xs font-bold text-amber-900 dark:text-amber-200 block">
+                                            🔒 Wajibkan Pre-Test (Gate Pertemuan & Akses Materi)
+                                        </span>
+                                        <span class="text-[11px] text-amber-700 dark:text-amber-300 block">
+                                            Jika diaktifkan, mahasiswa wajib menyelesaikan Pre-Test terlebih dahulu sebelum diperbolehkan membuka modul & materi pembelajaran.
+                                        </span>
+                                    </div>
+                                </label>
                             </div>
                         </div>
 
@@ -621,16 +675,8 @@
                                 <label class="text-xs font-semibold text-gray-600 dark:text-gray-300">Deskripsi / Capaian Pembelajaran</label>
                                 <textarea name="description" rows="2" class="w-full mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm">{{ $meeting->description }}</textarea>
                             </div>
-                            <div class="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg">
-                                <label class="flex items-center gap-2.5 cursor-pointer">
-                                    <input type="checkbox" name="is_pretest_required" value="1" {{ $meeting->is_pretest_required ? 'checked' : '' }} class="w-4 h-4 text-blue-600 rounded">
-                                    <span class="text-xs font-bold text-amber-800 dark:text-amber-300">
-                                        Wajibkan Pre-Test (Gate Pertemuan): Mahasiswa tidak dapat membuka materi sebelum menyelesaikan Pre-Test
-                                    </span>
-                                </label>
-                            </div>
                             <div class="flex justify-end">
-                                <button type="submit" class="px-4 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg">Simpan Topik & Pengaturan Gate</button>
+                                <button type="submit" class="px-4 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg">Simpan Topik</button>
                             </div>
                         </form>
 
@@ -642,7 +688,7 @@
                             </button>
                             <button type="button" @click="showAddQuiz = !showAddQuiz; showAddMaterial = false; showAddAssignment = false; if(showAddQuiz) $nextTick(() => $refs.addQuizForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5 shadow-xs">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                <span x-text="showAddQuiz ? 'Tutup Form' : '+ Buat Kuis / Test'"></span>
+                                <span x-text="showAddQuiz ? 'Tutup Form' : '+ Buat Modul Test'"></span>
                             </button>
                             <button type="button" @click="showAddAssignment = !showAddAssignment; showAddMaterial = false; showAddQuiz = false; if(showAddAssignment) $nextTick(() => $refs.addAssignmentForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5 shadow-xs">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
@@ -697,12 +743,12 @@
                         <form x-show="showAddQuiz" x-collapse x-ref="addQuizForm" action="{{ route('dosen.meetings.quizzes.store', $meeting) }}" method="POST" enctype="multipart/form-data" class="p-5 bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-2xl space-y-4 text-xs shadow-xs my-3">
                             @csrf
                             <div class="flex justify-between items-center pb-2 border-b border-indigo-200 dark:border-indigo-800">
-                                <h4 class="font-bold text-indigo-900 dark:text-indigo-200 text-sm">Buat Kuis / Test Baru (Engine 5 Tipe Soal) — Pertemuan {{ $meeting->meeting_number }}</h4>
+                                <h4 class="font-bold text-indigo-900 dark:text-indigo-200 text-sm">Buat Modul Test Baru — Pertemuan {{ $meeting->meeting_number }}</h4>
                                 <button type="button" @click="showAddQuiz = false" class="text-gray-400 hover:text-gray-600 font-bold text-lg">&times;</button>
                             </div>
                             <div>
-                                <label class="font-bold text-gray-700 dark:text-gray-300">Judul Kuis *</label>
-                                <input type="text" name="title" required placeholder="Contoh: Kuis Evaluasi Transmisi Roda Gigi" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
+                                <label class="font-bold text-gray-700 dark:text-gray-300">Judul Modul Test *</label>
+                                <input type="text" name="title" required placeholder="Contoh: Modul 1 Test: Konsep Dasar Transmisi" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
                             </div>
                             <div>
                                 @php
@@ -749,6 +795,18 @@
                                     </select>
                                 </div>
                             </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">📅 Waktu Buka Pelaksanaan (Opsional)</label>
+                                    <input type="datetime-local" name="available_at" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl font-semibold">
+                                </div>
+                                <div>
+                                    <label class="font-bold text-gray-700 dark:text-gray-300">🔒 Waktu Tutup Pelaksanaan (Opsional)</label>
+                                    <input type="datetime-local" name="expired_at" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl font-semibold">
+                                </div>
+                            </div>
+
                             <div>
                                 <label class="font-bold text-gray-700 dark:text-gray-300">Kata Sandi Masuk / Passcode (Opsional)</label>
                                 <input type="text" name="passcode" placeholder="Kosongkan jika tidak ada password" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl font-mono">
@@ -1038,11 +1096,11 @@
                         <div class="space-y-3 pt-4 border-t border-gray-200 dark:border-gray-700">
                             <h4 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
                                 <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                                Kuis / Evaluasi (Pre-Test & Post-Test)
+                                Test Evaluasi
                             </h4>
 
                             @if($meeting->quizzes->isEmpty())
-                                <p class="text-xs text-gray-400 italic">Belum ada kuis untuk pertemuan ini.</p>
+                                <p class="text-xs text-gray-400 italic">Belum ada test evaluasi untuk pertemuan ini.</p>
                             @else
                                 <div class="space-y-3">
                                     @foreach($meeting->quizzes as $quiz)
@@ -1050,10 +1108,29 @@
                                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                                 <div class="flex flex-wrap items-center gap-2">
                                                     <span class="px-2.5 py-0.5 text-xs font-bold uppercase rounded-md {{ $quiz->type === 'pre_test' ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300' : ($quiz->type === 'post_test' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-300' : ($quiz->type === 'uts' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300' : ($quiz->type === 'uas' ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300' : 'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300'))) }}">
-                                                        {{ $quiz->type === 'pre_test' ? 'Pre-Test (Pembuka)' : ($quiz->type === 'post_test' ? 'Post-Test (Evaluasi)' : ($quiz->type === 'uts' ? 'UTS' : ($quiz->type === 'uas' ? 'UAS' : 'Kuis'))) }}
+                                                        {{ $quiz->type === 'pre_test' ? 'Pre-Test (Pembuka)' : ($quiz->type === 'post_test' ? 'Post-Test (Evaluasi)' : ($quiz->type === 'uts' ? 'UTS' : ($quiz->type === 'uas' ? 'UAS' : 'MODUL TEST'))) }}
                                                     </span>
                                                     <h5 class="font-bold text-gray-900 dark:text-white text-sm">{{ $quiz->title }}</h5>
                                                     <span class="text-xs text-gray-400">({{ $quiz->duration_minutes }} Menit • Max {{ $quiz->max_attempts }}x Percobaan)</span>
+
+                                                    @php $eff = $quiz->effective_status; @endphp
+                                                    @if($quiz->status === 'draft')
+                                                        <span class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
+                                                            🟡 Draft (Tersembunyi / Lock ON)
+                                                        </span>
+                                                    @elseif($eff === 'upcoming')
+                                                        <span class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-blue-100 text-blue-900 dark:bg-blue-900/50 dark:text-blue-300 border border-blue-300 dark:border-blue-700">
+                                                            ⏰ Terbit • Dibuka: {{ $quiz->available_at->format('d M Y H:i') }}
+                                                        </span>
+                                                    @elseif($eff === 'closed')
+                                                        <span class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-rose-100 text-rose-900 dark:bg-rose-900/50 dark:text-rose-300 border border-rose-300 dark:border-rose-700">
+                                                            🔒 Terbit • Ditutup: {{ $quiz->expired_at->format('d M Y H:i') }}
+                                                        </span>
+                                                    @else
+                                                        <span class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+                                                            🟢 Terbit & Berlangsung {{ $quiz->expired_at ? '(s.d '.$quiz->expired_at->format('d M Y H:i').')' : '' }}
+                                                        </span>
+                                                    @endif
                                                 </div>
                                                 <div class="flex items-center gap-1.5 shrink-0">
                                                     <button type="button" @click="quizResultsModal = !quizResultsModal; editQuizModal = false; showQuestions = false; if(quizResultsModal) $nextTick(() => $refs.quizResultsPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))" class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200/60 dark:border-emerald-800/60 rounded-lg text-xs font-semibold transition">
@@ -1313,12 +1390,24 @@
                                                         </label>
                                                     </div>
 
+                                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                        <div>
+                                                            <label class="font-bold text-gray-700 dark:text-gray-300">📅 Waktu Buka Pelaksanaan (Opsional)</label>
+                                                            <input type="datetime-local" name="available_at" value="{{ $quiz->available_at ? $quiz->available_at->format('Y-m-d\TH:i') : '' }}" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl font-semibold">
+                                                        </div>
+                                                        <div>
+                                                            <label class="font-bold text-gray-700 dark:text-gray-300">🔒 Waktu Tutup Pelaksanaan (Opsional)</label>
+                                                            <input type="datetime-local" name="expired_at" value="{{ $quiz->expired_at ? $quiz->expired_at->format('Y-m-d\TH:i') : '' }}" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl font-semibold">
+                                                        </div>
+                                                    </div>
+
                                                     <div>
-                                                        <label class="font-bold text-gray-700 dark:text-gray-300">Status Kuis</label>
-                                                        <select name="status" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl">
-                                                            <option value="published" {{ $quiz->status === 'published' ? 'selected' : '' }}>Dipublikasikan</option>
-                                                            <option value="draft" {{ $quiz->status === 'draft' ? 'selected' : '' }}>Draft (Disembunyikan)</option>
+                                                        <label class="font-bold text-gray-700 dark:text-gray-300">Status Test</label>
+                                                        <select name="status" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border rounded-xl font-bold">
+                                                            <option value="published" {{ $quiz->status === 'published' ? 'selected' : '' }}>🟢 Dipublikasikan (Published)</option>
+                                                            <option value="draft" {{ $quiz->status === 'draft' ? 'selected' : '' }}>🟡 Draft (Disembunyikan)</option>
                                                         </select>
+                                                        <p class="text-[11px] text-gray-500 mt-1">Catatan: Jika waktu pengerjaan (buka & tutup) diisi, status draft akan otomatis berubah menjadi Published pada waktu yang ditentukan.</p>
                                                     </div>
 
                                                     <div class="flex justify-end gap-2 pt-2 border-t border-amber-200 dark:border-amber-800">
