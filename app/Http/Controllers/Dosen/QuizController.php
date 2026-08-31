@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dosen;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseMeeting;
+use App\Models\QuestionBank;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
@@ -46,6 +47,61 @@ class QuizController extends Controller
             'shuffle_options' => $request->boolean('shuffle_options'),
             'status' => $validated['status'],
         ]);
+
+        // 1. Process Random Sampling from Question Bank
+        if ($request->input('source_type') === 'random' && (int)$request->input('random_count') > 0) {
+            $count = (int)$request->input('random_count');
+            $qbQuery = QuestionBank::where('course_id', $meeting->course_id)
+                ->where(function($q) use ($meeting) {
+                    $q->where('course_meeting_id', $meeting->id)
+                      ->orWhereNull('course_meeting_id');
+                });
+            
+            $selectedQb = $qbQuery->inRandomOrder()->limit($count)->get();
+            foreach ($selectedQb as $qb) {
+                $formattedOptions = $qb->formatted_options;
+                QuizQuestion::create([
+                    'quiz_id' => $quiz->id,
+                    'type' => $qb->type,
+                    'question' => $qb->question,
+                    'options' => $qb->options,
+                    'correct_answers' => $qb->correct_answers,
+                    'explanation' => $qb->explanation,
+                    'weight' => 1,
+                    'option_a' => $formattedOptions[0]['text'] ?? null,
+                    'option_b' => $formattedOptions[1]['text'] ?? null,
+                    'option_c' => $formattedOptions[2]['text'] ?? null,
+                    'option_d' => $formattedOptions[3]['text'] ?? null,
+                    'correct_answer' => $qb->formatted_correct_answers[0] ?? 'a',
+                ]);
+                $qb->increment('usage_count');
+                $qb->update(['last_used_at' => now()]);
+            }
+        }
+
+        // 2. Process specific selected Question Bank IDs
+        if ($request->input('source_type') === 'selected' && $request->has('question_bank_ids') && is_array($request->input('question_bank_ids'))) {
+            $selectedQb = QuestionBank::whereIn('id', $request->input('question_bank_ids'))->get();
+            foreach ($selectedQb as $qb) {
+                $formattedOptions = $qb->formatted_options;
+                QuizQuestion::create([
+                    'quiz_id' => $quiz->id,
+                    'type' => $qb->type,
+                    'question' => $qb->question,
+                    'options' => $qb->options,
+                    'correct_answers' => $qb->correct_answers,
+                    'explanation' => $qb->explanation,
+                    'weight' => 1,
+                    'option_a' => $formattedOptions[0]['text'] ?? null,
+                    'option_b' => $formattedOptions[1]['text'] ?? null,
+                    'option_c' => $formattedOptions[2]['text'] ?? null,
+                    'option_d' => $formattedOptions[3]['text'] ?? null,
+                    'correct_answer' => $qb->formatted_correct_answers[0] ?? 'a',
+                ]);
+                $qb->increment('usage_count');
+                $qb->update(['last_used_at' => now()]);
+            }
+        }
 
         // 1. Process imported file if uploaded during quiz creation
         if ($request->hasFile('import_file') || $request->hasFile('file')) {
@@ -234,6 +290,127 @@ class QuizController extends Controller
         $quiz->delete();
 
         return back()->with('success', 'Kuis berhasil dihapus.');
+    }
+
+    public function syncQuestions(Request $request, Quiz $quiz)
+    {
+        $quiz->questions()->delete();
+
+        $meeting = $quiz->meeting;
+        $courseId = $quiz->course_id ?? $meeting?->course_id;
+
+        if ($request->input('source_type') === 'random' && (int)$request->input('random_count') > 0) {
+            $count = (int)$request->input('random_count');
+            $qbQuery = QuestionBank::where('course_id', $courseId);
+            
+            if ($meeting) {
+                $qbQuery->where(function($q) use ($meeting) {
+                    $q->where('course_meeting_id', $meeting->id)
+                      ->orWhereNull('course_meeting_id');
+                });
+            }
+            
+            $selectedQb = $qbQuery->inRandomOrder()->limit($count)->get();
+            foreach ($selectedQb as $qb) {
+                $formattedOptions = $qb->formatted_options;
+                QuizQuestion::create([
+                    'quiz_id' => $quiz->id,
+                    'type' => $qb->type,
+                    'question' => $qb->question,
+                    'options' => $qb->options,
+                    'correct_answers' => $qb->correct_answers,
+                    'explanation' => $qb->explanation,
+                    'weight' => 1,
+                    'option_a' => $formattedOptions[0]['text'] ?? null,
+                    'option_b' => $formattedOptions[1]['text'] ?? null,
+                    'option_c' => $formattedOptions[2]['text'] ?? null,
+                    'option_d' => $formattedOptions[3]['text'] ?? null,
+                    'correct_answer' => $qb->formatted_correct_answers[0] ?? 'a',
+                ]);
+                $qb->increment('usage_count');
+                $qb->update(['last_used_at' => now()]);
+            }
+        }
+
+        if ($request->input('source_type') === 'selected' && $request->has('question_bank_ids') && is_array($request->input('question_bank_ids'))) {
+            $selectedQb = QuestionBank::whereIn('id', $request->input('question_bank_ids'))->get();
+            foreach ($selectedQb as $qb) {
+                $formattedOptions = $qb->formatted_options;
+                QuizQuestion::create([
+                    'quiz_id' => $quiz->id,
+                    'type' => $qb->type,
+                    'question' => $qb->question,
+                    'options' => $qb->options,
+                    'correct_answers' => $qb->correct_answers,
+                    'explanation' => $qb->explanation,
+                    'weight' => 1,
+                    'option_a' => $formattedOptions[0]['text'] ?? null,
+                    'option_b' => $formattedOptions[1]['text'] ?? null,
+                    'option_c' => $formattedOptions[2]['text'] ?? null,
+                    'option_d' => $formattedOptions[3]['text'] ?? null,
+                    'correct_answer' => $qb->formatted_correct_answers[0] ?? 'a',
+                ]);
+            }
+        }
+
+        // Update settings if provided
+        if ($request->has('duration_minutes')) {
+            $quiz->duration_minutes = max(1, (int)$request->input('duration_minutes'));
+        }
+        if ($request->has('max_attempts')) {
+            $quiz->max_attempts = max(1, (int)$request->input('max_attempts'));
+        }
+        if ($request->has('shuffle_questions')) {
+            $quiz->shuffle_questions = $request->boolean('shuffle_questions');
+        }
+        if ($request->has('shuffle_options')) {
+            $quiz->shuffle_options = $request->boolean('shuffle_options');
+        }
+        $quiz->save();
+
+        // Auto-sync identical questions & settings between Pre-Test and Post-Test
+        if ($quiz->type === 'pre_test') {
+            $m1 = CourseMeeting::where('course_id', $courseId)->where('meeting_number', 1)->first();
+            if ($m1 && !$quiz->course_meeting_id) {
+                $quiz->course_meeting_id = $m1->id;
+                $quiz->save();
+            }
+
+            $postTest = Quiz::where('course_id', $courseId)->where('type', 'post_test')->first();
+            if ($postTest) {
+                $m16 = CourseMeeting::where('course_id', $courseId)->where('meeting_number', 16)->first();
+                if ($m16 && !$postTest->course_meeting_id) {
+                    $postTest->course_meeting_id = $m16->id;
+                }
+                $postTest->parent_quiz_id = $quiz->id;
+                $postTest->duration_minutes = $quiz->duration_minutes;
+                $postTest->max_attempts = $quiz->max_attempts;
+                $postTest->shuffle_questions = $quiz->shuffle_questions;
+                $postTest->shuffle_options = $quiz->shuffle_options;
+                $postTest->save();
+                $postTest->syncQuestionsFromParent();
+            }
+        } elseif ($quiz->type === 'post_test') {
+            $m16 = CourseMeeting::where('course_id', $courseId)->where('meeting_number', 16)->first();
+            if ($m16 && !$quiz->course_meeting_id) {
+                $quiz->course_meeting_id = $m16->id;
+                $quiz->save();
+            }
+
+            $preTest = Quiz::where('course_id', $courseId)->where('type', 'pre_test')->first();
+            if ($preTest) {
+                $m1 = CourseMeeting::where('course_id', $courseId)->where('meeting_number', 1)->first();
+                if ($m1 && !$preTest->course_meeting_id) {
+                    $preTest->course_meeting_id = $m1->id;
+                    $preTest->save();
+                }
+                $quiz->parent_quiz_id = $preTest->id;
+                $quiz->save();
+                $quiz->syncQuestionsFromParent();
+            }
+        }
+
+        return back()->with('success', 'Daftar soal kuis berhasil diperbarui & disinkronkan (100% identik)!');
     }
 
     public function storeQuestion(Request $request, Quiz $quiz)

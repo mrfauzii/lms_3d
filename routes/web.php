@@ -141,6 +141,7 @@ Route::middleware(['web', 'role:dosen'])->prefix('dosen')->name('dosen.')->group
     Route::post('/quizzes/{quiz}/import-questions', [QuizController::class, 'importQuestions'])->name('quizzes.import-questions');
     Route::post('/quizzes/{quiz}/equalize-weights', [QuizController::class, 'equalizeWeights'])->name('quizzes.equalize-weights');
     Route::post('/quizzes/{quiz}/questions', [QuizController::class, 'storeQuestion'])->name('quizzes.questions.store');
+    Route::post('/quizzes/{quiz}/sync-questions', [QuizController::class, 'syncQuestions'])->name('quizzes.sync-questions');
     Route::put('/questions/{question}', [QuizController::class, 'updateQuestion'])->name('questions.update');
     Route::delete('/questions/{question}', [QuizController::class, 'destroyQuestion'])->name('questions.destroy');
     Route::post('/attempts/{attempt}/grade', [QuizController::class, 'gradeAttempt'])->name('attempts.grade');
