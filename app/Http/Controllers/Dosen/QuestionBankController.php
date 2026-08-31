@@ -189,7 +189,7 @@ class QuestionBankController extends Controller
     {
         $validated = $request->validate([
             'course_id' => ['required', 'exists:courses,id'],
-            'course_meeting_id' => ['nullable', 'exists:course_meetings,id'],
+            'course_meeting_id' => ['required', 'exists:course_meetings,id'],
             'status' => ['nullable', 'in:draft,needs_review,approved,archived'],
             'type' => ['nullable', 'string'],
             'question' => ['required', 'string'],
@@ -244,7 +244,7 @@ class QuestionBankController extends Controller
     {
         $validated = $request->validate([
             'course_id' => ['required', 'exists:courses,id'],
-            'course_meeting_id' => ['nullable', 'exists:course_meetings,id'],
+            'course_meeting_id' => ['required', 'exists:course_meetings,id'],
             'status' => ['nullable', 'in:draft,needs_review,approved,archived'],
             'type' => ['nullable', 'string'],
             'question' => ['required', 'string'],
@@ -559,7 +559,7 @@ class QuestionBankController extends Controller
     {
         $validated = $request->validate([
             'course_id' => ['required', 'exists:courses,id'],
-            'course_meeting_id' => ['nullable', 'exists:course_meetings,id'],
+            'course_meeting_id' => ['required', 'exists:course_meetings,id'],
             'file' => ['required', 'file', 'max:5120'], // max 5MB
         ]);
 

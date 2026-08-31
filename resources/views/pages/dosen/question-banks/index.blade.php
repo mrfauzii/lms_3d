@@ -212,12 +212,9 @@
                     <p class="text-xs text-gray-500 dark:text-gray-400">Total {{ $questionBanks->total() }} butir soal terdaftar untuk mata kuliah ini.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    <button type="button" @click="showImportFileModal = true" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold rounded-xl text-xs transition cursor-pointer">
+                    <button type="button" @click="showImportFileModal = true" style="background-color: #047857; color: #ffffff;" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs transition shadow-xs cursor-pointer">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                         Impor Soal (CSV/Aiken)
-                    </button>
-                    <button type="button" @click="showRandomSampleModal = true; initRandomModuleCounts()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-xl text-xs transition shadow-xs cursor-pointer">
-                        <span>🎲</span> Random Sampling
                     </button>
                     <button type="button" @click="openCreateModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition shadow-xs cursor-pointer">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
@@ -554,19 +551,27 @@
                 </template>
 
                 <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" x-data="{ showCourseInfoNotice: false }">
                         <div>
                             <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Mata Kuliah *</label>
-                            <select name="course_id" x-model="courseId" @change="meetingId = ''" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-xs text-gray-900 dark:text-white">
-                                @foreach($courses as $c)
-                                    <option value="{{ $c->id }}">{{ $c->code }} - {{ $c->name }}</option>
-                                @endforeach
-                            </select>
+                            @if($selectedCourseId)
+                                <input type="hidden" name="course_id" :value="courseId">
+                                <div @click="showCourseInfoNotice = !showCourseInfoNotice" title="Klik untuk informasi penguncian Mata Kuliah" class="w-full px-3 py-2 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-bold text-gray-800 dark:text-gray-200 cursor-pointer flex items-center justify-between transition hover:border-indigo-400 select-none">
+                                    <span class="truncate">{{ $selectedCourse->code ?? '' }} - {{ $selectedCourse->name ?? '' }}</span>
+                                    <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                </div>
+                            @else
+                                <select name="course_id" x-model="courseId" @change="meetingId = ''" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-xs text-gray-900 dark:text-white">
+                                    @foreach($courses as $c)
+                                        <option value="{{ $c->id }}">{{ $c->code }} - {{ $c->name }}</option>
+                                    @endforeach
+                                </select>
+                            @endif
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Modul / Pertemuan</label>
-                            <select name="course_meeting_id" x-model="meetingId" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-xs text-gray-900 dark:text-white">
-                                <option value="">-- Semua / Umum --</option>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Target Modul *</label>
+                            <select name="course_meeting_id" x-model="meetingId" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-xs text-gray-900 dark:text-white font-medium">
+                                <option value="" disabled :selected="!meetingId">-- Pilih Modul (Wajib) --</option>
                                 <template x-for="m in availableMeetings" :key="m.id">
                                     <option :value="m.id" x-text="`Modul ${m.meeting_number}: ${m.title}`" :selected="String(m.id) === String(meetingId)"></option>
                                 </template>
@@ -580,6 +585,12 @@
                                 <option value="draft">📝 Draf (Draft)</option>
                             </select>
                         </div>
+                        
+                        @if($selectedCourseId)
+                            <div x-show="showCourseInfoNotice" x-cloak x-transition class="col-span-1 sm:col-span-3 p-3 bg-amber-50/90 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-xl text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed font-medium">
+                                🔒 Target Mata Kuliah otomatis dikunci ke <strong>{{ $selectedCourse->code ?? '' }} - {{ $selectedCourse->name ?? '' }}</strong>. Jika ingin membuat/mengimpor soal untuk Mata Kuliah lain, silakan buka Bank Soal Mata Kuliah tersebut.
+                            </div>
+                        @endif
                     </div>
                     <input type="hidden" name="type" value="multiple_choice">
 
@@ -588,33 +599,32 @@
                         <textarea name="question" x-model="question" rows="3" required placeholder="Tuliskan pertanyaan soal di sini..." class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"></textarea>
                     </div>
 
-                    <div class="space-y-2 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
-                        <label class="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-2">Pilihan Jawaban & Kunci Jawaban (Pilihan Ganda)</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <span class="text-xs text-gray-500 font-semibold">Opsi A *</span>
-                                <input type="text" name="option_a" x-model="optionA" required placeholder="Jawaban A" class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
-                            </div>
-                            <div>
-                                <span class="text-xs text-gray-500 font-semibold">Opsi B *</span>
-                                <input type="text" name="option_b" x-model="optionB" required placeholder="Jawaban B" class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
-                            </div>
-                            <div>
-                                <span class="text-xs text-gray-500 font-semibold">Opsi C *</span>
-                                <input type="text" name="option_c" x-model="optionC" required placeholder="Jawaban C" class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
-                            </div>
-                            <div>
-                                <span class="text-xs text-gray-500 font-semibold">Opsi D *</span>
-                                <input type="text" name="option_d" x-model="optionD" required placeholder="Jawaban D" class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
-                            </div>
+                    <div class="space-y-3 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-xs font-bold text-gray-800 dark:text-gray-200">Pilihan Jawaban & Kunci Jawaban (Dinamis A, B, C, D, E, F...)</label>
+                            <button type="button" @click="addOption()" x-show="optionsList.length < 8" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 rounded-lg text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
+                                <span>+</span> Tambah Opsi
+                            </button>
                         </div>
-                        <div class="mt-3">
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <template x-for="(opt, idx) in optionsList" :key="idx">
+                                <div class="relative">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-xs text-gray-600 dark:text-gray-400 font-semibold" x-text="`Opsi ${opt.id.toUpperCase()} ${idx < 2 ? '*' : ''}`"></span>
+                                        <button type="button" x-show="optionsList.length > 2" @click="removeOption(idx)" title="Hapus Opsi" class="w-5 h-5 flex items-center justify-center rounded-full bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/60 dark:hover:bg-rose-900 text-rose-600 dark:text-rose-300 text-xs font-black transition cursor-pointer">&times;</button>
+                                    </div>
+                                    <input type="text" name="options_text[]" x-model="opt.text" :required="idx < 2" :placeholder="`Jawaban Opsi ${opt.id.toUpperCase()}`" class="w-full px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs">
+                                </div>
+                            </template>
+                        </div>
+
+                        <div class="mt-3 pt-2 border-t border-gray-200 dark:border-gray-700">
                             <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Kunci Jawaban Benar *</label>
-                            <select name="correct_answer" x-model="correctAnswer" required class="w-full px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs font-bold">
-                                <option value="a">Opsi A</option>
-                                <option value="b">Opsi B</option>
-                                <option value="c">Opsi C</option>
-                                <option value="d">Opsi D</option>
+                            <select name="correct_answer" x-model="correctAnswer" required class="w-full px-3 py-1.5 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-xs font-bold text-indigo-600">
+                                <template x-for="opt in optionsList" :key="opt.id">
+                                    <option :value="opt.id" x-text="`Opsi ${opt.id.toUpperCase()}: ${opt.text || ('Jawaban Opsi ' + opt.id.toUpperCase())}`" :selected="opt.id === correctAnswer"></option>
+                                </template>
                             </select>
                         </div>
                     </div>
@@ -683,106 +693,6 @@
         </div>
     </div>
 
-    <!-- MODAL: RANDOM SAMPLING TO QUIZ -->
-    <div x-show="showRandomSampleModal" style="display: none;" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-        <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-xl max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto" @click.away="showRandomSampleModal = false">
-            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center shrink-0 bg-white dark:bg-gray-800">
-                <div class="flex items-center gap-2">
-                    <span class="p-1.5 bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-300 rounded-lg text-xs font-bold">🎲</span>
-                    <h3 class="text-base font-bold text-gray-900 dark:text-white">Random Sampling per Modul ke Kuis</h3>
-                </div>
-                <button type="button" @click="showRandomSampleModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-
-            <form method="POST" action="{{ route('dosen.question-banks.random-sample') }}" onsubmit="return confirm('Apakah Anda yakin ingin memasukkan ' + (this.querySelector('[x-text=\'totalRandomQuestionsSelected\']')?.innerText || '') + ' soal acak ke Kuis terpilih? Pembobotan nilai ($100/N) akan dihitung otomatis. Aksi ini tidak dapat dibatalkan secara otomatis.');" class="flex flex-col flex-1 min-h-0 overflow-hidden">
-                @csrf
-                <input type="hidden" name="course_id" :value="randomCourseId">
-                <input type="hidden" name="target_type" :value="selectedRandomTargetOption?.target_type || 'modul_test'">
-                <input type="hidden" name="target_meeting_id" :value="selectedRandomTargetOption?.target_meeting_id || ''">
-
-                <div class="p-6 overflow-y-auto space-y-5 flex-1 custom-scrollbar min-h-0">
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Target Evaluasi / Kuis (Mata Kuliah Ini) *</label>
-                        <select x-model="randomTargetKey" class="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-xs text-gray-900 dark:text-white font-medium">
-                            <option value="">-- Pilih Target Evaluasi --</option>
-                            <template x-for="opt in currentRandomCourseTargetOptions" :key="opt.key">
-                                <option :value="opt.key" x-text="opt.label" :selected="opt.key === randomTargetKey" :disabled="opt.is_locked" :class="opt.is_locked ? 'text-gray-400 bg-gray-100 dark:bg-gray-800' : ''"></option>
-                            </template>
-                        </select>
-                        <p x-show="!selectedRandomTargetOption?.is_locked" class="text-[11px] text-indigo-600 dark:text-indigo-400 mt-1 font-medium flex items-center gap-1">
-                            <span>✨</span> Kuis akan otomatis dibuatkan jika belum ada, ber-status Draf agar Anda dapat mengatur jadwalnya terlebih dahulu.
-                        </p>
-                        <div x-show="selectedRandomTargetOption?.is_locked" class="mt-2 p-2.5 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded-xl text-[11px] text-rose-700 dark:text-rose-300 font-bold flex items-center gap-2">
-                            <span>🔒</span>
-                            <span>Target kuis ini telah dikerjakan oleh <span x-text="selectedRandomTargetOption?.attempts_count || 0"></span> mahasiswa dan terkunci dari Random Sampling.</span>
-                        </div>
-                    </div>
-
-                    <!-- Auto Equalize Quick Tool -->
-                    <div class="p-4 bg-gradient-to-r from-amber-50 to-indigo-50 dark:from-amber-950/30 dark:to-indigo-950/30 rounded-xl border border-amber-200/80 dark:border-amber-800/60 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-extrabold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                                <span>⚡</span>
-                                <span>Bagi Rata Otomatis</span>
-                            </span>
-                            <span class="text-[10px] text-gray-500 dark:text-gray-400">Pembagian seimbang ke tiap modul</span>
-                        </div>
-                        <div class="flex items-center gap-2 pt-1">
-                            <input type="number" x-model.number="randomGoalTotal" min="1" max="100" class="w-24 px-3 py-1.5 bg-white dark:bg-gray-800 border border-amber-300 dark:border-amber-700 rounded-lg text-xs font-bold text-gray-900 dark:text-white">
-                            <button type="button" @click="autoEqualizeRandom(randomGoalTotal)" class="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold transition shadow-xs cursor-pointer">
-                                ⚡ Bagi Rata Setiap Modul
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Per-Module Stepper Breakdown -->
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between text-xs font-bold text-gray-700 dark:text-gray-300">
-                            <span>Jumlah Soal Per Modul:</span>
-                            <span class="text-indigo-600 dark:text-indigo-400">Total: <strong class="text-sm font-black" x-text="totalRandomQuestionsSelected">0</strong> Soal</span>
-                        </div>
-
-                        <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
-                            <template x-for="m in currentRandomCourseMeetings" :key="m.id">
-                                <div class="p-3 bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 rounded-xl flex items-center justify-between gap-3">
-                                    <div class="min-w-0 flex-1">
-                                        <div class="text-xs font-bold text-gray-900 dark:text-white truncate" x-text="`Modul ${m.meeting_number}: ${m.title}`"></div>
-                                        <div class="text-[10px] text-gray-500 dark:text-gray-400 font-medium" x-text="`Tersedia: ${m.questions_count} Soal di Bank`"></div>
-                                    </div>
-                                    <div class="flex items-center gap-1 shrink-0">
-                                        <button type="button" @click="decrementRandomModule(m.id)" class="w-7 h-7 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 rounded-lg text-gray-700 dark:text-gray-200 text-xs font-bold flex items-center justify-center cursor-pointer transition">-</button>
-                                        <input type="number" :name="`module_counts[${m.id}]`" x-model.number="randomModuleCounts[m.id]" min="0" :max="m.questions_count" class="w-12 py-1 text-center bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-xs font-extrabold text-gray-900 dark:text-white">
-                                        <button type="button" @click="incrementRandomModule(m.id, m.questions_count)" class="w-7 h-7 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 rounded-lg text-gray-700 dark:text-gray-200 text-xs font-bold flex items-center justify-center cursor-pointer transition">+</button>
-                                    </div>
-                                </div>
-                            </template>
-                        </div>
-                    </div>
-
-                    <!-- Warning Alert -->
-                    <div class="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5">
-                        <svg class="w-4 h-4 text-rose-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                        <div class="leading-relaxed">
-                            <strong class="font-bold block mb-0.5">⚠️ PERHATIAN PENTING:</strong>
-                            Soal acak yang dimasukkan ke kuis akan memicu kalkulasi pembobotan otomatis ($100 / N$). Pastikan kuis yang dipilih sudah sesuai karena <strong>aksi ini tidak dapat dibatalkan secara otomatis</strong>.
-                        </div>
-                    </div>
-                </div>
-
-                <div class="px-6 py-4 bg-gray-50 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 shrink-0 rounded-b-2xl">
-                    <button type="button" @click="showRandomSampleModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl">
-                        Batal
-                    </button>
-                    <button type="submit" :disabled="selectedRandomTargetOption?.is_locked" :class="selectedRandomTargetOption?.is_locked ? 'opacity-50 cursor-not-allowed bg-gray-400 text-white' : 'bg-amber-500 hover:bg-amber-600 text-white cursor-pointer'" class="px-5 py-2 font-bold rounded-xl text-xs shadow-xs inline-flex items-center gap-1.5 transition">
-                        <span>🎲</span> Generate & Masukkan ke Kuis
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- MODAL 3: IMPORT FILE (CSV / AIKEN) -->
     <div x-show="showImportFileModal" style="display: none;" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
         <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-lg max-h-[85vh] sm:max-h-[90vh] flex flex-col overflow-hidden my-auto" @click.away="showImportFileModal = false">
@@ -799,25 +709,39 @@
             <form method="POST" action="{{ route('dosen.question-banks.import-file') }}" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0 overflow-hidden">
                 @csrf
                 <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" x-data="{ showImportCourseNotice: false }">
                         <div>
                             <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Target Mata Kuliah *</label>
-                            <select name="course_id" x-model="importCourseId" @change="importMeetingId = ''" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-xs text-gray-900 dark:text-white">
-                                @foreach($courses as $c)
-                                    <option value="{{ $c->id }}">{{ $c->code }} - {{ $c->name }}</option>
-                                @endforeach
-                            </select>
+                            @if($selectedCourseId)
+                                <input type="hidden" name="course_id" :value="importCourseId">
+                                <div @click="showImportCourseNotice = !showImportCourseNotice" title="Klik untuk informasi penguncian Mata Kuliah" class="w-full px-3 py-2 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-bold text-gray-800 dark:text-gray-200 cursor-pointer flex items-center justify-between transition hover:border-indigo-400 select-none">
+                                    <span class="truncate">{{ $selectedCourse->code ?? '' }} - {{ $selectedCourse->name ?? '' }}</span>
+                                    <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                </div>
+                            @else
+                                <select name="course_id" x-model="importCourseId" @change="importMeetingId = ''" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-xs text-gray-900 dark:text-white">
+                                    @foreach($courses as $c)
+                                        <option value="{{ $c->id }}">{{ $c->code }} - {{ $c->name }}</option>
+                                    @endforeach
+                                </select>
+                            @endif
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Target Modul / Pertemuan</label>
-                            <select name="course_meeting_id" x-model="importMeetingId" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-xs text-gray-900 dark:text-white">
-                                <option value="">-- Semua / Umum --</option>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Target Modul *</label>
+                            <select name="course_meeting_id" x-model="importMeetingId" required class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-xs text-gray-900 dark:text-white font-medium">
+                                <option value="" disabled :selected="!importMeetingId">-- Pilih Modul (Wajib) --</option>
                                 <template x-for="m in importAvailableMeetings" :key="m.id">
                                     <option :value="m.id" x-text="`Modul ${m.meeting_number}: ${m.title}`" :selected="String(m.id) === String(importMeetingId)"></option>
                                 </template>
                             </select>
                         </div>
+
+                        @if($selectedCourseId)
+                            <div x-show="showImportCourseNotice" x-cloak x-transition class="col-span-1 sm:col-span-2 p-3 bg-amber-50/90 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-xl text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed font-medium">
+                                🔒 Target Mata Kuliah otomatis dikunci ke <strong>{{ $selectedCourse->code ?? '' }} - {{ $selectedCourse->name ?? '' }}</strong>. Jika ingin membuat/mengimpor soal untuk Mata Kuliah lain, silakan buka Bank Soal Mata Kuliah tersebut.
+                            </div>
+                        @endif
                     </div>
 
                     <div>
@@ -1222,6 +1146,30 @@ function questionBankApp() {
             }
         },
 
+        optionsList: [
+            { id: 'a', text: '' },
+            { id: 'b', text: '' },
+            { id: 'c', text: '' },
+            { id: 'd', text: '' }
+        ],
+        addOption() {
+            if (this.optionsList.length < 8) {
+                const nextId = String.fromCharCode(97 + this.optionsList.length);
+                this.optionsList.push({ id: nextId, text: '' });
+            }
+        },
+        removeOption(idx) {
+            if (this.optionsList.length > 2) {
+                this.optionsList.splice(idx, 1);
+                this.optionsList.forEach((opt, index) => {
+                    opt.id = String.fromCharCode(97 + index);
+                });
+                if (!this.optionsList.some(o => o.id === this.correctAnswer)) {
+                    this.correctAnswer = 'a';
+                }
+            }
+        },
+
         optionA: '',
         optionB: '',
         optionC: '',
@@ -1268,10 +1216,12 @@ function questionBankApp() {
             this.type = 'multiple_choice';
             this.question = '';
             this.explanation = '';
-            this.optionA = '';
-            this.optionB = '';
-            this.optionC = '';
-            this.optionD = '';
+            this.optionsList = [
+                { id: 'a', text: '' },
+                { id: 'b', text: '' },
+                { id: 'c', text: '' },
+                { id: 'd', text: '' }
+            ];
             this.correctAnswer = 'a';
             this.correctAnswers = [];
             this.shortKeywords = '';
@@ -1288,16 +1238,27 @@ function questionBankApp() {
             this.explanation = item.explanation || '';
 
             const opts = Array.isArray(item.options) ? item.options : (typeof item.options === 'string' ? JSON.parse(item.options || '[]') : []);
-            
-            const findOpt = (key, idx) => {
-                const found = opts.find(o => String(o.id || '').toLowerCase() === key);
-                return found ? (found.text || '') : (opts[idx]?.text || item['option_' + key] || '');
-            };
-
-            this.optionA = findOpt('a', 0);
-            this.optionB = findOpt('b', 1);
-            this.optionC = findOpt('c', 2);
-            this.optionD = findOpt('d', 3);
+            if (opts.length > 0) {
+                this.optionsList = opts.map((o, idx) => ({
+                    id: (o.id || String.fromCharCode(97 + idx)).toLowerCase(),
+                    text: o.text || ''
+                }));
+            } else {
+                this.optionsList = [
+                    { id: 'a', text: item.option_a || '' },
+                    { id: 'b', text: item.option_b || '' },
+                    { id: 'c', text: item.option_c || '' },
+                    { id: 'd', text: item.option_d || '' }
+                ].filter(o => o.text !== '');
+                if (this.optionsList.length < 2) {
+                    this.optionsList = [
+                        { id: 'a', text: '' },
+                        { id: 'b', text: '' },
+                        { id: 'c', text: '' },
+                        { id: 'd', text: '' }
+                    ];
+                }
+            }
 
             const corrects = Array.isArray(item.correct_answers) ? item.correct_answers : (item.correct_answers ? [item.correct_answers] : []);
             this.correctAnswer = (corrects[0] || item.correct_answer || 'a').toLowerCase();
