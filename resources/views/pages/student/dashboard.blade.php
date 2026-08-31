@@ -136,126 +136,183 @@
 
     <!-- Aktivitas Pembelajaran Section -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Test Perlu Dikerjakan Alert -->
-        <div id="test-section" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-6 shadow-xs space-y-4 scroll-mt-6">
-            <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                Test Perlu Dikerjakan
-            </h2>
+        <!-- Test Perlu Dikerjakan Card (Max 4 per page, max 20) -->
+        <div id="test-section" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-6 shadow-xs space-y-4 scroll-mt-6 flex flex-col justify-between"
+             x-data="{ page: 1, pageSize: 4, total: {{ $pendingTests->count() }} }">
+            <div>
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                        Test Perlu Dikerjakan
+                    </h2>
+                </div>
 
-            @if($pendingTests->isEmpty())
-                <p class="text-xs text-gray-400 italic py-4 text-center">Tidak ada Test yang tertunda saat ini.</p>
-            @else
-                <div class="space-y-2.5">
-                    @foreach($pendingTests as $quiz)
-                        @php
-                            $qTypeLabel = match($quiz->type) {
-                                'pre_test' => 'Pre-Test',
-                                'modul_test' => 'Modul Test',
-                                'post_test' => 'Post-Test',
-                                default => strtoupper(str_replace('_', ' ', $quiz->type))
-                            };
-                            $qBadgeClass = match($quiz->type) {
-                                'pre_test' => 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800',
-                                'modul_test' => 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
-                                'post_test' => 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
-                                default => 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
-                            };
-                        @endphp
-                        <div class="p-3 bg-gray-50/70 dark:bg-gray-750 border border-gray-200/80 dark:border-gray-700/60 rounded-xl flex items-center justify-between gap-3 shadow-2xs hover:border-amber-300 dark:hover:border-amber-700/60 hover:bg-amber-50/30 dark:hover:bg-amber-950/20 transition">
-                            <div class="space-y-1 min-w-0">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide border rounded-md {{ $qBadgeClass }}">
-                                        {{ $qTypeLabel }}
-                                    </span>
-                                    <span class="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1 font-medium">
-                                        ⏱️ {{ $quiz->duration_minutes }} Menit
-                                    </span>
+                @if($pendingTests->isEmpty())
+                    <p class="text-xs text-gray-400 italic py-8 text-center">Tidak ada Test yang tertunda saat ini.</p>
+                @else
+                    <div class="space-y-2.5 min-h-[260px]">
+                        @foreach($pendingTests as $index => $quiz)
+                            @php
+                                $qTypeLabel = match($quiz->type) {
+                                    'pre_test' => 'Pre-Test',
+                                    'modul_test' => 'Modul Test',
+                                    'post_test' => 'Post-Test',
+                                    default => strtoupper(str_replace('_', ' ', $quiz->type))
+                                };
+                                $qBadgeClass = match($quiz->type) {
+                                    'pre_test' => 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800',
+                                    'modul_test' => 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
+                                    'post_test' => 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
+                                    default => 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+                                };
+                            @endphp
+                            <div x-show="Math.floor({{ $index }} / pageSize) + 1 === page"
+                                 x-cloak
+                                 class="p-3 bg-gray-50/70 dark:bg-gray-750 border border-gray-200/80 dark:border-gray-700/60 rounded-xl flex items-center justify-between gap-3 shadow-2xs hover:border-amber-300 dark:hover:border-amber-700/60 hover:bg-amber-50/30 dark:hover:bg-amber-950/20 transition">
+                                <div class="space-y-1 min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide border rounded-md {{ $qBadgeClass }}">
+                                            {{ $qTypeLabel }}
+                                        </span>
+                                        <span class="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1 font-medium">
+                                            ⏱️ {{ $quiz->duration_minutes }} Menit
+                                        </span>
+                                    </div>
+                                    <h4 class="text-xs font-bold text-gray-900 dark:text-white line-clamp-1">{{ $quiz->title }}</h4>
+                                    <p class="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                                        {{ $quiz->meeting->course->name }} • Pertemuan {{ $quiz->meeting->meeting_number }}
+                                    </p>
                                 </div>
-                                <h4 class="text-xs font-bold text-gray-900 dark:text-white line-clamp-1">{{ $quiz->title }}</h4>
-                                <p class="text-[11px] text-gray-500 dark:text-gray-400 truncate">
-                                    {{ $quiz->meeting->course->name }} • Pertemuan {{ $quiz->meeting->meeting_number }}
-                                </p>
+                                <a href="{{ route('student.quizzes.show', $quiz) }}" class="shrink-0 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition shadow-2xs">
+                                    Kerjakan
+                                </a>
                             </div>
-                            <a href="{{ route('student.quizzes.show', $quiz) }}" class="shrink-0 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg transition shadow-2xs">
-                                Kerjakan
-                            </a>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            <!-- Modern Pagination Controls for Pending Tests -->
+            @if($pendingTests->count() > 4)
+                <div class="pt-4 mt-3 border-t border-gray-100 dark:border-gray-700/60 flex items-center justify-between text-xs">
+                    <span class="text-[11px] text-gray-500 dark:text-gray-400 font-medium">
+                        <span x-text="(page - 1) * pageSize + 1"></span>-<span x-text="Math.min(page * pageSize, total)"></span> dari {{ $pendingTests->count() }} test
+                    </span>
+
+                    <div class="flex items-center gap-1.5">
+                        <button type="button"
+                                @click="if (page > 1) page--"
+                                :disabled="page === 1"
+                                :class="page === 1 ? 'opacity-40 cursor-not-allowed text-gray-400 border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800' : 'text-amber-600 dark:text-amber-400 border-gray-200 dark:border-gray-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:border-amber-300 cursor-pointer bg-white dark:bg-gray-800'"
+                                class="w-8 h-8 rounded-xl border flex items-center justify-center transition shadow-2xs">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                        </button>
+
+                        <div class="flex items-center gap-1">
+                            <template x-for="p in Math.ceil(total / pageSize)" :key="p">
+                                <button type="button"
+                                        @click="page = p"
+                                        :class="page === p ? 'bg-amber-500 text-white font-extrabold border-amber-500 shadow-2xs scale-105' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-750 cursor-pointer'"
+                                        class="w-7 h-7 rounded-lg border text-[11px] transition-all font-semibold"
+                                        x-text="p">
+                                </button>
+                            </template>
                         </div>
-                    @endforeach
+
+                        <button type="button"
+                                @click="if (page * pageSize < total) page++"
+                                :disabled="page * pageSize >= total"
+                                :class="page * pageSize >= total ? 'opacity-40 cursor-not-allowed text-gray-400 border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800' : 'text-amber-600 dark:text-amber-400 border-gray-200 dark:border-gray-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:border-amber-300 cursor-pointer bg-white dark:bg-gray-800'"
+                                class="w-8 h-8 rounded-xl border flex items-center justify-center transition shadow-2xs">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                        </button>
+                    </div>
                 </div>
             @endif
         </div>
 
         <!-- Aktivitas Terbaru Feed (Paginated 4 items per page, max 20) -->
-        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-6 shadow-xs space-y-4"
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-6 shadow-xs space-y-4 flex flex-col justify-between"
              x-data="{ page: 1, pageSize: 4, total: {{ $recentActivities->count() }} }">
-            <div class="flex items-center justify-between">
-                <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                    <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    Aktivitas Pembelajaran Terbaru
-                </h2>
-                <span class="text-[11px] font-medium text-gray-400">
-                    Hal <span x-text="page"></span>/<span x-text="Math.max(1, Math.ceil(total / pageSize))"></span>
-                </span>
-            </div>
-
-            @if($recentActivities->isEmpty())
-                <p class="text-xs text-gray-400 italic py-4 text-center">Belum ada aktivitas pembelajaran dari Dosen saat ini.</p>
-            @else
-                <div class="space-y-2.5 min-h-[250px]">
-                    @foreach($recentActivities as $index => $act)
-                        <div x-show="Math.floor({{ $index }} / pageSize) + 1 === page" 
-                             x-cloak 
-                             class="p-3 bg-gray-50/70 dark:bg-gray-750 border border-gray-200/80 dark:border-gray-700/60 rounded-xl flex items-center justify-between gap-3 group hover:border-indigo-300 dark:hover:border-indigo-700/60 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20 transition shadow-2xs">
-                            <div class="space-y-1 min-w-0">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide border rounded-md {{ $act['badge_bg'] }}">
-                                        {{ $act['category'] }}
-                                    </span>
-                                    <span class="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1 font-medium">
-                                        <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                        {{ $act['time_formatted'] }} <span class="text-gray-400">({{ $act['diff_time'] }})</span>
-                                    </span>
-                                </div>
-                                <h4 class="text-xs font-bold text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition line-clamp-1">
-                                    <a href="{{ $act['url'] }}">{{ $act['title'] }}</a>
-                                </h4>
-                                <p class="text-[11px] text-gray-500 dark:text-gray-400 truncate">
-                                    {{ $act['course_name'] }} • {{ $act['meeting_name'] }}
-                                </p>
-                            </div>
-
-                            <a href="{{ $act['url'] }}" class="shrink-0 px-3 py-1.5 bg-white dark:bg-gray-800 hover:bg-indigo-600 hover:text-white text-indigo-600 dark:text-indigo-300 text-xs font-bold rounded-lg transition border border-indigo-200 dark:border-indigo-800 shadow-2xs">
-                                Buka ↗
-                            </a>
-                        </div>
-                    @endforeach
+            <div>
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Aktivitas Pembelajaran Terbaru
+                    </h2>
                 </div>
 
-                <!-- Pagination Controls -->
-                @if($recentActivities->count() > 4)
-                    <div class="pt-3 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between text-xs">
+                @if($recentActivities->isEmpty())
+                    <p class="text-xs text-gray-400 italic py-8 text-center">Belum ada aktivitas pembelajaran dari Dosen saat ini.</p>
+                @else
+                    <div class="space-y-2.5 min-h-[260px]">
+                        @foreach($recentActivities as $index => $act)
+                            <div x-show="Math.floor({{ $index }} / pageSize) + 1 === page" 
+                                 x-cloak 
+                                 class="p-3 bg-gray-50/70 dark:bg-gray-750 border border-gray-200/80 dark:border-gray-700/60 rounded-xl flex items-center justify-between gap-3 group hover:border-indigo-300 dark:hover:border-indigo-700/60 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20 transition shadow-2xs">
+                                <div class="space-y-1 min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide border rounded-md {{ $act['badge_bg'] }}">
+                                            {{ $act['category'] }}
+                                        </span>
+                                        <span class="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1 font-medium">
+                                            <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                            {{ $act['time_formatted'] }} <span class="text-gray-400">({{ $act['diff_time'] }})</span>
+                                        </span>
+                                    </div>
+                                    <h4 class="text-xs font-bold text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition line-clamp-1">
+                                        <a href="{{ $act['url'] }}">{{ $act['title'] }}</a>
+                                    </h4>
+                                    <p class="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                                        {{ $act['course_name'] }} • {{ $act['meeting_name'] }}
+                                    </p>
+                                </div>
+
+                                <a href="{{ $act['url'] }}" class="shrink-0 px-3 py-1.5 bg-white dark:bg-gray-800 hover:bg-indigo-600 hover:text-white text-indigo-600 dark:text-indigo-300 text-xs font-bold rounded-lg transition border border-indigo-200 dark:border-indigo-800 shadow-2xs">
+                                    Buka ↗
+                                </a>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            <!-- Modern Pagination Controls for Recent Activities -->
+            @if($recentActivities->count() > 4)
+                <div class="pt-4 mt-3 border-t border-gray-100 dark:border-gray-700/60 flex items-center justify-between text-xs">
+                    <span class="text-[11px] text-gray-500 dark:text-gray-400 font-medium">
+                        <span x-text="(page - 1) * pageSize + 1"></span>-<span x-text="Math.min(page * pageSize, total)"></span> dari {{ $recentActivities->count() }} aktivitas
+                    </span>
+
+                    <div class="flex items-center gap-1.5">
                         <button type="button" 
                                 @click="if (page > 1) page--" 
                                 :disabled="page === 1"
-                                :class="page === 1 ? 'opacity-30 cursor-not-allowed text-gray-400' : 'text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer font-bold'"
-                                class="inline-flex items-center gap-1 transition">
-                            ← Sebelumnya
+                                :class="page === 1 ? 'opacity-40 cursor-not-allowed text-gray-400 border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800' : 'text-indigo-600 dark:text-indigo-400 border-gray-200 dark:border-gray-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:border-indigo-300 cursor-pointer bg-white dark:bg-gray-800'"
+                                class="w-8 h-8 rounded-xl border flex items-center justify-center transition shadow-2xs">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                         </button>
 
-                        <span class="text-[11px] text-gray-400 font-medium">
-                            <span x-text="(page - 1) * pageSize + 1"></span>-<span x-text="Math.min(page * pageSize, total)"></span> dari {{ $recentActivities->count() }} aktivitas
-                        </span>
+                        <div class="flex items-center gap-1">
+                            <template x-for="p in Math.ceil(total / pageSize)" :key="p">
+                                <button type="button"
+                                        @click="page = p"
+                                        :class="page === p ? 'bg-indigo-600 text-white font-extrabold border-indigo-600 shadow-2xs scale-105' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-750 cursor-pointer'"
+                                        class="w-7 h-7 rounded-lg border text-[11px] transition-all font-semibold"
+                                        x-text="p">
+                                </button>
+                            </template>
+                        </div>
 
                         <button type="button" 
                                 @click="if (page * pageSize < total) page++" 
                                 :disabled="page * pageSize >= total"
-                                :class="page * pageSize >= total ? 'opacity-30 cursor-not-allowed text-gray-400' : 'text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer font-bold'"
-                                class="inline-flex items-center gap-1 transition">
-                            Berikutnya →
+                                :class="page * pageSize >= total ? 'opacity-40 cursor-not-allowed text-gray-400 border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800' : 'text-indigo-600 dark:text-indigo-400 border-gray-200 dark:border-gray-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:border-indigo-300 cursor-pointer bg-white dark:bg-gray-800'"
+                                class="w-8 h-8 rounded-xl border flex items-center justify-center transition shadow-2xs">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                         </button>
                     </div>
-                @endif
+                </div>
             @endif
         </div>
     </div>

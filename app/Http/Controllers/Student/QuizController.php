@@ -12,6 +12,7 @@ class QuizController extends Controller
 {
     public function show(Request $request, Quiz $quiz)
     {
+        $student = Auth::user();
         $meeting = $quiz->meeting;
         $course = $quiz->course ?: $meeting?->course;
 
@@ -97,6 +98,7 @@ class QuizController extends Controller
 
     public function submit(Request $request, Quiz $quiz)
     {
+        $student = Auth::user();
         $meeting = $quiz->meeting;
         $course = $quiz->course ?: $meeting?->course;
 

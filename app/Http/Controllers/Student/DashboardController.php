@@ -62,6 +62,7 @@ class DashboardController extends Controller
             })
             ->with('meeting.course')
             ->latest('created_at')
+            ->take(20)
             ->get();
 
         // Available Assignments
