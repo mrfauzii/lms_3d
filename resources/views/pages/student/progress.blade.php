@@ -2,6 +2,8 @@
 
 @section('content')
 <div class="space-y-6">
+    <x-common.breadcrumb :items="[['label' => 'Progress Pembelajaran']]" />
+
     <!-- Header Card -->
     <div class="p-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs">
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Progress Pembelajaran Saya</h1>

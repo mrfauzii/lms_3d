@@ -5,13 +5,15 @@
     studentSearch: '',
     selectedStudents: []
 }">
+    <x-common.breadcrumb :items="[
+        ['label' => 'Kelola Mata Kuliah', 'url' => route('admin.courses.index')],
+        ['label' => $course->name, 'url' => route('admin.courses.index')],
+        ['label' => 'Enrollment']
+    ]" />
+
     <!-- Header Back -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs">
-        <div class="flex items-center gap-3">
-            <a href="{{ route('admin.courses.index') }}" class="p-2 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-gray-600 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition shadow-xs">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-            </a>
-            <div>
+        <div>
                 <div class="flex items-center gap-2">
                     <span class="px-2 py-0.5 text-xs font-bold bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 rounded-md">{{ $course->code }}</span>
                     <h1 class="text-xl font-bold text-gray-900 dark:text-white">{{ $course->name }}</h1>

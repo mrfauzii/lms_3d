@@ -13,11 +13,12 @@
         });
     }
 }">
-    <!-- Back button -->
-    <a href="{{ route('student.meetings.show', $meeting) }}" class="inline-flex items-center gap-2 text-xs font-semibold text-gray-500 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400 transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-        Kembali ke Pertemuan {{ $meeting->meeting_number }}
-    </a>
+    <x-common.breadcrumb :items="[
+        ['label' => 'Course Saya', 'url' => route('student.courses.index')],
+        ['label' => $course->name, 'url' => route('student.courses.show', $course)],
+        ['label' => 'Pertemuan ' . $meeting->meeting_number, 'url' => route('student.meetings.show', $meeting)],
+        ['label' => $quiz->title]
+    ]" />
 
     <!-- Warning Anti-Cheating Toast -->
     <div x-show="showWarning" x-cloak class="p-4 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded-2xl flex items-center justify-between shadow-md">

@@ -2,6 +2,8 @@
 
 @section('content')
 <div class="space-y-6">
+    <x-common.breadcrumb :pageTitle="'Dashboard'" />
+
     <!-- Header Banner -->
     <div class="p-6 bg-linear-to-r from-blue-600 to-indigo-700 rounded-2xl text-white shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>

@@ -2,15 +2,14 @@
 
 @section('content')
 <div class="max-w-4xl mx-auto space-y-6">
-    <!-- Header Back -->
-    <div class="flex items-center gap-3">
-        <a href="{{ route('admin.courses.index') }}" class="p-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-600 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition shadow-xs">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-        </a>
-        <div>
-            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Buat Mata Kuliah Baru</h1>
-            <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">Sistem akan secara otomatis men-generate 16 pertemuan untuk perkuliahan ini.</p>
-        </div>
+    <x-common.breadcrumb :items="[
+        ['label' => 'Kelola Mata Kuliah', 'url' => route('admin.courses.index')],
+        ['label' => 'Buat Mata Kuliah']
+    ]" />
+
+    <div>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Buat Mata Kuliah Baru</h1>
+        <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">Sistem akan secara otomatis men-generate 16 pertemuan untuk perkuliahan ini.</p>
     </div>
 
     @if($errors->any())

@@ -35,11 +35,12 @@
 @endphp
 
 <div class="space-y-6 max-w-5xl mx-auto">
-    <!-- Back button -->
-    <a href="{{ route('student.meetings.show', $meeting) }}" class="inline-flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-        Kembali ke Pertemuan {{ $meeting->meeting_number }}
-    </a>
+    <x-common.breadcrumb :items="[
+        ['label' => 'Course Saya', 'url' => route('student.courses.index')],
+        ['label' => $course->name, 'url' => route('student.courses.show', $course)],
+        ['label' => 'Pertemuan ' . $meeting->meeting_number, 'url' => route('student.meetings.show', $meeting)],
+        ['label' => 'Review ' . $quiz->title]
+    ]" />
 
     <!-- Top Summary Table Card (Moodle Style - Left Aligned Headers) -->
     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-xl overflow-hidden shadow-xs">

@@ -8,10 +8,10 @@
 <div class="space-y-6">
     <!-- Back button & Header -->
     <div class="space-y-4">
-        <a href="{{ route('dosen.ar-assets.index') }}" class="inline-flex items-center gap-2 text-xs font-semibold text-gray-500 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-            Kembali ke AR Assets Library
-        </a>
+        <x-common.breadcrumb :items="[
+            ['label' => 'AR Assets Library', 'url' => route('dosen.ar-assets.index')],
+            ['label' => $asset->title]
+        ]" />
 
         <div class="p-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>

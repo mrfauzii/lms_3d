@@ -2,6 +2,8 @@
 
 @section('content')
 <div class="space-y-10 pb-8">
+    <x-common.breadcrumb :items="[['label' => 'Tugas Saya']]" />
+
     <!-- Header -->
     <div class="p-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>

@@ -4,14 +4,12 @@
 <div class="space-y-6" x-data="questionBankApp()">
 
     @if($selectedCourse)
-        <div class="-mb-2">
-            <a href="{{ route('dosen.question-banks.index') }}" class="inline-flex items-center gap-2 text-xs text-indigo-600 dark:text-indigo-400 font-bold hover:text-indigo-800 dark:hover:text-indigo-300 transition group">
-                <span class="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 group-hover:bg-indigo-100 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-                </span>
-                <span>Kembali ke Semua Mata Kuliah</span>
-            </a>
-        </div>
+        <x-common.breadcrumb :items="[
+            ['label' => 'Bank Soal', 'url' => route('dosen.question-banks.index')],
+            ['label' => $selectedCourse->name]
+        ]" />
+    @else
+        <x-common.breadcrumb :items="[['label' => 'Bank Soal']]" />
     @endif
 
     <!-- Top Header Card -->

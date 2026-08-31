@@ -2,6 +2,8 @@
 
 @section('content')
 <div class="space-y-6 max-w-3xl mx-auto">
+    <x-common.breadcrumb :items="[['label' => 'Profil Pengguna']]" />
+
     <!-- Header Card -->
     <div class="p-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl shadow-xs flex items-center justify-between gap-4">
         <div>

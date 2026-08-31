@@ -2,6 +2,8 @@
 
 @section('content')
 <div class="space-y-6">
+    <x-common.breadcrumb :items="[['label' => 'Perpustakaan AR Global']]" />
+
     <!-- Header Section -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs">
         <div>
