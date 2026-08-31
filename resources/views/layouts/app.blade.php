@@ -6,7 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ $title ?? 'Dashboard' }} | TailAdmin - Laravel Tailwind CSS Admin Dashboard Template</title>
+    <title>{{ $title ?? 'Dashboard' }} | LMS 3D Teknik Mesin</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="{{ asset('images/logo/lms-teknik-mesin-icon.png') }}">
+    <link rel="shortcut icon" href="{{ asset('images/logo/lms-teknik-mesin-icon.png') }}">
 
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -145,15 +149,33 @@
             Alpine.store('theme', {
                 init() {
                     const savedTheme = localStorage.getItem('theme');
-                    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' :
-                        'light';
+                    const systemMedia = window.matchMedia('(prefers-color-scheme: dark)');
+                    const systemTheme = systemMedia.matches ? 'dark' : 'light';
+                    
                     this.theme = savedTheme || systemTheme;
                     this.updateTheme();
+
+                    try {
+                        systemMedia.addEventListener('change', (e) => {
+                            if (!localStorage.getItem('theme')) {
+                                this.theme = e.matches ? 'dark' : 'light';
+                                this.updateTheme();
+                            }
+                        });
+                    } catch (err) {
+                        console.error('Theme media query listener error:', err);
+                    }
                 },
                 theme: 'light',
                 toggle() {
                     this.theme = this.theme === 'light' ? 'dark' : 'light';
                     localStorage.setItem('theme', this.theme);
+                    this.updateTheme();
+                },
+                resetToSystem() {
+                    localStorage.removeItem('theme');
+                    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                    this.theme = systemTheme;
                     this.updateTheme();
                 },
                 updateTheme() {

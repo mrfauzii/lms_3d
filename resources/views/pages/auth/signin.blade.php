@@ -1,152 +1,249 @@
 @extends('layouts.fullscreen-layout')
 
 @section('content')
-    <div class="relative z-1 bg-white p-6 sm:p-0 dark:bg-gray-900">
-        <div class="relative flex h-screen w-full flex-col justify-center sm:p-0 lg:flex-row dark:bg-gray-900">
-            <!-- Form -->
-            <div class="flex w-full flex-1 flex-col lg:w-1/2">
-                <div class="mx-auto w-full max-w-md pt-10">
-                    <a href="/"
-                        class="inline-flex items-center text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300">
-                        <svg class="stroke-current" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
-                            <path d="M12.7083 5L7.5 10.2083L12.7083 15.4167" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
-                        Back to dashboard
-                    </a>
-                </div>
-                <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
-                    <div>
-                        <div class="mb-5 sm:mb-8">
-                            <h1 class="text-title-sm sm:text-title-md mb-2 font-semibold text-gray-800 dark:text-white/90">
-                                Sign In
-                            </h1>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">
-                                Enter your email and password to sign in!
-                            </p>
-                        </div>
-                        <div>
-                            <!-- Demo Accounts Quick Login Buttons -->
-                            <div class="mb-5 space-y-3">
-                                <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Login Cepat Akun Demo</label>
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                    <form method="POST" action="{{ route('signin') }}">
-                                        @csrf
-                                        <input type="hidden" name="email" value="admin@lms.ac.id">
-                                        <input type="hidden" name="password" value="password">
-                                        <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-purple-600 px-3 py-2.5 text-xs font-bold text-white transition-colors hover:bg-purple-700 shadow-md cursor-pointer">
-                                            👑 Demo Admin
-                                        </button>
-                                    </form>
+<div class="min-h-screen w-full bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 flex flex-col justify-between overflow-hidden relative font-sans transition-colors duration-300">
+    
+    <!-- Background Ambient Glow Effects -->
+    <div class="absolute top-0 left-0 w-96 h-96 bg-indigo-500/10 dark:bg-indigo-600/20 rounded-full filter blur-[120px] pointer-events-none"></div>
+    <div class="absolute bottom-0 right-0 w-96 h-96 bg-purple-500/10 dark:bg-purple-600/20 rounded-full filter blur-[120px] pointer-events-none"></div>
 
-                                    <form method="POST" action="{{ route('signin') }}">
-                                        @csrf
-                                        <input type="hidden" name="email" value="dosen@lms.ac.id">
-                                        <input type="hidden" name="password" value="password">
-                                        <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white transition-colors hover:bg-emerald-700 shadow-md cursor-pointer">
-                                            👨‍🏫 Demo Dosen
-                                        </button>
-                                    </form>
+    <div class="grid grid-cols-1 lg:grid-cols-12 min-h-screen w-full relative z-10">
+        
+        <!-- Left Side: Form Section (5 Cols Desktop) -->
+        <div class="lg:col-span-5 xl:col-span-4 p-6 sm:p-10 lg:p-12 flex flex-col justify-between bg-white/95 dark:bg-gray-950/95 backdrop-blur-xl border-r border-gray-200 dark:border-gray-800/80 shadow-2xl relative transition-colors duration-300">
+            
+            <!-- Top Header: Logo & Theme Switcher Button -->
+            <div class="flex items-center justify-between gap-4">
+                <a href="/" class="group flex items-center gap-2">
+                    <img src="{{ asset('images/logo/lms-teknik-mesin-logo.png') }}" 
+                         alt="LMS Teknik Mesin Logo" 
+                         class="h-12 w-auto object-contain dark:hidden transition-transform duration-300 group-hover:scale-105" />
+                    <img src="{{ asset('images/logo/lms-teknik-mesin-logo-dark.png') }}" 
+                         alt="LMS Teknik Mesin Logo Dark" 
+                         class="h-12 w-auto object-contain hidden dark:block transition-transform duration-300 group-hover:scale-105" />
+                </a>
 
-                                    <form method="POST" action="{{ route('signin') }}">
-                                        @csrf
-                                        <input type="hidden" name="email" value="student1@lms.ac.id">
-                                        <input type="hidden" name="password" value="password">
-                                        <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2.5 text-xs font-bold text-white transition-colors hover:bg-indigo-700 shadow-md cursor-pointer">
-                                            🎓 Demo Mahasiswa
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-
-                            <div class="relative py-3 sm:py-5">
-                                <div class="absolute inset-0 flex items-center">
-                                    <div class="w-full border-t border-gray-200 dark:border-gray-800"></div>
-                                </div>
-                                <div class="relative flex justify-center text-xs font-semibold text-gray-400">
-                                    <span class="bg-white px-3 py-1 dark:bg-gray-900">Atau Masuk dengan Form</span>
-                                </div>
-                            </div>
-
-                            <!-- Validation Error Alert -->
-                            @if ($errors->any())
-                                <div class="mb-4 p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs">
-                                    {{ $errors->first() }}
-                                </div>
-                            @endif
-
-                            <form method="POST" action="{{ route('signin') }}">
-                                @csrf
-                                <div class="space-y-5">
-                                    <!-- Email -->
-                                    <div>
-                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                                            Email<span class="text-error-500">*</span>
-                                        </label>
-                                        <input type="email" id="email" name="email" value="{{ old('email') }}" required placeholder="info@gmail.com"
-                                            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
-                                    </div>
-                                    <!-- Password -->
-                                    <div>
-                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                                            Password<span class="text-error-500">*</span>
-                                        </label>
-                                        <div x-data="{ showPassword: false }" class="relative">
-                                            <input :type="showPassword ? 'text' : 'password'" name="password" required
-                                                placeholder="Enter your password"
-                                                class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent py-2.5 pr-11 pl-4 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
-                                            <span @click="showPassword = !showPassword"
-                                                class="absolute top-1/2 right-4 z-30 -translate-y-1/2 cursor-pointer text-gray-500 dark:text-gray-400">
-                                                <svg x-show="!showPassword" class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                    <path fill-rule="evenodd" clip-rule="evenodd" d="M10.0002 13.8619C7.23361 13.8619 4.86803 12.1372 3.92328 9.70241C4.86804 7.26761 7.23361 5.54297 10.0002 5.54297C12.7667 5.54297 15.1323 7.26762 16.0771 9.70243C15.1323 12.1372 12.7667 13.8619 10.0002 13.8619ZM10.0002 4.04297C6.48191 4.04297 3.49489 6.30917 2.4155 9.4593C2.3615 9.61687 2.3615 9.78794 2.41549 9.94552C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C13.5184 15.3619 16.5055 13.0957 17.5849 9.94555C17.6389 9.78797 17.6389 9.6169 17.5849 9.45932C16.5055 6.30919 13.5184 4.04297 10.0002 4.04297ZM9.99151 7.84413C8.96527 7.84413 8.13333 8.67606 8.13333 9.70231C8.13333 10.7286 8.96527 11.5605 9.99151 11.5605H10.0064C11.0326 11.5605 11.8646 10.7286 11.8646 9.70231C11.8646 8.67606 11.0326 7.84413 10.0064 7.84413H9.99151Z" fill="#98A2B3" />
-                                                </svg>
-                                                <svg x-show="showPassword" class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                    <path fill-rule="evenodd" clip-rule="evenodd"
-                                                        d="M4.63803 3.57709C4.34513 3.2842 3.87026 3.2842 3.57737 3.57709C3.28447 3.86999 3.28447 4.34486 3.57737 4.63775L4.85323 5.91362C3.74609 6.84199 2.89363 8.06395 2.4155 9.45936C2.3615 9.61694 2.3615 9.78801 2.41549 9.94558C3.49488 13.0957 6.48191 15.3619 10.0002 15.3619C11.255 15.3619 12.4422 15.0737 13.4994 14.5598L15.3625 16.4229C15.6554 16.7158 16.1302 16.7158 16.4231 16.4229C16.716 16.13 16.716 15.6551 16.4231 15.3622L4.63803 3.57709ZM12.3608 13.4212L10.4475 11.5079C10.3061 11.5423 10.1584 11.5606 10.0064 11.5606H9.99151C8.96527 11.5606 8.13333 10.7286 8.13333 9.70237C8.13333 9.5461 8.15262 9.39434 8.18895 9.24933L5.91885 6.97923C5.03505 7.69015 4.34057 8.62704 3.92328 9.70247C4.86803 12.1373 7.23361 13.8619 10.0002 13.8619C10.8326 13.8619 11.6287 13.7058 12.3608 13.4212ZM16.0771 9.70249C15.7843 10.4569 15.3552 11.1432 14.8199 11.7311L15.8813 12.7925C16.6329 11.9813 17.2187 11.0143 17.5849 9.94561C17.6389 9.78803 17.6389 9.61696 17.5849 9.45938C16.5055 6.30925 13.5184 4.04303 10.0002 4.04303C9.13525 4.04303 8.30244 4.17999 7.52218 4.43338L8.75139 5.66259C9.1556 5.58413 9.57311 5.54303 10.0002 5.54303C12.7667 5.54303 15.1323 7.26768 16.0771 9.70249Z"
-                                                        fill="#98A2B3" />
-                                                </svg>
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <!-- Button -->
-                                    <div>
-                                        <button type="submit"
-                                            class="bg-brand-500 shadow-theme-xs hover:bg-brand-600 flex w-full items-center justify-center rounded-lg px-4 py-3 text-sm font-medium text-white transition cursor-pointer">
-                                            Sign In
-                                        </button>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-brand-950 relative hidden h-full w-full items-center lg:grid lg:w-1/2 dark:bg-white/5">
-                <div class="z-1 flex items-center justify-center">
-                    <!-- ===== Common Grid Shape Start ===== -->
-                    <x-common.common-grid-shape/>
-                    <div class="flex max-w-xs flex-col items-center">
-                        <a href="/" class="mb-4 block">
-                            <img src="{{ asset('images/logo/auth-logo.svg') }}" alt="Logo" />
-                        </a>
-                        <p class="text-center text-gray-400 dark:text-white/60">
-                            Free and Open-Source Tailwind CSS Admin Dashboard Template
-                        </p>
-                    </div>
-                </div>
-            </div>
-            <!-- Toggler -->
-            <div class="fixed right-6 bottom-6 z-50">
-                <button
-                    class="bg-brand-500 hover:bg-brand-600 inline-flex size-14 items-center justify-center rounded-full text-white transition-colors"
-                    @click.prevent="$store.theme.toggle()">
-                    <svg class="hidden fill-current dark:block" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"> <path fill-rule="evenodd" clip-rule="evenodd" d="M9.99998 1.5415C10.4142 1.5415 10.75 1.87729 10.75 2.2915V3.5415C10.75 3.95572 10.4142 4.2915 9.99998 4.2915C9.58577 4.2915 9.24998 3.95572 9.24998 3.5415V2.2915C9.24998 1.87729 9.58577 1.5415 9.99998 1.5415ZM10.0009 6.79327C8.22978 6.79327 6.79402 8.22904 6.79402 10.0001C6.79402 11.7712 8.22978 13.207 10.0009 13.207C11.772 13.207 13.2078 11.7712 13.2078 10.0001C13.2078 8.22904 11.772 6.79327 10.0009 6.79327ZM5.29402 10.0001C5.29402 7.40061 7.40135 5.29327 10.0009 5.29327C12.6004 5.29327 14.7078 7.40061 14.7078 10.0001C14.7078 12.5997 12.6004 14.707 10.0009 14.707C7.40135 14.707 5.29402 12.5997 5.29402 10.0001ZM15.9813 5.08035C16.2742 4.78746 16.2742 4.31258 15.9813 4.01969C15.6884 3.7268 15.2135 3.7268 14.9207 4.01969L14.0368 4.90357C13.7439 5.19647 13.7439 5.67134 14.0368 5.96423C14.3297 6.25713 14.8045 6.25713 15.0974 5.96423L15.9813 5.08035ZM18.4577 10.0001C18.4577 10.4143 18.1219 10.7501 17.7077 10.7501H16.4577C16.0435 10.7501 15.7077 10.4143 15.7077 10.0001C15.7077 9.58592 16.0435 9.25013 16.4577 9.25013H17.7077C18.1219 9.25013 18.4577 9.58592 18.4577 10.0001ZM14.9207 15.9806C15.2135 16.2735 15.6884 16.2735 15.9813 15.9806C16.2742 15.6877 16.2742 15.2128 15.9813 14.9199L15.0974 14.036C14.8045 13.7431 14.3297 13.7431 14.0368 14.036C13.7439 14.3289 13.7439 14.8038 14.0368 15.0967L14.9207 15.9806ZM9.99998 15.7088C10.4142 15.7088 10.75 16.0445 10.75 16.4588V17.7088C10.75 18.123 10.4142 18.4588 9.99998 18.4588C9.58577 18.4588 9.24998 18.123 9.24998 17.7088V16.4588C9.24998 16.0445 9.58577 15.7088 9.99998 15.7088ZM5.96356 15.0972C6.25646 14.8043 6.25646 14.3295 5.96356 14.0366C5.67067 13.7437 5.1958 13.7437 4.9029 14.0366L4.01902 14.9204C3.72613 15.2133 3.72613 15.6882 4.01902 15.9811C4.31191 16.274 4.78679 16.274 5.07968 15.9811L5.96356 15.0972ZM4.29224 10.0001C4.29224 10.4143 3.95645 10.7501 3.54224 10.7501H2.29224C1.87802 10.7501 1.54224 10.4143 1.54224 10.0001C1.54224 9.58592 1.87802 9.25013 2.29224 9.25013H3.54224C3.95645 9.25013 4.29224 9.58592 4.29224 10.0001ZM4.9029 5.9637C5.1958 6.25659 5.67067 6.25659 5.96356 5.9637C6.25646 5.6708 6.25646 5.19593 5.96356 4.90303L5.07968 4.01915C4.78679 3.72626 4.31191 3.72626 4.01902 4.01915C3.72613 4.31204 3.72613 4.78692 4.01902 5.07981L4.9029 5.9637Z" fill="" />
-                    </svg>
-                    <svg class="fill-current dark:hidden" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M17.4547 11.97L18.1799 12.1611C18.265 11.8383 18.1265 11.4982 17.8401 11.3266C17.5538 11.1551 17.1885 11.1934 16.944 11.4207L17.4547 11.97ZM8.0306 2.5459L8.57989 3.05657C8.80718 2.81209 8.84554 2.44682 8.67398 2.16046C8.50243 1.8741 8.16227 1.73559 7.83948 1.82066L8.0306 2.5459ZM12.9154 13.0035C9.64678 13.0035 6.99707 10.3538 6.99707 7.08524H5.49707C5.49707 11.1823 8.81835 14.5035 12.9154 14.5035V13.0035ZM16.944 11.4207C15.8869 12.4035 14.4721 13.0035 12.9154 13.0035V14.5035C14.8657 14.5035 16.6418 13.7499 17.9654 12.5193L16.944 11.4207ZM16.7295 11.7789C15.9437 14.7607 13.2277 16.9586 10.0003 16.9586V18.4586C13.9257 18.4586 17.2249 15.7853 18.1799 12.1611L16.7295 11.7789ZM10.0003 16.9586C6.15734 16.9586 3.04199 13.8433 3.04199 10.0003H1.54199C1.54199 14.6717 5.32892 18.4586 10.0003 18.4586V16.9586ZM3.04199 10.0003C3.04199 6.77289 5.23988 4.05695 8.22173 3.27114L7.83948 1.82066C4.21532 2.77574 1.54199 6.07486 1.54199 10.0003H3.04199ZM6.99707 7.08524C6.99707 5.52854 7.5971 4.11366 8.57989 3.05657L7.48132 2.03522C6.25073 3.35885 5.49707 5.13487 5.49707 7.08524H6.99707Z" fill="" />
-                    </svg>
+                <!-- Light / Dark Theme Switcher Button -->
+                <button type="button" 
+                        @click.prevent="$store.theme.toggle()" 
+                        class="p-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800/80 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 transition cursor-pointer shadow-xs flex items-center justify-center"
+                        title="Ganti Mode Terang / Gelap">
+                    <!-- Sun Icon for Dark Mode (Switches to Light) -->
+                    <svg class="hidden dark:block w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    <!-- Moon Icon for Light Mode (Switches to Dark) -->
+                    <svg class="dark:hidden w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
                 </button>
             </div>
+
+            <!-- Form Content Body -->
+            <div class="my-auto py-8 space-y-6 max-w-md w-full mx-auto">
+                
+                <!-- Welcome Title -->
+                <div class="space-y-2">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-xs font-bold uppercase tracking-wider">
+                        <span>👋 Autentikasi Pengguna</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+                        Selamat Datang Kembali!
+                    </h1>
+                    <p class="text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                        Masuk ke portal LMS 3D & Augmented Reality Jurusan Teknik Mesin.
+                    </p>
+                </div>
+
+                <!-- Quick Demo Login Buttons -->
+                <div class="p-4 rounded-2xl bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-800 space-y-3 shadow-inner">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+                            <span>⚡ Login Cepat Akun Demo</span>
+                        </span>
+                        <span class="text-[10px] bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 font-semibold px-2 py-0.5 rounded-full border border-indigo-500/20 dark:border-indigo-500/30">Auto Fill</span>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 gap-2">
+                        <form method="POST" action="{{ route('signin') }}" class="w-full">
+                            @csrf
+                            <input type="hidden" name="email" value="admin@lms.ac.id">
+                            <input type="hidden" name="password" value="password">
+                            <button type="submit" class="w-full py-2 px-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold transition shadow-md hover:shadow-purple-500/20 flex flex-col items-center gap-1 cursor-pointer group">
+                                <span class="text-base group-hover:scale-110 transition-transform">👑</span>
+                                <span class="truncate">Admin</span>
+                            </button>
+                        </form>
+
+                        <form method="POST" action="{{ route('signin') }}" class="w-full">
+                            @csrf
+                            <input type="hidden" name="email" value="dosen@lms.ac.id">
+                            <input type="hidden" name="password" value="password">
+                            <button type="submit" class="w-full py-2 px-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition shadow-md hover:shadow-emerald-500/20 flex flex-col items-center gap-1 cursor-pointer group">
+                                <span class="text-base group-hover:scale-110 transition-transform">👨‍🏫</span>
+                                <span class="truncate">Dosen</span>
+                            </button>
+                        </form>
+
+                        <form method="POST" action="{{ route('signin') }}" class="w-full">
+                            @csrf
+                            <input type="hidden" name="email" value="student1@lms.ac.id">
+                            <input type="hidden" name="password" value="password">
+                            <button type="submit" class="w-full py-2 px-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white rounded-xl text-xs font-bold transition shadow-md hover:shadow-blue-500/20 flex flex-col items-center gap-1 cursor-pointer group">
+                                <span class="text-base group-hover:scale-110 transition-transform">🎓</span>
+                                <span class="truncate">Mahasiswa</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Divider -->
+                <div class="relative flex items-center justify-center">
+                    <div class="w-full border-t border-gray-200 dark:border-gray-800"></div>
+                    <span class="absolute bg-white dark:bg-gray-950 px-3 text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider transition-colors duration-300">
+                        atau masuk dengan email
+                    </span>
+                </div>
+
+                <!-- Error Alert -->
+                @if ($errors->any())
+                    <div class="p-3.5 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 rounded-xl text-xs flex items-start gap-2.5 animate-shake">
+                        <svg class="w-5 h-5 shrink-0 text-rose-500 dark:text-rose-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                        <div class="flex-1">
+                            <span class="font-bold block mb-0.5">Gagal Masuk</span>
+                            <span>{{ $errors->first() }}</span>
+                        </div>
+                    </div>
+                @endif
+
+                <!-- Form Login -->
+                <form method="POST" action="{{ route('signin') }}" class="space-y-4">
+                    @csrf
+                    
+                    <!-- Email Input -->
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
+                            Email <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 002-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                            </div>
+                            <input type="email" id="email" name="email" value="{{ old('email') }}" required placeholder="nama@lms.ac.id"
+                                   class="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-gray-900/80 border border-gray-300 dark:border-gray-700/80 rounded-2xl text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all shadow-xs dark:shadow-inner" />
+                        </div>
+                    </div>
+
+                    <!-- Password Input -->
+                    <div class="space-y-1" x-data="{ showPassword: false }">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
+                                Kata Sandi <span class="text-rose-500">*</span>
+                            </label>
+                        </div>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                            </div>
+                            <input :type="showPassword ? 'text' : 'password'" name="password" required placeholder="••••••••"
+                                   class="w-full pl-11 pr-11 py-3 bg-gray-50 dark:bg-gray-900/80 border border-gray-300 dark:border-gray-700/80 rounded-2xl text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all shadow-xs dark:shadow-inner" />
+                            <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition cursor-pointer">
+                                <svg x-show="!showPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                <svg x-show="showPassword" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858-5.908a10.025 10.025 0 0110.123 3.937M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Remember & Options -->
+                    <div class="flex items-center justify-between text-xs pt-1">
+                        <label class="flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-300 cursor-pointer select-none">
+                            <input type="checkbox" name="remember" class="rounded border-gray-300 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-indigo-600 focus:ring-indigo-500/50 w-4 h-4">
+                            <span>Ingat Sesi Saya</span>
+                        </label>
+                        <span class="text-gray-400 dark:text-gray-500 italic">LMS Teknik Mesin</span>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="pt-2">
+                        <button type="submit" class="w-full py-3.5 px-4 bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-2xl text-sm transition shadow-lg shadow-indigo-600/30 hover:shadow-indigo-500/40 flex items-center justify-center gap-2 cursor-pointer group">
+                            <span>Masuk ke Akun Saya</span>
+                            <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Footer Text -->
+            <div class="pt-4 text-center text-xs text-gray-400 dark:text-gray-500 border-t border-gray-200 dark:border-gray-800/60">
+                <p>&copy; {{ date('Y') }} LMS 3D Jurusan Teknik Mesin. All rights reserved.</p>
+            </div>
+
         </div>
+
+        <!-- Right Side: Hero Campus Building Photo Side (7 Cols Desktop) -->
+        <div class="lg:col-span-7 xl:col-span-8 relative hidden lg:flex flex-col justify-end p-12 overflow-hidden group">
+            
+            <!-- Campus Building Background Image with Effects -->
+            <div class="absolute inset-0 z-0">
+                <img src="{{ asset('images/campus-building.png') }}" 
+                     alt="Gedung Jurusan Teknik Mesin Campus" 
+                     class="w-full h-full object-cover transform scale-105 group-hover:scale-100 transition-transform duration-1000 ease-out" />
+                
+                <!-- Multi-layer Gradient Overlays for Cinematic Depth (Supporting Light & Dark Mode) -->
+                <div class="absolute inset-0 bg-gradient-to-t from-gray-900/90 via-gray-900/60 to-indigo-950/30 dark:from-gray-950 dark:via-gray-900/70 dark:to-indigo-950/50"></div>
+                <div class="absolute inset-0 bg-gradient-to-r from-white/20 dark:from-gray-950 via-transparent to-transparent"></div>
+                <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-500/20 via-transparent to-transparent"></div>
+            </div>
+
+            <!-- Floating Badges Top Right -->
+            <div class="absolute top-8 right-8 z-10 flex items-center gap-3">
+                <div class="px-3.5 py-1.5 rounded-full bg-white/20 dark:bg-white/10 backdrop-blur-md border border-white/30 dark:border-white/20 text-white text-xs font-bold flex items-center gap-2 shadow-lg">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span>Server Status: Online</span>
+                </div>
+            </div>
+
+            <!-- Floating Glassmorphism Hero Card (Bottom Left Over Photo) -->
+            <div class="relative z-10 max-w-2xl bg-white/75 dark:bg-gray-900/70 backdrop-blur-xl border border-white/40 dark:border-white/10 p-8 rounded-3xl shadow-2xl space-y-5 animate-fade-in-up transition-colors duration-300">
+                
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-600/20 dark:bg-indigo-500/30 border border-indigo-500/30 dark:border-indigo-400/40 text-indigo-900 dark:text-indigo-200 text-xs font-bold shadow-md">
+                    <span>🎮 Interactive 3D Models & Markerless WebAR</span>
+                </div>
+
+                <div class="space-y-2">
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight leading-tight">
+                        Platform Pembelajaran Digital Berbasis Simulasi 3D & Augmented Reality
+                    </h2>
+                    <p class="text-xs sm:text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
+                        Memvisualisasikan komponen mekanikal kompleks, simulasi manufaktur, dan pengujian laboratorium secara langsung melalui peramban Web & Smartphone tanpa perlu instalasi aplikasi tambahan.
+                    </p>
+                </div>
+
+                <!-- Feature Badges Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+                    <div class="p-3 rounded-2xl bg-white/60 dark:bg-white/5 border border-gray-200/60 dark:border-white/10 text-center hover:bg-white/90 dark:hover:bg-white/10 transition shadow-xs">
+                        <div class="text-lg mb-1">🧊</div>
+                        <div class="text-[11px] font-bold text-gray-900 dark:text-white">Model 3D 360°</div>
+                        <div class="text-[9px] text-gray-600 dark:text-gray-400">Rotasi & Zoom</div>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-white/60 dark:bg-white/5 border border-gray-200/60 dark:border-white/10 text-center hover:bg-white/90 dark:hover:bg-white/10 transition shadow-xs">
+                        <div class="text-lg mb-1">📱</div>
+                        <div class="text-[11px] font-bold text-gray-900 dark:text-white">WebAR Scanner</div>
+                        <div class="text-[9px] text-gray-600 dark:text-gray-400">Marker Tracking</div>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-white/60 dark:bg-white/5 border border-gray-200/60 dark:border-white/10 text-center hover:bg-white/90 dark:hover:bg-white/10 transition shadow-xs">
+                        <div class="text-lg mb-1">📊</div>
+                        <div class="text-[11px] font-bold text-gray-900 dark:text-white">Bank Soal Riset</div>
+                        <div class="text-[9px] text-gray-600 dark:text-gray-400">Analisis Psikometrik</div>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-white/60 dark:bg-white/5 border border-gray-200/60 dark:border-white/10 text-center hover:bg-white/90 dark:hover:bg-white/10 transition shadow-xs">
+                        <div class="text-lg mb-1">⚡</div>
+                        <div class="text-[11px] font-bold text-gray-900 dark:text-white">Pre & Post-Test</div>
+                        <div class="text-[9px] text-gray-600 dark:text-gray-400">Evaluasi Otomatis</div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
     </div>
+
+</div>
 @endsection

@@ -6,7 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ $title ?? 'Dashboard' }} | TailAdmin - Laravel Tailwind CSS Admin Dashboard Template</title>
+    <title>{{ $title ?? 'Dashboard' }} | LMS 3D Teknik Mesin</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="{{ asset('images/logo/lms-teknik-mesin-icon.png') }}">
+    <link rel="shortcut icon" href="{{ asset('images/logo/lms-teknik-mesin-icon.png') }}">
 
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -19,11 +23,24 @@
         document.addEventListener('alpine:init', () => {
             Alpine.store('theme', {
                 init() {
+                    const systemMedia = window.matchMedia('(prefers-color-scheme: dark)');
+                    const systemTheme = systemMedia.matches ? 'dark' : 'light';
                     const savedTheme = localStorage.getItem('theme');
-                    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' :
-                        'light';
+                    
+                    // Automatically follow systemTheme on entry unless user explicitly toggled
                     this.theme = savedTheme || systemTheme;
                     this.updateTheme();
+
+                    try {
+                        systemMedia.addEventListener('change', (e) => {
+                            if (!localStorage.getItem('theme')) {
+                                this.theme = e.matches ? 'dark' : 'light';
+                                this.updateTheme();
+                            }
+                        });
+                    } catch (err) {
+                        console.error('Theme listener error:', err);
+                    }
                 },
                 theme: 'light',
                 toggle() {
@@ -36,10 +53,12 @@
                     const body = document.body;
                     if (this.theme === 'dark') {
                         html.classList.add('dark');
-                        body.classList.add('dark', 'bg-gray-900');
+                        body.classList.add('dark', 'bg-gray-950');
+                        body.classList.remove('bg-white');
                     } else {
                         html.classList.remove('dark');
-                        body.classList.remove('dark', 'bg-gray-900');
+                        body.classList.remove('dark', 'bg-gray-950');
+                        body.classList.add('bg-white');
                     }
                 }
             });
@@ -78,8 +97,8 @@
     <!-- Apply dark mode immediately to prevent flash -->
     <script>
         (function() {
-            const savedTheme = localStorage.getItem('theme');
             const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            const savedTheme = localStorage.getItem('theme');
             const theme = savedTheme || systemTheme;
             if (theme === 'dark') {
                 document.documentElement.classList.add('dark');
