@@ -261,16 +261,29 @@
     </div>
 
     <!-- TAB 2: PERTEMUAN 1-16 CONTENT -->
-    <div x-show="activeTab === 'content'" x-data="{ showGeneratePrePostModal: false }" class="space-y-4">
+    <div x-show="activeTab === 'content'" x-data="{ showGeneratePrePostModal: false, showManagePrePostCard: false }" class="space-y-4">
 
         <!-- PRE-TEST & POST-TEST TERPADU CARD -->
         @php
-            $coursePreTest = \App\Models\Quiz::where('course_id', $course->id)->where('type', 'pre_test')->first();
-            $coursePostTest = \App\Models\Quiz::where('course_id', $course->id)->where('type', 'post_test')->first();
+            $m1 = $course->meetings->where('meeting_number', 1)->first();
+            $m16 = $course->meetings->where('meeting_number', 16)->first();
+
+            $coursePreTest = \App\Models\Quiz::where('course_id', $course->id)
+                ->where('type', 'pre_test')
+                ->where(function($q) use ($m1) {
+                    if ($m1) $q->where('course_meeting_id', $m1->id);
+                })->first() ?? \App\Models\Quiz::where('course_id', $course->id)->where('type', 'pre_test')->first();
+
+            $coursePostTest = \App\Models\Quiz::where('course_id', $course->id)
+                ->where('type', 'post_test')
+                ->where(function($q) use ($m16) {
+                    if ($m16) $q->where('course_meeting_id', $m16->id);
+                })->first() ?? \App\Models\Quiz::where('course_id', $course->id)->where('type', 'post_test')->first();
+
             $hasPrePostTest = $coursePreTest && $coursePostTest;
             $bankSoalCount = \App\Models\QuestionBank::where('course_id', $course->id)->count();
         @endphp
-        <div class="p-5 bg-white dark:bg-gray-800 border-2 {{ $hasPrePostTest ? 'border-emerald-300 dark:border-emerald-700' : 'border-indigo-300 dark:border-indigo-700' }} rounded-2xl shadow-xs">
+        <div class="p-5 bg-white dark:bg-gray-800 border-2 {{ $hasPrePostTest ? 'border-emerald-300 dark:border-emerald-700' : 'border-indigo-300 dark:border-indigo-700' }} rounded-2xl shadow-xs space-y-4">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div class="flex items-start gap-3">
                     <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 {{ $hasPrePostTest ? 'bg-emerald-100 dark:bg-emerald-900/50' : 'bg-indigo-100 dark:bg-indigo-900/50' }}">
@@ -302,12 +315,13 @@
                         @endif
                     </div>
                 </div>
-                <div class="shrink-0">
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
                     @if($hasPrePostTest)
-                        <span class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 font-bold rounded-xl text-xs cursor-not-allowed">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                            Sudah Di-generate (Final)
-                        </span>
+                        <button type="button" @click="showManagePrePostCard = !showManagePrePostCard" class="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition shadow-xs cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.065-2.572c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/></svg>
+                            <span x-text="showManagePrePostCard ? 'Tutup Kelola Pre/Post-Test' : '⚙️ Kelola Pre-Test & Post-Test'"></span>
+                        </button>
                     @else
                         <button type="button" @click.stop="showGeneratePrePostModal = true" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-xl text-xs transition shadow-sm cursor-pointer">
                             <svg class="w-4 h-4 text-amber-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.381z" clip-rule="evenodd"/></svg>
@@ -316,6 +330,171 @@
                     @endif
                 </div>
             </div>
+
+            <!-- INLINE EXPANDABLE PANEL INSIDE TOP CARD -->
+            @if($hasPrePostTest)
+                <div x-show="showManagePrePostCard" x-collapse class="pt-4 border-t border-emerald-200 dark:border-emerald-800/80 space-y-4 text-xs">
+                    <div class="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-start gap-2.5">
+                        <span class="text-base leading-none">🔒</span>
+                        <div>
+                            <h4 class="font-bold text-emerald-900 dark:text-emerald-200 text-xs">Ketentuan Soal Identik Pre-Test & Post-Test</h4>
+                            <p class="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5 leading-relaxed">
+                                Soal pada <strong>Pre-Test (Pertemuan 1)</strong> dan <strong>Post-Test (Pertemuan 16)</strong> secara otomatis disinkronkan <strong>100% identik</strong> dari Bank Soal Mata Kuliah.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Unified Form to Update Both Pre-Test & Post-Test simultaneously -->
+                    <form action="{{ route('dosen.quizzes.sync-questions', $coursePreTest) }}" method="POST" class="p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl space-y-4 shadow-2xs" x-data="{ mode: 'random', qty: {{ min($coursePreTest->questions->count(), max(1, $bankSoalCount)) }}, selectedModule: 'all', showPreview: false }">
+                        @csrf
+
+                        <!-- SUBSECTION 1: PARAMETER TES TERPADU -->
+                        <div class="space-y-2 pb-3 border-b border-gray-100 dark:border-gray-700">
+                            <h5 class="font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
+                                <span>⚙️ Parameter Pengerjaan Pre-Test & Post-Test</span>
+                            </h5>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">Durasi (Menit)</label>
+                                    <input type="number" name="duration_minutes" value="{{ $coursePreTest->duration_minutes ?? 30 }}" min="5" max="180" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-bold text-gray-900 dark:text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">Batas Percobaan</label>
+                                    <input type="number" name="max_attempts" value="{{ $coursePreTest->max_attempts ?? 1 }}" min="1" max="10" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-bold text-gray-900 dark:text-white">
+                                </div>
+                                <div class="flex items-center pt-4">
+                                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                        <input type="checkbox" name="shuffle_questions" value="1" {{ $coursePreTest->shuffle_questions ? 'checked' : '' }} class="w-4 h-4 text-emerald-600 rounded">
+                                        <span class="text-xs font-semibold text-gray-800 dark:text-gray-200">🔀 Acak Urutan Soal</span>
+                                    </label>
+                                </div>
+                                <div class="flex items-center pt-4">
+                                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                        <input type="checkbox" name="shuffle_options" value="1" {{ $coursePreTest->shuffle_options ? 'checked' : '' }} class="w-4 h-4 text-emerald-600 rounded">
+                                        <span class="text-xs font-semibold text-gray-800 dark:text-gray-200">🔀 Acak Pilihan (A-E)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SUBSECTION 2: SUMBER & PENETAPAN SOAL IDENTIK -->
+                        <div class="space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <span class="font-bold text-gray-900 dark:text-white">🎯 Penetapan Butir Soal Identik</span>
+                                <div class="flex gap-3 font-semibold text-[11px]">
+                                    <label class="cursor-pointer flex items-center gap-1.5"><input type="radio" name="source_type" value="random" x-model="mode" class="text-emerald-600"> 🎲 Sampling Acak Bank Soal</label>
+                                    <label class="cursor-pointer flex items-center gap-1.5"><input type="radio" name="source_type" value="selected" x-model="mode" class="text-emerald-600"> ☑️ Checklist Soal Spesifik</label>
+                                </div>
+                            </div>
+
+                            <!-- Mode 1: Sampling Acak -->
+                            <div x-show="mode === 'random'" class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg flex items-center gap-3">
+                                <label class="font-semibold text-gray-700 dark:text-gray-300">Pilih Jumlah Soal Acak:</label>
+                                <input type="number" name="random_count" x-model.number="qty" min="1" max="{{ max(1, $bankSoalCount) }}" class="w-20 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded-lg text-xs font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500">
+                                <span class="text-gray-500 text-[11px]">(tersedia {{ $bankSoalCount }} soal di Bank Soal Mata Kuliah)</span>
+                            </div>
+
+                            <!-- Mode 2: Checklist Soal Spesifik -->
+                            <div x-show="mode === 'selected'" class="space-y-2.5">
+                                @php
+                                    $allBankQuestions = \App\Models\QuestionBank::with('meeting')
+                                        ->where('course_id', $course->id)
+                                        ->get()
+                                        ->sortBy(function($q) {
+                                            return $q->meeting ? $q->meeting->meeting_number : 999;
+                                        });
+                                    $activeQuestionTexts = $coursePreTest->questions->pluck('question')->toArray();
+                                @endphp
+
+                                <!-- Filter & Sort Toolbar by Modul -->
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-bold text-gray-700 dark:text-gray-300 text-[11px]">🔍 Filter Modul:</span>
+                                        <select x-model="selectedModule" class="px-2.5 py-1 text-xs font-bold rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500">
+                                            <option value="all">📁 Semua Modul ({{ $allBankQuestions->count() }} Soal)</option>
+                                            @foreach($course->meetings->sortBy('meeting_number') as $mFilter)
+                                                @php $mQCount = $allBankQuestions->where('course_meeting_id', $mFilter->id)->count(); @endphp
+                                                @if($mQCount > 0)
+                                                    <option value="{{ $mFilter->id }}">Modul {{ $mFilter->meeting_number }}: {{ Str::limit($mFilter->title, 25) }} ({{ $mQCount }} Soal)</option>
+                                                @endif
+                                            @endforeach
+                                            @if($allBankQuestions->whereNull('course_meeting_id')->count() > 0)
+                                                <option value="general">🌐 Umum / Tanpa Modul ({{ $allBankQuestions->whereNull('course_meeting_id')->count() }} Soal)</option>
+                                            @endif
+                                        </select>
+                                    </div>
+                                    <span class="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Diurutkan berdasar Modul 1 ➔ 16</span>
+                                </div>
+
+                                <div class="max-h-56 overflow-y-auto space-y-1.5 pr-1 custom-scrollbar">
+                                    @foreach($allBankQuestions as $qb)
+                                        @php
+                                            $mNum = $qb->meeting ? $qb->meeting->meeting_number : null;
+                                            $mTitle = $qb->meeting ? $qb->meeting->title : 'Umum Mata Kuliah';
+                                            $mId = $qb->course_meeting_id ?? 'general';
+                                        @endphp
+                                        <label x-show="selectedModule === 'all' || selectedModule === '{{ $mId }}'" class="flex items-start gap-2.5 p-2.5 bg-gray-50 dark:bg-gray-700/50 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/40 rounded-xl border border-gray-200 dark:border-gray-600 cursor-pointer text-xs transition">
+                                            <input type="checkbox" name="question_bank_ids[]" value="{{ $qb->id }}" {{ in_array($qb->question, $activeQuestionTexts) ? 'checked' : '' }} class="mt-1 text-emerald-600 rounded w-4 h-4">
+                                            <div class="flex-1 space-y-1">
+                                                <div class="flex items-center gap-2 flex-wrap">
+                                                    @if($mNum)
+                                                        <span class="px-2.5 py-0.5 bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200 font-black rounded-md text-[10px] uppercase tracking-wide border border-blue-200 dark:border-blue-800">
+                                                            📌 Modul {{ $mNum }}
+                                                        </span>
+                                                    @else
+                                                        <span class="px-2.5 py-0.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold rounded-md text-[10px] uppercase">
+                                                            🌐 Umum
+                                                        </span>
+                                                    @endif
+                                                    <span class="text-[11px] text-gray-500 dark:text-gray-400 font-medium truncate max-w-xs">{{ $mTitle }}</span>
+                                                </div>
+                                                <p class="font-semibold text-gray-900 dark:text-white leading-snug">{{ $qb->question }}</p>
+                                            </div>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SUBSECTION 3: PREVIEW SOAL AKTIF & SIMPAN -->
+                        <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-gray-100 dark:border-gray-700">
+                            <button type="button" @click="showPreview = !showPreview" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer">
+                                <span>📋 Preview {{ $coursePreTest->questions->count() }} Soal Aktif</span>
+                                <svg class="w-3.5 h-3.5 transition-transform" :class="showPreview ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                            </button>
+
+                            <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                                <span>💾 Simpan & Sinkronkan Pengaturan Terpadu</span>
+                            </button>
+                        </div>
+
+                        <!-- Preview Accordion Drawer -->
+                        <div x-show="showPreview" x-collapse class="mt-3 p-3 bg-gray-50 dark:bg-gray-900/60 rounded-xl space-y-2 border border-gray-200 dark:border-gray-700">
+                            <h6 class="font-bold text-gray-800 dark:text-gray-200 text-xs pb-1 border-b border-gray-200 dark:border-gray-700">📋 Daftar {{ $coursePreTest->questions->count() }} Soal Aktif Terpasang:</h6>
+                            <div class="space-y-2 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
+                                @foreach($coursePreTest->questions as $idx => $qItem)
+                                    <div class="p-2.5 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 text-xs">
+                                        <div class="font-bold text-gray-900 dark:text-white flex items-start gap-1.5">
+                                            <span class="text-emerald-600 shrink-0">{{ $idx + 1 }}.</span>
+                                            <span>{{ $qItem->question }}</span>
+                                        </div>
+                                        @if(is_array($qItem->options))
+                                            <div class="grid grid-cols-2 gap-1.5 mt-2 pl-4 text-[11px] text-gray-600 dark:text-gray-300">
+                                                @foreach($qItem->options as $optKey => $optVal)
+                                                    @php $optText = is_array($optVal) ? ($optVal['text'] ?? '') : $optVal; @endphp
+                                                    <div class="{{ (isset($qItem->correct_answer) && strtolower($qItem->correct_answer) === strtolower($optKey)) || (is_array($qItem->correct_answers) && in_array($optKey, $qItem->correct_answers)) ? 'font-bold text-emerald-600 dark:text-emerald-400' : '' }}">
+                                                        {{ strtoupper($optKey) }}. {{ $optText }}
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            @endif
         </div>
 
         <!-- MODAL: GENERATE PRE & POST-TEST TERPADU -->
@@ -378,7 +557,7 @@
         <!-- 16 Meetings Accordion -->
         <div class="space-y-4">
             @foreach($course->meetings as $meeting)
-                <div class="bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-2xl shadow-xs overflow-hidden transition" x-data="{ showAddMaterial: false, showAddQuiz: false, showAddAssignment: false, editMeeting: false }">
+                <div class="bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-2xl shadow-xs overflow-hidden transition" x-data="{ showAddMaterial: false, showAddQuiz: false, showAddAssignment: false, editMeeting: false, showManagePrePost: false }">
 
                     <!-- Accordion Header -->
                     <div class="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer hover:bg-gray-50/70 dark:hover:bg-gray-700/30 select-none" @click="activeMeeting = (activeMeeting === {{ $meeting->meeting_number }} ? null : {{ $meeting->meeting_number }})">
@@ -455,7 +634,7 @@
                             </div>
                         </form>
 
-                        <!-- Action Toolbar: Tambah Materi, Pre-Test, Post-Test, Tugas, Absensi -->
+                        <!-- Action Toolbar: Tambah Materi, Kuis, Tugas, Absensi -->
                         <div class="flex flex-wrap gap-2 pt-3 border-t border-gray-200 dark:border-gray-700">
                             <button type="button" @click="showAddMaterial = !showAddMaterial; showAddQuiz = false; showAddAssignment = false; if(showAddMaterial) $nextTick(() => $refs.addMaterialForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition inline-flex items-center gap-1.5 shadow-xs">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
@@ -584,212 +763,96 @@
                                     Acak Urutan Opsi Jawaban
                                 </label>
                             </div>
+                                         <!-- CTA BANNER INFO TO BANK SOAL -->
+                            <div class="p-3.5 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/60 dark:to-purple-950/60 border border-indigo-200 dark:border-indigo-800 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-2xs">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="p-1.5 bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 rounded-lg text-sm">💡</span>
+                                    <div class="leading-relaxed">
+                                        <strong class="font-bold text-indigo-950 dark:text-indigo-200 block">Pusat Pembuatan & Impor Soal:</strong>
+                                        <span class="text-gray-600 dark:text-gray-300">Untuk membuat soal baru atau mengimpor file (CSV / Aiken), silakan kelola di Bank Soal Mata Kuliah.</span>
+                                    </div>
+                                </div>
+                                <a href="{{ route('dosen.question-banks.index', ['course_id' => $course->id]) }}" target="_blank" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition shrink-0 inline-flex items-center gap-1.5 shadow-xs">
+                                    <span>📦 Buka Bank Soal</span>
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                                </a>
+                            </div>
 
-                            <!-- Section Input / Import Soal (Langsung Dibuat Saat Simpan Kuis) -->
-                            <div class="pt-4 border-t border-indigo-200 dark:border-indigo-800 space-y-4" x-data="{ inputMode: 'manual', initQType: 'single_choice', extraQuestions: [] }">
-                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-indigo-100/50 dark:bg-indigo-900/30 p-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800">
-                                    <span class="font-bold text-indigo-900 dark:text-indigo-200 text-xs">
-                                        ✍️ Input & Import Soal Kuis (Otomatis Tersimpan Bersama Kuis)
+                            @php
+                                $meetingQbList = \App\Models\QuestionBank::where('course_id', $course->id)
+                                    ->where(function($q) use ($meeting) {
+                                        $q->where('course_meeting_id', $meeting->id)
+                                          ->orWhereNull('course_meeting_id');
+                                    })
+                                    ->latest()
+                                    ->get();
+                            @endphp
+
+                            <div class="pt-3 border-t border-indigo-200 dark:border-indigo-800 space-y-4" x-data="{ quizSourceMode: 'random', randomQty: {{ min(10, max(1, $meetingQbList->count())) }} }">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-indigo-100/60 dark:bg-indigo-900/40 p-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800">
+                                    <span class="font-bold text-indigo-900 dark:text-indigo-200 text-xs flex items-center gap-1.5">
+                                        <span>🎯</span>
+                                        <span>Pengisian Soal Kuis dari Bank Soal:</span>
                                     </span>
                                     <div class="flex items-center gap-2">
-                                        <button type="button" @click="inputMode = 'manual'" :class="inputMode === 'manual' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100'" class="px-3 py-1 text-[11px] font-bold rounded-lg transition">
-                                            ✍️ Tambah Soal Manual
-                                        </button>
-                                        <button type="button" @click="inputMode = 'import'" :class="inputMode === 'import' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100'" class="px-3 py-1 text-[11px] font-bold rounded-lg transition">
-                                            📥 Import File Soal (CSV/TXT)
-                                        </button>
+                                        <label class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition flex items-center gap-1" :class="quizSourceMode === 'random' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700'">
+                                            <input type="radio" name="source_type" value="random" x-model="quizSourceMode" class="sr-only">
+                                            <span>🎲 Random Sampling</span>
+                                        </label>
+                                        <label class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition flex items-center gap-1" :class="quizSourceMode === 'selected' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700'">
+                                            <input type="radio" name="source_type" value="selected" x-model="quizSourceMode" class="sr-only">
+                                            <span>☑️ Pilih Soal Spesifik</span>
+                                        </label>
                                     </div>
                                 </div>
 
-                                <!-- MODE 1: MANUAL ADD QUESTION & MULTI-SOAL BUILDER -->
-                                <div x-show="inputMode === 'manual'" class="space-y-4">
-                                    <!-- Soal Pertama -->
-                                    <div class="p-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 space-y-3">
-                                        <div class="flex justify-between items-center">
-                                            <span class="font-bold text-indigo-600 dark:text-indigo-400 text-xs">Pertanyaan #1</span>
-                                            <span class="text-[10px] text-gray-400">Engine 5 Tipe Soal</span>
+                                <!-- MODE 1: RANDOM SAMPLING -->
+                                <div x-show="quizSourceMode === 'random'" class="p-4 bg-indigo-50/90 dark:bg-indigo-950/50 rounded-xl border border-indigo-200 dark:border-indigo-800 space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <label class="font-bold text-indigo-950 dark:text-indigo-200 text-xs flex items-center gap-1.5">
+                                            <span>🎲 Jumlah Soal Acak yang Di-generate:</span>
+                                        </label>
+                                        <span class="text-[11px] font-semibold text-gray-500 dark:text-gray-400">Tersedia {{ $meetingQbList->count() }} butir soal</span>
+                                    </div>
+                                    @if($meetingQbList->count() > 0)
+                                        <div class="flex items-center gap-3">
+                                            <input type="number" name="random_count" x-model.number="randomQty" min="1" max="{{ max(1, $meetingQbList->count()) }}" class="w-24 px-3 py-1.5 bg-white dark:bg-gray-800 border border-indigo-300 dark:border-indigo-700 rounded-xl text-xs font-bold text-indigo-700 dark:text-indigo-300">
+                                            <span class="text-xs text-gray-600 dark:text-gray-300">butir soal dari Bank Soal modul ini.</span>
                                         </div>
-                                        <div class="grid grid-cols-3 gap-2">
-                                            <div class="col-span-2">
-                                                <label class="font-bold text-gray-700 dark:text-gray-300">Teks Pertanyaan</label>
-                                                <input type="text" name="initial_question" placeholder="Contoh: Apakah fungsi utama dari sistem transmisi roda gigi?" class="w-full mt-1 px-3 py-1.5 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                            </div>
-                                            <div>
-                                                <label class="font-bold text-gray-700 dark:text-gray-300">Tipe Soal *</label>
-                                                <select name="initial_type" x-model="initQType" class="w-full mt-1 px-2.5 py-1.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl font-medium text-gray-900 dark:text-white">
-                                                    <option value="single_choice">Pilihan Ganda (Single Choice A, B, C, D)</option>
-                                                    <option value="multiple_choice">Pilihan Ganda (Multiple Choice Checkbox)</option>
-                                                </select>
-                                            </div>
+                                    @else
+                                        <div class="p-2.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-200">
+                                            ⚠️ Belum ada soal terdaftar di Bank Soal modul ini. Silakan buat soal terlebih dahulu di Bank Soal.
                                         </div>
+                                    @endif
+                                </div>
 
-                                        <!-- Single Choice -->
-                                        <template x-if="initQType === 'single_choice'">
-                                            <div class="space-y-2">
-                                                <div class="grid grid-cols-2 gap-2">
-                                                    <div><label class="font-semibold">Pilihan A</label><input type="text" name="initial_option_a" placeholder="Opsi A" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                    <div><label class="font-semibold">Pilihan B</label><input type="text" name="initial_option_b" placeholder="Opsi B" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                    <div><label class="font-semibold">Pilihan C</label><input type="text" name="initial_option_c" placeholder="Opsi C" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                    <div><label class="font-semibold">Pilihan D</label><input type="text" name="initial_option_d" placeholder="Opsi D" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                </div>
-                                                <div class="w-48">
-                                                    <label class="font-bold">Jawaban Benar</label>
-                                                    <select name="initial_correct_answer" class="w-full mt-0.5 px-2 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl font-bold">
-                                                        <option value="a">A</option><option value="b">B</option><option value="c">C</option><option value="d">D</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                        </template>
-
-                                        <!-- Multiple Choice -->
-                                        <template x-if="initQType === 'multiple_choice'">
-                                            <div class="space-y-2">
-                                                <div class="grid grid-cols-2 gap-2">
-                                                    <div><label class="font-semibold">Pilihan A</label><input type="text" name="initial_options_text[]" placeholder="Opsi A" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                    <div><label class="font-semibold">Pilihan B</label><input type="text" name="initial_options_text[]" placeholder="Opsi B" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                    <div><label class="font-semibold">Pilihan C</label><input type="text" name="initial_options_text[]" placeholder="Opsi C" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                    <div><label class="font-semibold">Pilihan D</label><input type="text" name="initial_options_text[]" placeholder="Opsi D" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                </div>
-                                                <div>
-                                                    <label class="font-semibold block mb-1">Centang Jawaban yang Benar (Bisa lebih dari 1):</label>
-                                                    <div class="flex gap-4">
-                                                        <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="initial_correct_answers[]" value="a"> A</label>
-                                                        <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="initial_correct_answers[]" value="b"> B</label>
-                                                        <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="initial_correct_answers[]" value="c"> C</label>
-                                                        <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="initial_correct_answers[]" value="d"> D</label>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </template>
-
-                                        <!-- True/False -->
-                                        <template x-if="initQType === 'true_false'">
-                                            <div class="w-48">
-                                                <label class="font-bold">Kunci Jawaban Benar</label>
-                                                <select name="initial_correct_answer" class="w-full mt-0.5 px-2 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl font-bold">
-                                                    <option value="true">Benar (True)</option>
-                                                    <option value="false">Salah (False)</option>
-                                                </select>
-                                            </div>
-                                        </template>
-
-                                        <!-- Short Answer -->
-                                        <template x-if="initQType === 'short_answer'">
-                                            <div>
-                                                <label class="font-bold">Kata Kunci Jawaban Benar (Pisahkan dengan koma)</label>
-                                                <input type="text" name="initial_short_answer_keywords" placeholder="Contoh: transmisi, roda gigi, gear" class="w-full mt-1 px-3 py-1.5 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                            </div>
-                                        </template>
-
-                                        <!-- Essay -->
-                                        <template x-if="initQType === 'essay'">
-                                            <p class="text-xs text-gray-500 italic">Soal esai membutuhkan penilaian manual oleh Dosen setelah kuis diselesaikan mahasiswa.</p>
-                                        </template>
-
-                                        <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-100 dark:border-gray-700">
-                                            <div class="col-span-2">
-                                                <label class="font-semibold">Pembahasan / Explanation (Opsional)</label>
-                                                <input type="text" name="initial_explanation" placeholder="Penjelasan jawaban untuk mahasiswa..." class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                            </div>
-                                            <div>
-                                                <label class="font-semibold">Bobot Nilai</label>
-                                                <input type="number" name="initial_weight" value="1" min="1" class="w-full mt-0.5 px-2 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                            </div>
-                                        </div>
+                                <!-- MODE 2: PILIH SOAL SPESIFIK -->
+                                <div x-show="quizSourceMode === 'selected'" class="p-4 bg-white dark:bg-gray-800/90 rounded-xl border border-indigo-200 dark:border-indigo-800 space-y-3">
+                                    <div class="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-gray-700">
+                                        <span class="font-bold text-gray-800 dark:text-gray-200 text-xs">Pilih Butir Soal Spesifik dari Bank Soal:</span>
+                                        <span class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">Pilih centang soal di bawah</span>
                                     </div>
 
-                                    <!-- Multi Soal Tambahan Loop -->
-                                    <template x-for="(qItem, index) in extraQuestions" :key="index">
-                                        <div class="p-3 bg-white dark:bg-gray-800 rounded-xl border border-indigo-200 dark:border-indigo-800 space-y-3">
-                                            <div class="flex justify-between items-center">
-                                                <span class="font-bold text-indigo-600 dark:text-indigo-400 text-xs" x-text="'Pertanyaan #' + (index + 2)"></span>
-                                                <button type="button" @click="extraQuestions.splice(index, 1)" class="text-rose-500 hover:text-rose-700 text-xs font-bold">&times; Hapus Soal Ini</button>
-                                            </div>
-                                            <div class="grid grid-cols-3 gap-2">
-                                                <div class="col-span-2">
-                                                    <label class="font-bold">Teks Pertanyaan *</label>
-                                                    <input type="text" :name="'questions[' + index + '][question]'" x-model="qItem.question" placeholder="Ketikkan teks pertanyaan..." required class="w-full mt-1 px-3 py-1.5 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                </div>
-                                                <div>
-                                                    <label class="font-bold">Tipe Soal *</label>
-                                                    <select :name="'questions[' + index + '][type]'" x-model="qItem.type" class="w-full mt-1 px-2.5 py-1.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl font-medium text-gray-900 dark:text-white">
-                                                        <option value="single_choice">Pilihan Ganda (Single Choice A, B, C, D)</option>
-                                                        <option value="multiple_choice">Pilihan Ganda (Multiple Choice Checkbox)</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-
-                                            <!-- Options for Extra Single Choice -->
-                                            <template x-if="qItem.type === 'single_choice'">
-                                                <div class="space-y-2">
-                                                    <div class="grid grid-cols-2 gap-2">
-                                                        <div><label class="font-semibold">Pilihan A</label><input type="text" :name="'questions[' + index + '][option_a]'" placeholder="Opsi A" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                        <div><label class="font-semibold">Pilihan B</label><input type="text" :name="'questions[' + index + '][option_b]'" placeholder="Opsi B" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                        <div><label class="font-semibold">Pilihan C</label><input type="text" :name="'questions[' + index + '][option_c]'" placeholder="Opsi C" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                        <div><label class="font-semibold">Pilihan D</label><input type="text" :name="'questions[' + index + '][option_d]'" placeholder="Opsi D" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                    </div>
-                                                    <div class="w-48">
-                                                        <label class="font-bold">Jawaban Benar</label>
-                                                        <select :name="'questions[' + index + '][correct_answer]'" class="w-full mt-0.5 px-2 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl font-bold">
-                                                            <option value="a">A</option><option value="b">B</option><option value="c">C</option><option value="d">D</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                            </template>
-
-                                            <!-- Options for Extra Multiple Choice -->
-                                            <template x-if="qItem.type === 'multiple_choice'">
-                                                <div class="space-y-2">
-                                                    <div class="grid grid-cols-2 gap-2">
-                                                        <div><label class="font-semibold">Pilihan A</label><input type="text" :name="'questions[' + index + '][options_text][]'" placeholder="Opsi A" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                        <div><label class="font-semibold">Pilihan B</label><input type="text" :name="'questions[' + index + '][options_text][]'" placeholder="Opsi B" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                        <div><label class="font-semibold">Pilihan C</label><input type="text" :name="'questions[' + index + '][options_text][]'" placeholder="Opsi C" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                        <div><label class="font-semibold">Pilihan D</label><input type="text" :name="'questions[' + index + '][options_text][]'" placeholder="Opsi D" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl"></div>
-                                                    </div>
-                                                    <div>
-                                                        <label class="font-semibold block mb-1">Centang Jawaban Benar:</label>
-                                                        <div class="flex gap-4">
-                                                            <label class="flex items-center gap-1"><input type="checkbox" :name="'questions[' + index + '][correct_answers][]'" value="a"> A</label>
-                                                            <label class="flex items-center gap-1"><input type="checkbox" :name="'questions[' + index + '][correct_answers][]'" value="b"> B</label>
-                                                            <label class="flex items-center gap-1"><input type="checkbox" :name="'questions[' + index + '][correct_answers][]'" value="c"> C</label>
-                                                            <label class="flex items-center gap-1"><input type="checkbox" :name="'questions[' + index + '][correct_answers][]'" value="d"> D</label>
+                                    @if($meetingQbList->count() > 0)
+                                        <div class="max-h-60 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                                            @foreach($meetingQbList as $qb)
+                                                <label class="flex items-start gap-2.5 p-2.5 bg-gray-50 dark:bg-gray-700/40 hover:bg-indigo-50/60 dark:hover:bg-gray-700 rounded-xl border border-gray-200 dark:border-gray-700 cursor-pointer transition">
+                                                    <input type="checkbox" name="question_bank_ids[]" value="{{ $qb->id }}" class="mt-0.5 w-4 h-4 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500">
+                                                    <div class="text-xs space-y-1 flex-1 min-w-0">
+                                                        <p class="font-semibold text-gray-900 dark:text-white line-clamp-2">{{ $qb->question }}</p>
+                                                        <div class="flex items-center gap-2 text-[10px] text-gray-500 dark:text-gray-400">
+                                                            <span class="px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-600 font-bold uppercase">{{ $qb->type }}</span>
+                                                            <span>{{ count($qb->options ?? []) }} opsi pilihan</span>
                                                         </div>
                                                     </div>
-                                                </div>
-                                            </template>
-
-                                            <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-100 dark:border-gray-700">
-                                                <div class="col-span-2">
-                                                    <label class="font-semibold">Pembahasan / Explanation</label>
-                                                    <input type="text" :name="'questions[' + index + '][explanation]'" placeholder="Penjelasan..." class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                </div>
-                                                <div>
-                                                    <label class="font-semibold">Bobot Nilai</label>
-                                                    <input type="number" :name="'questions[' + index + '][weight]'" value="1" min="1" class="w-full mt-0.5 px-2 py-1 bg-gray-50 dark:bg-gray-700 border rounded-xl">
-                                                </div>
-                                            </div>
+                                                </label>
+                                            @endforeach
                                         </div>
-                                    </template>
-
-                                    <button type="button" @click="extraQuestions.push({ type: 'single_choice', question: '', weight: 1 })" class="w-full py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800 rounded-xl transition text-xs flex items-center justify-center gap-1.5">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                        + Tambah Soal Lainnya (Multi-Soal Builder)
-                                    </button>
-                                </div>
-
-                                <!-- MODE 2: IMPORT FILE SOAL MASSAL -->
-                                <div x-show="inputMode === 'import'" class="p-4 bg-emerald-50/80 dark:bg-emerald-950/50 rounded-xl border border-emerald-200 dark:border-emerald-800 space-y-3">
-                                    <div class="font-bold text-emerald-900 dark:text-emerald-200 text-xs flex items-center gap-1.5">
-                                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                                        <span>Upload File Soal Massal (.CSV / .TXT Aiken)</span>
-                                    </div>
-                                    <p class="text-[11px] text-gray-600 dark:text-gray-300 leading-relaxed">
-                                        Upload file format <code>.csv</code> (dengan kolom: <code>question, option_a, option_b, option_c, option_d, correct_answer, explanation</code>) atau format <code>.txt</code> Aiken Moodle. Seluruh soal di file akan otomatis dimasukkan ke kuis ini!
-                                    </p>
-                                    <div>
-                                        <label class="font-bold text-gray-700 dark:text-gray-300">Pilih File Soal (.CSV atau .TXT)</label>
-                                        <input type="file" name="import_file" accept=".csv,.txt" class="w-full mt-1 px-3 py-2 bg-white dark:bg-gray-800 border border-emerald-300 dark:border-emerald-700 rounded-xl text-xs">
-                                    </div>
+                                    @else
+                                        <div class="p-2.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-200">
+                                            ⚠️ Belum ada soal terdaftar di Bank Soal modul ini.
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
                             <input type="hidden" name="status" value="published">
@@ -1265,344 +1328,111 @@
                                                 </form>
                                             </div>
 
-                                            <!-- Questions Drawer -->
-                                            <div x-show="showQuestions" x-data="{ importQ: false, equalizeQ: false }" class="pt-3 border-t border-gray-100 dark:border-gray-700 space-y-3">
+                                            <!-- Questions Drawer (View-Only + Kelola Soal from Bank Soal) -->
+                                            <div x-show="showQuestions" x-data="{ showManageModal: false, quizSourceMode: 'random', randomQty: {{ min(10, max(1, $meetingQbList->count())) }} }" class="pt-3 border-t border-gray-100 dark:border-gray-700 space-y-3">
                                                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                                     <div class="flex items-center gap-2">
                                                         <span class="text-xs font-bold text-gray-700 dark:text-gray-200">Daftar Pertanyaan ({{ $quiz->questions->count() }})</span>
-                                                        <span class="px-2 py-0.5 text-[11px] font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 rounded-md border border-amber-300/60 dark:border-amber-800/60">
-                                                            Total Bobot: {{ $quiz->questions->sum('weight') }} Poin
-                                                        </span>
                                                     </div>
                                                     <div class="flex flex-wrap gap-1.5">
-                                                        <button type="button" @click="equalizeQ = !equalizeQ; importQ = false; addQ = false" class="text-xs px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold inline-flex items-center gap-1 shadow-2xs transition">
-                                                            ⚡ Normalisasi Bobot (Total 100)
+                                                        <button type="button" @click="showManageModal = !showManageModal" class="text-xs px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold inline-flex items-center gap-1 shadow-2xs transition cursor-pointer">
+                                                            ⚙️ Kelola Soal
                                                         </button>
-                                                        <button type="button" @click="importQ = !importQ; equalizeQ = false; addQ = false" class="text-xs px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold inline-flex items-center gap-1 shadow-2xs transition">
-                                                            📥 Impor Soal (CSV/Txt)
-                                                        </button>
-                                                        <a href="{{ route('dosen.question-banks.index', ['course_id' => $meeting->course_id]) }}" class="text-xs px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold inline-flex items-center gap-1 shadow-2xs transition">
+                                                        <a href="{{ route('dosen.question-banks.index', ['course_id' => $meeting->course_id]) }}" target="_blank" class="text-xs px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold inline-flex items-center gap-1 shadow-2xs transition">
                                                             🏦 Bank Soal
                                                         </a>
-                                                        <button type="button" @click="addQ = !addQ; equalizeQ = false; importQ = false" class="text-xs px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold shadow-2xs transition">
-                                                            + Tambah Soal
-                                                        </button>
                                                     </div>
                                                 </div>
 
-                                                <!-- Form / Konfirmasi Rata-ratakan Bobot Soal -->
-                                                <form x-show="equalizeQ" action="{{ route('dosen.quizzes.equalize-weights', $quiz) }}" method="POST" class="p-4 bg-amber-50/90 dark:bg-amber-950/50 rounded-xl space-y-3 text-xs border border-amber-300 dark:border-amber-700 shadow-2xs">
+                                                <!-- Panel Kelola Soal (Re-sync / Choose questions from Bank Soal) -->
+                                                <form x-show="showManageModal" action="{{ route('dosen.quizzes.sync-questions', $quiz) }}" method="POST" class="p-4 bg-amber-50/90 dark:bg-amber-950/60 rounded-xl space-y-3 text-xs border border-amber-300 dark:border-amber-800 shadow-2xs">
                                                     @csrf
-                                                    <div class="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-200 text-xs">
-                                                        <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                                                        <span>Konfirmasi Pembobotan Otomatis Soal Kuis (Nilai Maksimum 100)</span>
-                                                    </div>
-                                                    
-                                                    <p class="text-gray-700 dark:text-gray-300 leading-relaxed">
-                                                        Sistem akan secara otomatis meratakan bobot seluruh <strong>{{ $quiz->questions->count() }} soal</strong> agar akumulasi bobot menghasilkan total <strong>100 Poin</strong> (Rata-rata <strong>~{{ $quiz->questions->count() > 0 ? round(100 / $quiz->questions->count(), 1) : 0 }} Poin per soal</strong>).
-                                                    </p>
-
-                                                    <div class="flex items-center gap-3 bg-white dark:bg-gray-800 p-2.5 rounded-lg border border-amber-200 dark:border-amber-800">
-                                                        <label class="font-bold text-gray-700 dark:text-gray-300">Target Nilai Maksimum Kuis:</label>
-                                                        <input type="number" name="target_total" value="100" min="1" max="1000" class="w-24 px-3 py-1 bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 rounded-lg font-extrabold text-amber-700 dark:text-amber-300 text-center">
-                                                        <span class="font-semibold text-gray-500">Poin</span>
-                                                    </div>
-
-                                                    <div class="p-2.5 bg-amber-100/70 dark:bg-amber-900/50 rounded-lg text-[11px] font-semibold text-amber-900 dark:text-amber-200">
-                                                        ⚠️ Apakah Anda yakin ingin memperbarui dan meratakan bobot {{ $quiz->questions->count() }} soal ke total nilai di atas?
+                                                    <div class="flex items-center justify-between pb-2 border-b border-amber-200 dark:border-amber-800">
+                                                        <div class="font-bold text-amber-900 dark:text-amber-200 text-xs flex items-center gap-1.5">
+                                                            <span>⚙️ Kelola Sumber Soal Kuis dari Bank Soal:</span>
+                                                        </div>
+                                                        <div class="flex items-center gap-2">
+                                                            <label class="px-2 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer transition flex items-center gap-1" :class="quizSourceMode === 'random' ? 'bg-amber-600 text-white shadow-xs' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700'">
+                                                                <input type="radio" name="source_type" value="random" x-model="quizSourceMode" class="sr-only">
+                                                                <span>🎲 Random Sampling</span>
+                                                            </label>
+                                                            <label class="px-2 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer transition flex items-center gap-1" :class="quizSourceMode === 'selected' ? 'bg-amber-600 text-white shadow-xs' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700'">
+                                                                <input type="radio" name="source_type" value="selected" x-model="quizSourceMode" class="sr-only">
+                                                                <span>☑️ Pilih Soal Spesifik</span>
+                                                            </label>
+                                                        </div>
                                                     </div>
 
-                                                    <div class="flex justify-end gap-2 pt-1">
-                                                        <button type="button" @click="equalizeQ = false" class="px-3.5 py-1.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold rounded-lg hover:bg-gray-300 transition">
-                                                            ✕ Tidak, Batal
-                                                        </button>
-                                                        <button type="submit" class="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg transition shadow-xs flex items-center gap-1">
-                                                            ✓ Ya, Terapkan Pembobotan Otomatis
-                                                        </button>
+                                                    <!-- Mode 1: Random Sampling -->
+                                                    <div x-show="quizSourceMode === 'random'" class="space-y-2">
+                                                        <p class="text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
+                                                            Sistem akan mengacak butir soal dari Bank Soal modul ini.
+                                                        </p>
+                                                        @if($meetingQbList->count() > 0)
+                                                            <div class="flex items-center gap-3">
+                                                                <label class="font-bold text-gray-700 dark:text-gray-300">Ambil Acak:</label>
+                                                                <input type="number" name="random_count" x-model.number="randomQty" min="1" max="{{ max(1, $meetingQbList->count()) }}" class="w-20 px-2.5 py-1 bg-white dark:bg-gray-800 border border-amber-300 dark:border-amber-700 rounded-lg text-xs font-bold text-amber-900 dark:text-amber-200">
+                                                                <span class="text-xs text-gray-600 dark:text-gray-300">soal dari total {{ $meetingQbList->count() }} soal di Bank Soal.</span>
+                                                            </div>
+                                                        @else
+                                                            <p class="text-xs text-rose-600 font-semibold">Belum ada soal di Bank Soal modul ini. Buat soal di Bank Soal terlebih dahulu.</p>
+                                                        @endif
+                                                    </div>
+
+                                                    <!-- Mode 2: Specific Checklist -->
+                                                    <div x-show="quizSourceMode === 'selected'" class="space-y-2">
+                                                        <p class="text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
+                                                            Centang butir soal spesifik di bawah yang ingin dimasukkan ke kuis ini:
+                                                        </p>
+                                                        @if($meetingQbList->count() > 0)
+                                                            <div class="max-h-52 overflow-y-auto space-y-1.5 pr-1 custom-scrollbar">
+                                                                @php
+                                                                    $existingQbQuestionsText = $quiz->questions->pluck('question')->toArray();
+                                                                @endphp
+                                                                @foreach($meetingQbList as $qb)
+                                                                    @php $isChecked = in_array($qb->question, $existingQbQuestionsText); @endphp
+                                                                    <label class="flex items-start gap-2 p-2 bg-white dark:bg-gray-800 rounded-lg border border-amber-200 dark:border-amber-900 cursor-pointer">
+                                                                        <input type="checkbox" name="question_bank_ids[]" value="{{ $qb->id }}" {{ $isChecked ? 'checked' : '' }} class="mt-0.5 w-4 h-4 text-amber-600 rounded border-gray-300 focus:ring-amber-500">
+                                                                        <span class="text-xs text-gray-800 dark:text-gray-200 leading-snug">{{ $qb->question }}</span>
+                                                                    </label>
+                                                                @endforeach
+                                                            </div>
+                                                        @else
+                                                            <p class="text-xs text-rose-600 font-semibold">Belum ada soal di Bank Soal modul ini.</p>
+                                                        @endif
+                                                    </div>
+
+                                                    <div class="flex justify-end gap-2 pt-2 border-t border-amber-200 dark:border-amber-800">
+                                                        <button type="button" @click="showManageModal = false" class="px-3 py-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded font-semibold">Batal</button>
+                                                        <button type="submit" class="px-4 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded font-bold transition shadow-xs">Simpan Soal Kuis</button>
                                                     </div>
                                                 </form>
 
-                                                <!-- Form Impor Soal -->
-                                                <form x-show="importQ" action="{{ route('dosen.quizzes.import-questions', $quiz) }}" method="POST" enctype="multipart/form-data" class="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 rounded-lg space-y-2 text-xs border border-emerald-200 dark:border-emerald-800">
-                                                    @csrf
-                                                    <div class="font-bold text-emerald-800 dark:text-emerald-300">Impor Soal Massal (Format CSV / Aiken TXT)</div>
-                                                    <p class="text-[11px] text-gray-600 dark:text-gray-400">
-                                                        Upload file <code>.csv</code> (header: question, option_a, option_b, option_c, option_d, correct_answer) atau format <code>.txt</code> Aiken Moodle.
-                                                    </p>
-                                                    <div class="flex items-center gap-2">
-                                                        <input type="file" name="file" required accept=".csv,.txt" class="px-2 py-1 bg-white dark:bg-gray-800 border rounded text-xs">
-                                                        <button type="submit" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded">Upload & Impor</button>
-                                                    </div>
-                                                </form>
-
-                                                <!-- Form Tambah Soal (Dynamic 5 Types) -->
-                                                <form x-show="addQ" x-data="{ qType: 'single_choice' }" action="{{ route('dosen.quizzes.questions.store', $quiz) }}" method="POST" class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg space-y-3 text-xs border border-gray-200 dark:border-gray-600">
-                                                    @csrf
-                                                    <div class="grid grid-cols-3 gap-2">
-                                                        <div class="col-span-2">
-                                                            <label class="font-semibold">Pertanyaan *</label>
-                                                            <input type="text" name="question" required placeholder="Tuliskan teks pertanyaan..." class="w-full mt-1 px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded">
-                                                        </div>
-                                                        <div>
-                                                            <label class="font-semibold">Tipe Soal *</label>
-                                                            <select name="type" x-model="qType" class="w-full mt-1 px-2.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded font-medium text-gray-900 dark:text-white">
-                                                                 <option value="single_choice">Pilihan Ganda (Single Choice A, B, C, D)</option>
-                                                                 <option value="multiple_choice">Pilihan Ganda (Multiple Choice Checkbox)</option>
-                                                            </select>
-                                                        </div>
-                                                    </div>
-
-                                                    <!-- INPUT OPSI BERDASARKAN TIPE -->
-                                                    <!-- Single Choice -->
-                                                    <template x-if="qType === 'single_choice'">
-                                                        <div class="space-y-2">
-                                                            <div class="grid grid-cols-2 gap-2">
-                                                                <div>
-                                                                    <label>Pilihan A *</label>
-                                                                    <input type="text" name="option_a" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                                </div>
-                                                                <div>
-                                                                    <label>Pilihan B *</label>
-                                                                    <input type="text" name="option_b" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                                </div>
-                                                                <div>
-                                                                    <label>Pilihan C *</label>
-                                                                    <input type="text" name="option_c" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                                </div>
-                                                                <div>
-                                                                    <label>Pilihan D *</label>
-                                                                    <input type="text" name="option_d" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                                </div>
-                                                            </div>
-                                                            <div class="w-48">
-                                                                <label class="font-semibold">Jawaban Benar *</label>
-                                                                <select name="correct_answer" required class="w-full mt-0.5 px-2 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                                    <option value="a">A</option>
-                                                                    <option value="b">B</option>
-                                                                    <option value="c">C</option>
-                                                                    <option value="d">D</option>
-                                                                </select>
-                                                            </div>
-                                                        </div>
-                                                    </template>
-
-                                                    <!-- Multiple Choice (Checkboxes) -->
-                                                    <template x-if="qType === 'multiple_choice'">
-                                                        <div class="space-y-2">
-                                                            <div class="grid grid-cols-2 gap-2">
-                                                                <div>
-                                                                    <label>Pilihan A *</label>
-                                                                    <input type="text" name="options_text[]" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                                </div>
-                                                                <div>
-                                                                    <label>Pilihan B *</label>
-                                                                    <input type="text" name="options_text[]" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                                </div>
-                                                                <div>
-                                                                    <label>Pilihan C *</label>
-                                                                    <input type="text" name="options_text[]" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                                </div>
-                                                                <div>
-                                                                    <label>Pilihan D *</label>
-                                                                    <input type="text" name="options_text[]" required class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                                </div>
-                                                            </div>
-                                                            <div>
-                                                                <label class="font-semibold block mb-1">Centang Jawaban yang Benar (Bisa lebih dari 1):</label>
-                                                                <div class="flex gap-4">
-                                                                    <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="correct_answers[]" value="a"> A</label>
-                                                                    <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="correct_answers[]" value="b"> B</label>
-                                                                    <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="correct_answers[]" value="c"> C</label>
-                                                                    <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="correct_answers[]" value="d"> D</label>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </template>
-
-                                                    <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-200 dark:border-gray-600">
-                                                        <div class="col-span-2">
-                                                            <label class="font-semibold">Pembahasan / Explanation (Opsional)</label>
-                                                            <input type="text" name="explanation" placeholder="Penjelasan jawaban untuk mahasiswa..." class="w-full mt-0.5 px-2.5 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                        </div>
-                                                        <div>
-                                                            <label class="font-semibold">Bobot Nilai</label>
-                                                            <input type="number" name="weight" value="1" min="1" class="w-full mt-0.5 px-2 py-1 bg-white dark:bg-gray-800 border rounded">
-                                                        </div>
-                                                    </div>
-
-                                                    <div class="flex justify-end pt-1">
-                                                        <button type="submit" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-bold transition">Simpan Soal</button>
-                                                    </div>
-                                                </form>
-
-                                                <!-- Questions List -->
+                                                <!-- Read-Only Questions List -->
                                                 @if($quiz->questions->isEmpty())
-                                                    <p class="text-xs text-gray-400 italic">Belum ada soal pada kuis ini.</p>
+                                                    <div class="p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl text-xs text-gray-500 dark:text-gray-400 italic flex items-center justify-between">
+                                                        <span>Belum ada soal terdaftar pada kuis ini.</span>
+                                                        <button type="button" @click="showManageModal = true" class="text-indigo-600 font-bold underline">⚙️ Kelola & Pilih Soal</button>
+                                                    </div>
                                                 @else
                                                     <div class="space-y-2">
                                                         @foreach($quiz->questions as $idx => $q)
-                                                            <div class="p-2.5 bg-gray-50 dark:bg-gray-700/30 rounded border border-gray-100 dark:border-gray-700 text-xs space-y-2" x-data="{ editQ: false, qType: '{{ $q->type ?? 'single_choice' }}' }">
-                                                                <div class="flex justify-between items-start gap-2 font-semibold">
-                                                                    <div>
-                                                                        <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 uppercase mr-1">
-                                                                            {{ str_replace('_', ' ', $q->type ?? 'single_choice') }}
-                                                                        </span>
-                                                                        <span class="text-gray-900 dark:text-white">{{ $idx + 1 }}. {{ $q->question }}</span>
-                                                                        <span class="text-[10px] text-gray-400 font-normal ml-2">(Bobot: {{ $q->weight }})</span>
-                                                                    </div>
-                                                                    <div class="flex items-center gap-1.5 shrink-0">
-                                                                        <button type="button" @click="editQ = !editQ" class="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200/60 dark:border-amber-800/60 rounded-md text-[11px] font-semibold transition">
-                                                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                                            Edit
-                                                                        </button>
-                                                                        <form action="{{ route('dosen.questions.destroy', $q) }}" method="POST" onsubmit="return confirm('Hapus soal ini?')" class="inline">
-                                                                            @csrf
-                                                                            @method('DELETE')
-                                                                            <button type="submit" class="inline-flex items-center gap-1 px-2 py-0.5 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200/60 dark:border-rose-800/60 rounded-md text-[11px] font-semibold transition">
-                                                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                                                Hapus
-                                                                            </button>
-                                                                        </form>
-                                                                    </div>
+                                                            <div class="p-3 bg-gray-50 dark:bg-gray-700/30 rounded-xl border border-gray-100 dark:border-gray-700 text-xs space-y-2">
+                                                                <div class="flex items-start gap-2 font-semibold">
+                                                                    <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 uppercase shrink-0">
+                                                                        {{ str_replace('_', ' ', $q->type ?? 'single_choice') }}
+                                                                    </span>
+                                                                    <span class="text-gray-900 dark:text-white leading-relaxed">{{ $idx + 1 }}. {{ $q->question }}</span>
                                                                 </div>
 
-                                                                <!-- Dynamic 5 Question Types Inline Edit Form -->
-                                                                <form x-show="editQ" action="{{ route('dosen.questions.update', $q) }}" method="POST" class="p-3 bg-white dark:bg-gray-800 rounded-lg space-y-3 text-xs border border-indigo-200 dark:border-indigo-700 mt-2">
-                                                                    @csrf
-                                                                    @method('PUT')
-                                                                    <div class="grid grid-cols-3 gap-2">
-                                                                        <div class="col-span-2">
-                                                                            <label class="font-semibold">Pertanyaan *</label>
-                                                                            <input type="text" name="question" value="{{ $q->question }}" required class="w-full mt-1 px-3 py-1.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded">
-                                                                        </div>
-                                                                        <div>
-                                                                            <label class="font-semibold">Tipe Soal *</label>
-                                                                            <select name="type" x-model="qType" class="w-full mt-1 px-2.5 py-1.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded font-medium text-gray-900 dark:text-white">
-                                                                                 <option value="single_choice">Pilihan Ganda (Single Choice A, B, C, D)</option>
-                                                                                 <option value="multiple_choice">Pilihan Ganda (Multiple Choice Checkbox)</option>
-                                                                            </select>
-                                                                        </div>
-                                                                    </div>
-
-                                                                    <!-- Single Choice Edit -->
-                                                                    <template x-if="qType === 'single_choice'">
-                                                                        <div class="space-y-2">
-                                                                            <div class="grid grid-cols-2 gap-2">
-                                                                                <div>
-                                                                                    <label>Pilihan A *</label>
-                                                                                    <input type="text" name="option_a" value="{{ $q->option_a }}" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded">
-                                                                                </div>
-                                                                                <div>
-                                                                                    <label>Pilihan B *</label>
-                                                                                    <input type="text" name="option_b" value="{{ $q->option_b }}" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded">
-                                                                                </div>
-                                                                                <div>
-                                                                                    <label>Pilihan C *</label>
-                                                                                    <input type="text" name="option_c" value="{{ $q->option_c }}" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded">
-                                                                                </div>
-                                                                                <div>
-                                                                                    <label>Pilihan D *</label>
-                                                                                    <input type="text" name="option_d" value="{{ $q->option_d }}" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded">
-                                                                                </div>
-                                                                            </div>
-                                                                            <div class="w-48">
-                                                                                <label class="font-semibold">Jawaban Benar *</label>
-                                                                                <select name="correct_answer" class="w-full mt-0.5 px-2 py-1 bg-gray-50 dark:bg-gray-700 border rounded">
-                                                                                    <option value="a" {{ ($q->correct_answer ?? ($q->correct_answers[0] ?? '')) === 'a' ? 'selected' : '' }}>A</option>
-                                                                                    <option value="b" {{ ($q->correct_answer ?? ($q->correct_answers[0] ?? '')) === 'b' ? 'selected' : '' }}>B</option>
-                                                                                    <option value="c" {{ ($q->correct_answer ?? ($q->correct_answers[0] ?? '')) === 'c' ? 'selected' : '' }}>C</option>
-                                                                                    <option value="d" {{ ($q->correct_answer ?? ($q->correct_answers[0] ?? '')) === 'd' ? 'selected' : '' }}>D</option>
-                                                                                </select>
-                                                                            </div>
-                                                                        </div>
-                                                                    </template>
-
-                                                                    <!-- Multiple Choice Edit -->
-                                                                    <template x-if="qType === 'multiple_choice'">
-                                                                        <div class="space-y-2">
-                                                                            @php
-                                                                                $opts = $q->formatted_options ?? [];
-                                                                                $correctArr = $q->correct_answers ?? [];
-                                                                            @endphp
-                                                                            <div class="grid grid-cols-2 gap-2">
-                                                                                <div>
-                                                                                    <label>Pilihan A *</label>
-                                                                                    <input type="text" name="options_text[]" value="{{ $opts[0]['text'] ?? $q->option_a }}" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded">
-                                                                                </div>
-                                                                                <div>
-                                                                                    <label>Pilihan B *</label>
-                                                                                    <input type="text" name="options_text[]" value="{{ $opts[1]['text'] ?? $q->option_b }}" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded">
-                                                                                </div>
-                                                                                <div>
-                                                                                    <label>Pilihan C *</label>
-                                                                                    <input type="text" name="options_text[]" value="{{ $opts[2]['text'] ?? $q->option_c }}" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded">
-                                                                                </div>
-                                                                                <div>
-                                                                                    <label>Pilihan D *</label>
-                                                                                    <input type="text" name="options_text[]" value="{{ $opts[3]['text'] ?? $q->option_d }}" class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded">
-                                                                                </div>
-                                                                            </div>
-                                                                            <div>
-                                                                                <label class="font-semibold block mb-1">Centang Jawaban yang Benar (Bisa lebih dari 1):</label>
-                                                                                <div class="flex gap-4">
-                                                                                    <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="correct_answers[]" value="a" {{ in_array('a', $correctArr) ? 'checked' : '' }}> A</label>
-                                                                                    <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="correct_answers[]" value="b" {{ in_array('b', $correctArr) ? 'checked' : '' }}> B</label>
-                                                                                    <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="correct_answers[]" value="c" {{ in_array('c', $correctArr) ? 'checked' : '' }}> C</label>
-                                                                                    <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="correct_answers[]" value="d" {{ in_array('d', $correctArr) ? 'checked' : '' }}> D</label>
-                                                                                </div>
-                                                                            </div>
-                                                                        </div>
-                                                                    </template>
-
-                                                                    <!-- True/False Edit -->
-                                                                    <template x-if="qType === 'true_false'">
-                                                                        <div class="w-48">
-                                                                            <label class="font-semibold">Kunci Jawaban Benar *</label>
-                                                                            <select name="correct_answer" class="w-full mt-0.5 px-2 py-1 bg-gray-50 dark:bg-gray-700 border rounded">
-                                                                                <option value="true" {{ ($q->correct_answer ?? ($q->correct_answers[0] ?? '')) === 'true' ? 'selected' : '' }}>Benar (True)</option>
-                                                                                <option value="false" {{ ($q->correct_answer ?? ($q->correct_answers[0] ?? '')) === 'false' ? 'selected' : '' }}>Salah (False)</option>
-                                                                            </select>
-                                                                        </div>
-                                                                    </template>
-
-                                                                    <!-- Short Answer Edit -->
-                                                                    <template x-if="qType === 'short_answer'">
-                                                                        <div>
-                                                                            <label class="font-semibold">Kata Kunci Jawaban Benar (Pisahkan dengan koma) *</label>
-                                                                            <input type="text" name="short_answer_keywords" value="{{ is_array($q->correct_answers) ? implode(', ', $q->correct_answers) : $q->correct_answer }}" placeholder="Contoh: internet, web" class="w-full mt-1 px-3 py-1.5 bg-gray-50 dark:bg-gray-700 border rounded">
-                                                                        </div>
-                                                                    </template>
-
-                                                                    <!-- Essay Edit -->
-                                                                    <template x-if="qType === 'essay'">
-                                                                        <p class="text-xs text-gray-500 italic">Soal esai membutuhkan penilaian manual oleh Dosen setelah kuis diselesaikan mahasiswa.</p>
-                                                                    </template>
-
-                                                                    <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-200 dark:border-gray-600">
-                                                                        <div class="col-span-2">
-                                                                            <label class="font-semibold">Pembahasan / Explanation (Opsional)</label>
-                                                                            <input type="text" name="explanation" value="{{ $q->explanation }}" placeholder="Penjelasan jawaban untuk mahasiswa..." class="w-full mt-0.5 px-2.5 py-1 bg-gray-50 dark:bg-gray-700 border rounded">
-                                                                        </div>
-                                                                        <div>
-                                                                            <label class="font-semibold">Bobot Nilai</label>
-                                                                            <input type="number" name="weight" value="{{ $q->weight }}" min="1" class="w-full mt-0.5 px-2 py-1 bg-gray-50 dark:bg-gray-700 border rounded">
-                                                                        </div>
-                                                                    </div>
-
-                                                                    <div class="flex justify-end gap-2 pt-1">
-                                                                        <button type="button" @click="editQ = false" class="px-3 py-1 bg-gray-200 dark:bg-gray-700 rounded font-medium">Batal</button>
-                                                                        <button type="submit" class="px-3 py-1 bg-indigo-600 text-white rounded font-medium">Update Soal</button>
-                                                                    </div>
-                                                                </form>
-
-                                                                <!-- Static Preview of Question, Answer Key & Discussion -->
-                                                                <div x-show="!editQ" class="space-y-1.5 text-[11px] text-gray-600 dark:text-gray-400 pl-3">
+                                                                <!-- Static Preview of Options & Answer Key -->
+                                                                <div class="space-y-1.5 text-[11px] text-gray-600 dark:text-gray-400 pl-4">
                                                                     @if(($q->type ?? 'single_choice') === 'single_choice' || ($q->type ?? '') === 'multiple_choice')
                                                                         @php
                                                                             $opts = $q->formatted_options ?? [];
                                                                             $correctArr = $q->correct_answers ?? [];
                                                                         @endphp
-                                                                        <div class="grid grid-cols-2 gap-1">
+                                                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                                                                             @foreach($opts as $optItem)
                                                                                 @php $isOptCorrect = in_array($optItem['id'], $correctArr) || ($q->correct_answer === $optItem['id']); @endphp
                                                                                 <span class="{{ $isOptCorrect ? 'font-bold text-emerald-600 dark:text-emerald-400' : '' }}">
@@ -1610,23 +1440,11 @@
                                                                                 </span>
                                                                             @endforeach
                                                                         </div>
-                                                                    @elseif(($q->type ?? '') === 'true_false')
-                                                                        <div class="font-semibold text-emerald-600 dark:text-emerald-400">
-                                                                            Kunci Jawaban: {{ ($q->correct_answer ?? ($q->correct_answers[0] ?? '')) === 'true' ? 'Benar (True)' : 'Salah (False)' }}
-                                                                        </div>
-                                                                    @elseif(($q->type ?? '') === 'short_answer')
-                                                                        <div class="font-semibold text-indigo-600 dark:text-indigo-400">
-                                                                            Kata Kunci Benar: {{ is_array($q->correct_answers) ? implode(', ', $q->correct_answers) : $q->correct_answer }}
-                                                                        </div>
-                                                                    @elseif(($q->type ?? '') === 'essay')
-                                                                        <div class="text-amber-600 dark:text-amber-400 italic">
-                                                                            (Penilaian Esai Manual oleh Dosen)
-                                                                        </div>
                                                                     @endif
 
                                                                     @if(!empty($q->explanation))
                                                                         <div class="text-indigo-700 dark:text-indigo-300 bg-indigo-50/70 dark:bg-indigo-950/40 p-2 rounded-lg border border-indigo-200/60 dark:border-indigo-900/50 mt-1">
-                                                                            <strong>💡 Pembahasan / Explanation:</strong> {{ $q->explanation }}
+                                                                            <strong>💡 Pembahasan:</strong> {{ $q->explanation }}
                                                                         </div>
                                                                     @endif
                                                                 </div>
