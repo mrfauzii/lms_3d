@@ -366,6 +366,42 @@ class QuizController extends Controller
         if ($request->has('shuffle_options')) {
             $quiz->shuffle_options = $request->boolean('shuffle_options');
         }
+
+        // Update is_pretest_required on course meetings
+        $isPretestReq = $request->boolean('is_pretest_required');
+        CourseMeeting::where('course_id', $courseId)->update([
+            'is_pretest_required' => $isPretestReq,
+        ]);
+
+        $preTestStatus = $request->input('pre_test_status', $quiz->type === 'pre_test' ? $request->input('status') : null);
+        $postTestStatus = $request->input('post_test_status', $quiz->type === 'post_test' ? $request->input('status') : null);
+
+        $preAvailableAt = $request->has('pre_test_available_at') ? $request->input('pre_test_available_at') : ($quiz->type === 'pre_test' ? $request->input('available_at') : null);
+        $preExpiredAt = $request->has('pre_test_expired_at') ? $request->input('pre_test_expired_at') : ($quiz->type === 'pre_test' ? $request->input('expired_at') : null);
+        $postAvailableAt = $request->has('post_test_available_at') ? $request->input('post_test_available_at') : ($quiz->type === 'post_test' ? $request->input('available_at') : null);
+        $postExpiredAt = $request->has('post_test_expired_at') ? $request->input('post_test_expired_at') : ($quiz->type === 'post_test' ? $request->input('expired_at') : null);
+
+        if ($quiz->type === 'pre_test') {
+            if ($preTestStatus && in_array($preTestStatus, ['draft', 'published'])) {
+                $quiz->status = $preTestStatus;
+            }
+            if ($request->has('pre_test_available_at') || ($quiz->type === 'pre_test' && $request->has('available_at'))) {
+                $quiz->available_at = $preAvailableAt ? $preAvailableAt : null;
+            }
+            if ($request->has('pre_test_expired_at') || ($quiz->type === 'pre_test' && $request->has('expired_at'))) {
+                $quiz->expired_at = $preExpiredAt ? $preExpiredAt : null;
+            }
+        } elseif ($quiz->type === 'post_test') {
+            if ($postTestStatus && in_array($postTestStatus, ['draft', 'published'])) {
+                $quiz->status = $postTestStatus;
+            }
+            if ($request->has('post_test_available_at') || ($quiz->type === 'post_test' && $request->has('available_at'))) {
+                $quiz->available_at = $postAvailableAt ? $postAvailableAt : null;
+            }
+            if ($request->has('post_test_expired_at') || ($quiz->type === 'post_test' && $request->has('expired_at'))) {
+                $quiz->expired_at = $postExpiredAt ? $postExpiredAt : null;
+            }
+        }
         $quiz->save();
 
         // Auto-sync identical questions & settings between Pre-Test and Post-Test
@@ -387,6 +423,16 @@ class QuizController extends Controller
                 $postTest->max_attempts = $quiz->max_attempts;
                 $postTest->shuffle_questions = $quiz->shuffle_questions;
                 $postTest->shuffle_options = $quiz->shuffle_options;
+
+                if ($postTestStatus && in_array($postTestStatus, ['draft', 'published'])) {
+                    $postTest->status = $postTestStatus;
+                }
+                if ($request->has('post_test_available_at')) {
+                    $postTest->available_at = $postAvailableAt ? $postAvailableAt : null;
+                }
+                if ($request->has('post_test_expired_at')) {
+                    $postTest->expired_at = $postExpiredAt ? $postExpiredAt : null;
+                }
                 $postTest->save();
                 $postTest->syncQuestionsFromParent();
             }
@@ -404,6 +450,17 @@ class QuizController extends Controller
                     $preTest->course_meeting_id = $m1->id;
                     $preTest->save();
                 }
+
+                if ($preTestStatus && in_array($preTestStatus, ['draft', 'published'])) {
+                    $preTest->status = $preTestStatus;
+                }
+                if ($request->has('pre_test_available_at')) {
+                    $preTest->available_at = $preAvailableAt ? $preAvailableAt : null;
+                }
+                if ($request->has('pre_test_expired_at')) {
+                    $preTest->expired_at = $preExpiredAt ? $preExpiredAt : null;
+                }
+                $preTest->save();
                 $quiz->parent_quiz_id = $preTest->id;
                 $quiz->save();
                 $quiz->syncQuestionsFromParent();

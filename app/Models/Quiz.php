@@ -108,14 +108,43 @@ class Quiz extends Model
 
     public function isAvailable(): bool
     {
+        return $this->isOpen();
+    }
+
+    public function isOpen(): bool
+    {
+        // 1. Master Kill Switch: Draft status strictly locks the test regardless of dates
+        if ($this->status !== 'published') {
+            return false;
+        }
+
+        // 2. Schedule Execution Window check
         $now = now();
         if ($this->available_at && $now->lt($this->available_at)) {
-            return false;
+            return false; // Upcoming
         }
         if ($this->expired_at && $now->gt($this->expired_at)) {
-            return false;
+            return false; // Closed
         }
+
         return true;
+    }
+
+    public function getEffectiveStatusAttribute(): string
+    {
+        if ($this->status !== 'published') {
+            return 'draft';
+        }
+
+        $now = now();
+        if ($this->available_at && $now->lt($this->available_at)) {
+            return 'upcoming';
+        }
+        if ($this->expired_at && $now->gt($this->expired_at)) {
+            return 'closed';
+        }
+
+        return 'active';
     }
 
     public function getFinalScoreFor(?User $student): ?float
