@@ -100,6 +100,8 @@ class CourseController extends Controller
             ]);
         }
 
+        $course->ensurePrePostTestExists();
+
         return redirect()->route('dosen.courses.show', $course)->with('success', "Course '{$course->name}' berhasil dibuat dengan 16 pertemuan!");
     }
 
@@ -107,6 +109,8 @@ class CourseController extends Controller
     {
         $this->ensureAuth();
         $this->authorizeCourse($course);
+
+        $course->ensurePrePostTestExists();
 
         $course->load([
             'teacher',

@@ -59,6 +59,56 @@ class Course extends Model
         return $this->hasOne(Quiz::class, 'course_id')->where('type', 'post_test');
     }
 
+    /**
+     * Ensure that paired Pre-Test (Meeting 1) and Post-Test (Meeting 16) exist for this course.
+     */
+    public function ensurePrePostTestExists()
+    {
+        $m1 = $this->meetings()->where('meeting_number', 1)->first();
+        $m16 = $this->meetings()->where('meeting_number', 16)->first();
+
+        $preTest = Quiz::where('course_id', $this->id)
+            ->where('type', 'pre_test')
+            ->first();
+
+        if (!$preTest) {
+            $preTest = Quiz::create([
+                'course_id' => $this->id,
+                'course_meeting_id' => $m1?->id,
+                'title' => 'Pre-Test: Evaluasi Pembelajaran ' . $this->name,
+                'description' => 'Pre-test terpadu untuk mengukur pemahaman awal mahasiswa sebelum pembelajaran.',
+                'type' => 'pre_test',
+                'duration_minutes' => 30,
+                'max_attempts' => 1,
+                'status' => 'draft',
+            ]);
+        } elseif ($m1 && !$preTest->course_meeting_id) {
+            $preTest->update(['course_meeting_id' => $m1->id]);
+        }
+
+        $postTest = Quiz::where('course_id', $this->id)
+            ->where('type', 'post_test')
+            ->first();
+
+        if (!$postTest) {
+            $postTest = Quiz::create([
+                'course_id' => $this->id,
+                'course_meeting_id' => $m16?->id,
+                'parent_quiz_id' => $preTest->id,
+                'title' => 'Post-Test: Evaluasi Pembelajaran ' . $this->name,
+                'description' => 'Post-test terpadu untuk mengukur hasil akhir pembelajaran mahasiswa.',
+                'type' => 'post_test',
+                'duration_minutes' => $preTest->duration_minutes ?? 30,
+                'max_attempts' => $preTest->max_attempts ?? 1,
+                'status' => 'draft',
+            ]);
+        } elseif ($m16 && !$postTest->course_meeting_id) {
+            $postTest->update(['course_meeting_id' => $m16->id]);
+        }
+
+        return [$preTest, $postTest];
+    }
+
     // ── Team Teaching Relations ─────────────────────────
 
     /**

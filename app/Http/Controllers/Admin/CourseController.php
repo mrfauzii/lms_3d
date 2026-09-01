@@ -82,6 +82,8 @@ class CourseController extends Controller
             ]);
         }
 
+        $course->ensurePrePostTestExists();
+
         return redirect()->route('admin.courses.index')->with('success', "Mata kuliah '{$course->name}' ({$course->code}) berhasil dibuat dengan 16 pertemuan!");
     }
 

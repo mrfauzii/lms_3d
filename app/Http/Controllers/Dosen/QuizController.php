@@ -303,7 +303,7 @@ class QuizController extends Controller
             $count = (int)$request->input('random_count');
             $qbQuery = QuestionBank::where('course_id', $courseId);
             
-            if ($meeting) {
+            if ($meeting && !in_array($quiz->type, ['pre_test', 'post_test'])) {
                 $qbQuery->where(function($q) use ($meeting) {
                     $q->where('course_meeting_id', $meeting->id)
                       ->orWhereNull('course_meeting_id');

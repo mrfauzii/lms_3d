@@ -55,10 +55,7 @@
             <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
             📊 Matriks Riset Evaluasi (Pre, Modul, Post)
         </button>
-        <button @click="activeTab = 'overview'" :class="activeTab === 'overview' ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 font-bold' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 font-medium'" class="pb-3 border-b-2 text-sm transition px-1 flex items-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            Overview & Deskripsi
-        </button>
+
         <button @click="activeTab = 'students'" :class="activeTab === 'students' ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 font-bold' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 font-medium'" class="pb-3 border-b-2 text-sm transition px-1 flex items-center gap-2">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
             Daftar Peserta Kelas ({{ $course->students->count() }})
@@ -168,28 +165,7 @@
     </div>
 
     <!-- TAB 1: OVERVIEW -->
-    <div x-show="activeTab === 'overview'" class="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs space-y-4">
-        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Informasi Ringkas Mata Kuliah</h3>
-        <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{{ $course->description ?? 'Belum ada deskripsi yang ditambahkan untuk mata kuliah ini.' }}</p>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-gray-100 dark:border-gray-700">
-            <div>
-                <span class="text-xs text-gray-400 block">Total Pertemuan</span>
-                <span class="text-base font-bold text-gray-900 dark:text-white">16 Pertemuan</span>
-            </div>
-            <div>
-                <span class="text-xs text-gray-400 block">Status Publikasi</span>
-                <span class="text-base font-bold text-emerald-600 dark:text-emerald-400">{{ ucfirst($course->status) }}</span>
-            </div>
-            <div>
-                <span class="text-xs text-gray-400 block">Pengajar</span>
-                <span class="text-base font-bold text-gray-900 dark:text-white">{{ $course->teacher->name }}</span>
-            </div>
-            <div>
-                <span class="text-xs text-gray-400 block">Tahun Ajaran</span>
-                <span class="text-base font-bold text-gray-900 dark:text-white">{{ $course->academic_year }}</span>
-            </div>
-        </div>
-    </div>
+
 
     <!-- TAB 3: DAFTAR PESERTA KELAS (MAHASISWA) -->
     <div x-show="activeTab === 'students'" class="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700/60 shadow-xs space-y-6">
@@ -261,7 +237,7 @@
     </div>
 
     <!-- TAB 2: PERTEMUAN 1-16 CONTENT -->
-    <div x-show="activeTab === 'content'" x-data="{ showGeneratePrePostModal: false, showManagePrePostCard: false }" class="space-y-4">
+    <div x-show="activeTab === 'content'" x-data="{ showManagePrePostCard: false }" class="space-y-4">
 
         <!-- PRE-TEST & POST-TEST TERPADU CARD -->
         @php
@@ -280,75 +256,66 @@
                     if ($m16) $q->where('course_meeting_id', $m16->id);
                 })->first() ?? \App\Models\Quiz::where('course_id', $course->id)->where('type', 'post_test')->first();
 
-            $hasPrePostTest = $coursePreTest && $coursePostTest;
+            if (!$coursePreTest || !$coursePostTest) {
+                [$coursePreTest, $coursePostTest] = $course->ensurePrePostTestExists();
+            }
+
             $bankSoalCount = \App\Models\QuestionBank::where('course_id', $course->id)->count();
+            $preTestQuestionsCount = $coursePreTest ? $coursePreTest->questions->count() : 0;
         @endphp
-        <div class="p-5 bg-white dark:bg-gray-800 border-2 {{ $hasPrePostTest ? 'border-emerald-300 dark:border-emerald-700' : 'border-indigo-300 dark:border-indigo-700' }} rounded-2xl shadow-xs space-y-4">
+        <div class="p-5 bg-white dark:bg-gray-800 border-2 border-emerald-300 dark:border-emerald-700 rounded-2xl shadow-xs space-y-4">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div class="flex items-start gap-3">
-                    <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 {{ $hasPrePostTest ? 'bg-emerald-100 dark:bg-emerald-900/50' : 'bg-indigo-100 dark:bg-indigo-900/50' }}">
-                        @if($hasPrePostTest)
-                            <svg class="w-6 h-6 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        @else
-                            <svg class="w-6 h-6 text-indigo-600 dark:text-indigo-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.381z" clip-rule="evenodd"/></svg>
-                        @endif
+                    <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-emerald-100 dark:bg-emerald-900/50">
+                        <svg class="w-6 h-6 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     </div>
                     <div>
                         <h3 class="font-bold text-gray-900 dark:text-white text-base">Pre-Test & Post-Test Terpadu</h3>
-                        @if($hasPrePostTest)
+                        @if($preTestQuestionsCount > 0)
                             <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-0.5 font-semibold">
-                                ✅ Sudah di-generate — {{ $coursePreTest->questions->count() }} soal identik
+                                ✅ Sudah dikonfigurasi — {{ $preTestQuestionsCount }} soal identik
                             </p>
-                            <div class="flex flex-wrap gap-2 mt-2">
-                                <span class="px-2.5 py-1 text-[11px] font-bold rounded-lg flex items-center gap-1.5 {{ ($coursePreTest->status ?? 'published') === 'published' ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300' }}">
-                                    <span>📋 Pre-Test: Pertemuan {{ $coursePreTest->meeting?->meeting_number ?? '1' }}</span>
-                                    <span class="font-black text-[10px] uppercase">[{{ ($coursePreTest->status ?? 'published') === 'published' ? '🟢 Published' : '🟡 Draft' }}]</span>
-                                </span>
-                                <span class="px-2.5 py-1 text-[11px] font-bold rounded-lg flex items-center gap-1.5 {{ ($coursePostTest->status ?? 'draft') === 'published' ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-300' : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300' }}">
-                                    <span>📋 Post-Test: Pertemuan {{ $coursePostTest->meeting?->meeting_number ?? '16' }}</span>
-                                    <span class="font-black text-[10px] uppercase">[{{ ($coursePostTest->status ?? 'draft') === 'published' ? '🟢 Published' : '🟡 Draft' }}]</span>
-                                </span>
-                            </div>
                         @else
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                                Belum di-generate. Soal diambil dari Bank Soal per modul/pertemuan. 
-                                <span class="font-semibold text-amber-600 dark:text-amber-400">({{ $bankSoalCount }} soal tersedia di Bank Soal)</span>
+                            <p class="text-xs text-amber-700 dark:text-amber-400 mt-0.5 font-semibold">
+                                🟡 Belum dikonfigurasi — 0 soal identik
                             </p>
                         @endif
+                        <div class="flex flex-wrap gap-2 mt-2">
+                            <span class="px-2.5 py-1 text-[11px] font-bold rounded-lg flex items-center gap-1.5 {{ ($coursePreTest->status ?? 'draft') === 'published' ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300' }}">
+                                <span>📋 Pre-Test: Pertemuan {{ $coursePreTest->meeting?->meeting_number ?? '1' }}</span>
+                                <span class="font-black text-[10px] uppercase">[{{ ($coursePreTest->status ?? 'draft') === 'published' ? '🟢 Published' : '🟡 Draft' }}]</span>
+                            </span>
+                            <span class="px-2.5 py-1 text-[11px] font-bold rounded-lg flex items-center gap-1.5 {{ ($coursePostTest->status ?? 'draft') === 'published' ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-300' : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300' }}">
+                                <span>📋 Post-Test: Pertemuan {{ $coursePostTest->meeting?->meeting_number ?? '16' }}</span>
+                                <span class="font-black text-[10px] uppercase">[{{ ($coursePostTest->status ?? 'draft') === 'published' ? '🟢 Published' : '🟡 Draft' }}]</span>
+                            </span>
+                        </div>
                     </div>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    @if($hasPrePostTest)
-                        <button type="button" @click="showManagePrePostCard = !showManagePrePostCard" class="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition shadow-xs cursor-pointer">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.065-2.572c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/></svg>
-                            <span x-text="showManagePrePostCard ? 'Tutup Kelola Pre/Post-Test' : '⚙️ Kelola Pre-Test & Post-Test'"></span>
-                        </button>
-                    @else
-                        <button type="button" @click.stop="showGeneratePrePostModal = true" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-xl text-xs transition shadow-sm cursor-pointer">
-                            <svg class="w-4 h-4 text-amber-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.381z" clip-rule="evenodd"/></svg>
-                            ⚡ Generate Pre & Post-Test
-                        </button>
-                    @endif
+                    <button type="button" @click="showManagePrePostCard = !showManagePrePostCard" class="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition shadow-xs cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.065-2.572c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/></svg>
+                        <span x-text="showManagePrePostCard ? 'Tutup Kelola Pre/Post-Test' : '⚙️ Kelola Pre-Test & Post-Test'"></span>
+                    </button>
                 </div>
             </div>
 
             <!-- INLINE EXPANDABLE PANEL INSIDE TOP CARD -->
-            @if($hasPrePostTest)
-                <div x-show="showManagePrePostCard" x-collapse class="pt-4 border-t border-emerald-200 dark:border-emerald-800/80 space-y-4 text-xs">
-                    <div class="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-start gap-2.5">
-                        <span class="text-base leading-none">🔒</span>
-                        <div>
-                            <h4 class="font-bold text-emerald-900 dark:text-emerald-200 text-xs">Ketentuan Soal Identik Pre-Test & Post-Test</h4>
-                            <p class="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5 leading-relaxed">
-                                Soal pada <strong>Pre-Test (Pertemuan 1)</strong> dan <strong>Post-Test (Pertemuan 16)</strong> secara otomatis disinkronkan <strong>100% identik</strong> dari Bank Soal Mata Kuliah.
-                            </p>
-                        </div>
+            <div x-show="showManagePrePostCard" x-collapse class="pt-4 border-t border-emerald-200 dark:border-emerald-800/80 space-y-4 text-xs">
+                <div class="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-start gap-2.5">
+                    <span class="text-base leading-none">🔒</span>
+                    <div>
+                        <h4 class="font-bold text-emerald-900 dark:text-emerald-200 text-xs">Ketentuan Soal Identik Pre-Test & Post-Test</h4>
+                        <p class="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5 leading-relaxed">
+                            Soal pada <strong>Pre-Test (Pertemuan 1)</strong> dan <strong>Post-Test (Pertemuan 16)</strong> secara otomatis disinkronkan <strong>100% identik</strong> dari Bank Soal Mata Kuliah.
+                        </p>
                     </div>
+                </div>
 
-                    <!-- Unified Form to Update Both Pre-Test & Post-Test simultaneously -->
-                    <form action="{{ route('dosen.quizzes.sync-questions', $coursePreTest) }}" method="POST" class="p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl space-y-4 shadow-2xs" x-data="{ mode: 'random', qty: {{ min($coursePreTest->questions->count(), max(1, $bankSoalCount)) }}, selectedModule: 'all', showPreview: false }">
-                        @csrf
+                <!-- Unified Form to Update Both Pre-Test & Post-Test simultaneously -->
+                <form action="{{ route('dosen.quizzes.sync-questions', $coursePreTest) }}" method="POST" class="p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl space-y-4 shadow-2xs" x-data="{ mode: 'random', qty: {{ $preTestQuestionsCount > 0 ? $preTestQuestionsCount : min(10, max(1, $bankSoalCount)) }}, selectedModule: 'all', showPreview: false }">
+                    @csrf
 
                         <!-- SUBSECTION 1: PARAMETER TES TERPADU -->
                         <div class="space-y-3 pb-3 border-b border-gray-100 dark:border-gray-700">
@@ -359,15 +326,15 @@
                                 <div>
                                     <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">Status Pre-Test (P1)</label>
                                     <select name="pre_test_status" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500">
-                                        <option value="published" {{ ($coursePreTest->status ?? 'published') === 'published' ? 'selected' : '' }}>🟢 Published</option>
-                                        <option value="draft" {{ ($coursePreTest->status ?? 'published') === 'draft' ? 'selected' : '' }}>🟡 Draft</option>
+                                        <option value="draft" {{ ($coursePreTest->status ?? 'draft') === 'draft' ? 'selected' : '' }}>🟡 Draft (Non-aktif)</option>
+                                        <option value="published" {{ ($coursePreTest->status ?? 'draft') === 'published' ? 'selected' : '' }}>🟢 Published (Aktif)</option>
                                     </select>
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">Status Post-Test (P16)</label>
                                     <select name="post_test_status" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500">
-                                        <option value="published" {{ ($coursePostTest->status ?? 'draft') === 'published' ? 'selected' : '' }}>🟢 Published</option>
-                                        <option value="draft" {{ ($coursePostTest->status ?? 'draft') === 'draft' ? 'selected' : '' }}>🟡 Draft</option>
+                                        <option value="draft" {{ ($coursePostTest->status ?? 'draft') === 'draft' ? 'selected' : '' }}>🟡 Draft (Non-aktif)</option>
+                                        <option value="published" {{ ($coursePostTest->status ?? 'draft') === 'published' ? 'selected' : '' }}>🟢 Published (Aktif)</option>
                                     </select>
                                 </div>
                                 <div>
@@ -548,61 +515,7 @@
                         </div>
                     </form>
                 </div>
-            @endif
         </div>
-
-        <!-- MODAL: GENERATE PRE & POST-TEST TERPADU -->
-        @if(!$hasPrePostTest)
-        <div x-show="showGeneratePrePostModal" style="display: none;" class="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-md overflow-y-auto" x-cloak>
-            <div class="relative bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-lg overflow-hidden my-auto" @click.away="showGeneratePrePostModal = false">
-                <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-white dark:bg-gray-800">
-                    <div class="flex items-center gap-2">
-                        <span class="p-1.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 rounded-lg text-xs font-bold">⚡</span>
-                        <h3 class="text-base font-bold text-gray-900 dark:text-white">Generate Pre-Test & Post-Test — {{ $course->name }}</h3>
-                    </div>
-                    <button type="button" @click="showGeneratePrePostModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                    </button>
-                </div>
-
-                <form action="{{ route('dosen.courses.generate-pre-post-test', $course) }}" method="POST" class="p-6 space-y-4">
-                    @csrf
-                    <div class="p-3.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xl text-xs text-blue-800 dark:text-blue-300 leading-relaxed">
-                        <span class="font-bold block mb-1">ℹ️ Ketentuan Pre-Test & Post-Test Riset:</span>
-                        Sistem akan memilih butir soal dari <strong>Bank Soal ({{ $bankSoalCount }} soal tersedia)</strong> secara acak & proporsional dari setiap Modul/Pertemuan.
-                        Pre-Test dan Post-Test yang dihasilkan akan memiliki <strong>100% soal yang identik</strong> untuk validitas pengujian.
-                        <br><br>
-                        <span class="font-bold text-amber-700 dark:text-amber-400">⚠️ Perhatian: Generate hanya bisa dilakukan 1 kali dan bersifat final.</span>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Judul Evaluasi / Ujian *</label>
-                        <input type="text" name="title" value="Evaluasi Pembelajaran {{ $course->name }}" class="w-full text-xs rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500" placeholder="Misal: Evaluasi Pembelajaran Python" required>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Durasi Pengerjaan (Menit) *</label>
-                            <input type="number" name="duration_minutes" value="30" min="5" max="180" class="w-full text-xs rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500" required>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Jumlah Soal per Modul *</label>
-                            <input type="number" name="questions_per_module" value="2" min="1" max="20" class="w-full text-xs rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500" required>
-                        </div>
-                    </div>
-
-                    <div class="pt-4 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-2">
-                        <button type="button" @click="showGeneratePrePostModal = false" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl">
-                            Batal
-                        </button>
-                        <button type="submit" class="px-5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5">
-                            <span>⚡ Generate Pre & Post-Test (Final)</span>
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-        @endif
 
         <div class="flex justify-between items-center bg-blue-50 dark:bg-blue-950/40 p-4 rounded-xl border border-blue-200 dark:border-blue-800">
             <span class="text-xs font-semibold text-blue-800 dark:text-blue-300">💡 Pertemuan 1–16 telah dibuat secara otomatis. Klik pada judul pertemuan untuk mengelola Materi, AR Asset, Modul Test, Tugas, atau Absensi.</span>
