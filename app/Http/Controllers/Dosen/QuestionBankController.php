@@ -236,12 +236,13 @@ class QuestionBankController extends Controller
 
         $correctAnswers = array_values((array) ($request->input('correct_answers') ?? [$request->input('correct_answer', 'a')]));
 
-        QuestionBank::create([
+        QuestionBank::updateOrCreate([
             'course_id' => $validated['course_id'],
+            'question' => $validated['question'],
+        ], [
             'course_meeting_id' => $validated['course_meeting_id'] ?? null,
             'status' => $validated['status'] ?? 'approved',
             'type' => $type,
-            'question' => $validated['question'],
             'options' => $options,
             'correct_answers' => $correctAnswers,
             'explanation' => $validated['explanation'] ?? null,
@@ -652,12 +653,13 @@ class QuestionBankController extends Controller
             $questionText = implode("\n", $questionLines);
             if (empty($questionText) || empty($options)) continue;
 
-            QuestionBank::create([
+            QuestionBank::updateOrCreate([
                 'course_id' => $courseId,
+                'question' => $questionText,
+            ], [
                 'course_meeting_id' => $meetingId,
                 'status' => 'approved',
                 'type' => 'multiple_choice',
-                'question' => $questionText,
                 'options' => $options,
                 'correct_answers' => [$correctAnswer],
                 'created_by' => Auth::id(),
@@ -704,12 +706,13 @@ class QuestionBankController extends Controller
             $correctAnswer = strtolower($getCol('correct_answer') ?? $getCol('kunci') ?? 'a');
             $explanation = $getCol('explanation') ?? $getCol('pembahasan');
 
-            QuestionBank::create([
+            QuestionBank::updateOrCreate([
                 'course_id' => $courseId,
+                'question' => $questionText,
+            ], [
                 'course_meeting_id' => $meetingId,
                 'status' => 'approved',
                 'type' => 'multiple_choice',
-                'question' => $questionText,
                 'options' => $options,
                 'correct_answers' => [$correctAnswer],
                 'explanation' => $explanation,
