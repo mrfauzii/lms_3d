@@ -65,7 +65,8 @@
                 </svg>
             </button>
 
-            <!-- Search Bar (desktop only) -->
+            <!-- Search Bar (desktop only) - Currently Hidden -->
+            {{-- 
             <div class="hidden xl:block">
                 <form>
                     <div class="relative">
@@ -88,6 +89,7 @@
                     </div>
                 </form>
             </div>
+            --}}
         </div>
 
         <!-- Application Menu (mobile) and Right Side Actions (desktop) -->

@@ -113,8 +113,9 @@
             return false;
         }
     }"
-    @spa-navigated.window="initializeActiveMenus()"
-    @popstate.window="initializeActiveMenus()"
+    @spa-navigated.window="initializeActiveMenus(); $store.sidebar.setMobileOpen(false)"
+    @popstate.window="initializeActiveMenus(); $store.sidebar.setMobileOpen(false)"
+    @click="if ($event.target.closest('a')) $store.sidebar.setMobileOpen(false)"
     :class="{
         'w-[290px]': $store.sidebar.isExpanded || $store.sidebar.isMobileOpen || $store.sidebar.isHovered,
         'w-[90px]': !$store.sidebar.isExpanded && !$store.sidebar.isHovered,
