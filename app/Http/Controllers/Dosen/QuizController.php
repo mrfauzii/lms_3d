@@ -301,16 +301,64 @@ class QuizController extends Controller
 
         if ($request->input('source_type') === 'random' && (int)$request->input('random_count') > 0) {
             $count = (int)$request->input('random_count');
-            $qbQuery = QuestionBank::where('course_id', $courseId);
             
-            if ($meeting && !in_array($quiz->type, ['pre_test', 'post_test'])) {
-                $qbQuery->where(function($q) use ($meeting) {
-                    $q->where('course_meeting_id', $meeting->id)
-                      ->orWhereNull('course_meeting_id');
-                });
+            if (in_array($quiz->type, ['pre_test', 'post_test'])) {
+                // Stratified Round-Robin Balanced Sampling across all course meetings
+                $meetingsWithQb = CourseMeeting::where('course_id', $courseId)
+                    ->orderBy('meeting_number')
+                    ->get();
+                
+                $selectedQbIds = [];
+                $meetingQbPools = [];
+
+                foreach ($meetingsWithQb as $mItem) {
+                    $pool = QuestionBank::where('course_id', $courseId)
+                        ->where('course_meeting_id', $mItem->id)
+                        ->inRandomOrder()
+                        ->pluck('id')
+                        ->toArray();
+                    if (!empty($pool)) {
+                        $meetingQbPools[$mItem->id] = $pool;
+                    }
+                }
+
+                $generalPool = QuestionBank::where('course_id', $courseId)
+                    ->whereNull('course_meeting_id')
+                    ->inRandomOrder()
+                    ->pluck('id')
+                    ->toArray();
+                if (!empty($generalPool)) {
+                    $meetingQbPools['general'] = $generalPool;
+                }
+
+                while (count($selectedQbIds) < $count) {
+                    $addedInRound = false;
+                    foreach ($meetingQbPools as $mId => &$pool) {
+                        if (!empty($pool)) {
+                            $selectedQbIds[] = array_shift($pool);
+                            $addedInRound = true;
+                            if (count($selectedQbIds) >= $count) {
+                                break;
+                            }
+                        }
+                    }
+                    if (!$addedInRound) {
+                        break;
+                    }
+                }
+
+                $selectedQb = QuestionBank::whereIn('id', $selectedQbIds)->get();
+            } else {
+                $qbQuery = QuestionBank::where('course_id', $courseId);
+                if ($meeting) {
+                    $qbQuery->where(function($q) use ($meeting) {
+                        $q->where('course_meeting_id', $meeting->id)
+                          ->orWhereNull('course_meeting_id');
+                    });
+                }
+                $selectedQb = $qbQuery->inRandomOrder()->limit($count)->get();
             }
-            
-            $selectedQb = $qbQuery->inRandomOrder()->limit($count)->get();
+
             foreach ($selectedQb as $qb) {
                 $formattedOptions = $qb->formatted_options;
                 QuizQuestion::create([

@@ -52,6 +52,11 @@ class QuestionBank extends Model
         return $this->belongsTo(CourseMeeting::class, 'course_meeting_id');
     }
 
+    public function courseMeeting()
+    {
+        return $this->meeting();
+    }
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');

@@ -317,26 +317,78 @@
                 <form action="{{ route('dosen.quizzes.sync-questions', $coursePreTest) }}" method="POST" class="p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl space-y-4 shadow-2xs" x-data="{ mode: 'random', qty: {{ $preTestQuestionsCount > 0 ? $preTestQuestionsCount : min(10, max(1, $bankSoalCount)) }}, selectedModule: 'all', showPreview: false }">
                     @csrf
 
-                        <!-- SUBSECTION 1: PARAMETER TES TERPADU -->
-                        <div class="space-y-3 pb-3 border-b border-gray-100 dark:border-gray-700">
-                            <h5 class="font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
-                                <span>⚙️ Parameter & Jadwal Pengerjaan Pre-Test & Post-Test</span>
+                        <!-- SUBSECTION 1: PARAMETER & KARTU BERDAMPINGAN PRE-TEST & POST-TEST (SARAN 3) -->
+                        <div class="space-y-4 pb-3 border-b border-gray-100 dark:border-gray-700">
+                            <h5 class="font-bold text-gray-900 dark:text-white flex items-center justify-between">
+                                <span class="flex items-center gap-1.5">⚙️ Parameter & Jadwal Pengerjaan</span>
+                                <span class="text-xs font-normal text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                                    🔒 100% Soal Identik Terhubung
+                                </span>
                             </h5>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 pt-1">
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">Status Pre-Test (P1)</label>
-                                    <select name="pre_test_status" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500">
-                                        <option value="draft" {{ ($coursePreTest->status ?? 'draft') === 'draft' ? 'selected' : '' }}>🟡 Draft (Non-aktif)</option>
-                                        <option value="published" {{ ($coursePreTest->status ?? 'draft') === 'published' ? 'selected' : '' }}>🟢 Published (Aktif)</option>
-                                    </select>
+
+                            <!-- Side-by-Side Cards (Pre-Test P1 vs Post-Test P16) -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- Card Kiri: Pre-Test (P1) -->
+                                <div class="p-3.5 bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl space-y-3">
+                                    <div class="flex items-center justify-between border-b border-blue-100 dark:border-blue-900/50 pb-2">
+                                        <h6 class="font-bold text-blue-900 dark:text-blue-200 text-xs flex items-center gap-1.5">
+                                            <span>📋 Pre-Test (Pembuka — Pertemuan 1)</span>
+                                        </h6>
+                                        <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ ($coursePreTest->status ?? 'draft') === 'published' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300' }}">
+                                            {{ ($coursePreTest->status ?? 'draft') === 'published' ? '🟢 Published' : '🟡 Draft' }}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">Status Pre-Test</label>
+                                        <select name="pre_test_status" class="w-full text-xs rounded-lg border-blue-200 dark:border-blue-800 bg-white dark:bg-gray-900 font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+                                            <option value="draft" {{ ($coursePreTest->status ?? 'draft') === 'draft' ? 'selected' : '' }}>🟡 Draft (Non-aktif / Lock ON)</option>
+                                            <option value="published" {{ ($coursePreTest->status ?? 'draft') === 'published' ? 'selected' : '' }}>🟢 Published (Aktif)</option>
+                                        </select>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                        <div>
+                                            <label class="block text-[10px] font-semibold text-blue-700 dark:text-blue-300 mb-0.5">📅 Pre-Test Buka</label>
+                                            <input type="datetime-local" name="pre_test_available_at" value="{{ $coursePreTest->available_at ? $coursePreTest->available_at->format('Y-m-d\TH:i') : '' }}" class="w-full text-xs rounded-lg border-blue-200 dark:border-blue-800 bg-white dark:bg-gray-900 font-semibold text-gray-900 dark:text-white">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-semibold text-blue-700 dark:text-blue-300 mb-0.5">🔒 Pre-Test Tutup</label>
+                                            <input type="datetime-local" name="pre_test_expired_at" value="{{ $coursePreTest->expired_at ? $coursePreTest->expired_at->format('Y-m-d\TH:i') : '' }}" class="w-full text-xs rounded-lg border-blue-200 dark:border-blue-800 bg-white dark:bg-gray-900 font-semibold text-gray-900 dark:text-white">
+                                        </div>
+                                    </div>
                                 </div>
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">Status Post-Test (P16)</label>
-                                    <select name="post_test_status" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500">
-                                        <option value="draft" {{ ($coursePostTest->status ?? 'draft') === 'draft' ? 'selected' : '' }}>🟡 Draft (Non-aktif)</option>
-                                        <option value="published" {{ ($coursePostTest->status ?? 'draft') === 'published' ? 'selected' : '' }}>🟢 Published (Aktif)</option>
-                                    </select>
+
+                                <!-- Card Kanan: Post-Test (P16) -->
+                                <div class="p-3.5 bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 rounded-xl space-y-3">
+                                    <div class="flex items-center justify-between border-b border-purple-100 dark:border-purple-900/50 pb-2">
+                                        <h6 class="font-bold text-purple-900 dark:text-purple-200 text-xs flex items-center gap-1.5">
+                                            <span>📋 Post-Test (Evaluasi — Pertemuan 16)</span>
+                                        </h6>
+                                        <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ ($coursePostTest->status ?? 'draft') === 'published' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300' }}">
+                                            {{ ($coursePostTest->status ?? 'draft') === 'published' ? '🟢 Published' : '🟡 Draft' }}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">Status Post-Test</label>
+                                        <select name="post_test_status" class="w-full text-xs rounded-lg border-purple-200 dark:border-purple-800 bg-white dark:bg-gray-900 font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500">
+                                            <option value="draft" {{ ($coursePostTest->status ?? 'draft') === 'draft' ? 'selected' : '' }}>🟡 Draft (Non-aktif / Lock ON)</option>
+                                            <option value="published" {{ ($coursePostTest->status ?? 'draft') === 'published' ? 'selected' : '' }}>🟢 Published (Aktif)</option>
+                                        </select>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                        <div>
+                                            <label class="block text-[10px] font-semibold text-purple-700 dark:text-purple-300 mb-0.5">📅 Post-Test Buka</label>
+                                            <input type="datetime-local" name="post_test_available_at" value="{{ $coursePostTest->available_at ? $coursePostTest->available_at->format('Y-m-d\TH:i') : '' }}" class="w-full text-xs rounded-lg border-purple-200 dark:border-purple-800 bg-white dark:bg-gray-900 font-semibold text-gray-900 dark:text-white">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-semibold text-purple-700 dark:text-purple-300 mb-0.5">🔒 Post-Test Tutup</label>
+                                            <input type="datetime-local" name="post_test_expired_at" value="{{ $coursePostTest->expired_at ? $coursePostTest->expired_at->format('Y-m-d\TH:i') : '' }}" class="w-full text-xs rounded-lg border-purple-200 dark:border-purple-800 bg-white dark:bg-gray-900 font-semibold text-gray-900 dark:text-white">
+                                        </div>
+                                    </div>
                                 </div>
+                            </div>
+
+                            <!-- Row Shared Parameters -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
                                 <div>
                                     <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">Durasi (Menit)</label>
                                     <input type="number" name="duration_minutes" value="{{ $coursePreTest->duration_minutes ?? 30 }}" min="5" max="180" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-bold text-gray-900 dark:text-white">
@@ -359,26 +411,6 @@
                                 </div>
                             </div>
 
-                            <!-- Waktu Pelaksanaan (Buka & Tutup) -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-blue-700 dark:text-blue-300 mb-1">📅 Pre-Test Buka (Tanggal & Jam)</label>
-                                    <input type="datetime-local" name="pre_test_available_at" value="{{ $coursePreTest->available_at ? $coursePreTest->available_at->format('Y-m-d\TH:i') : '' }}" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-semibold text-gray-900 dark:text-white">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-blue-700 dark:text-blue-300 mb-1">🔒 Pre-Test Tutup (Tanggal & Jam)</label>
-                                    <input type="datetime-local" name="pre_test_expired_at" value="{{ $coursePreTest->expired_at ? $coursePreTest->expired_at->format('Y-m-d\TH:i') : '' }}" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-semibold text-gray-900 dark:text-white">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 mb-1">📅 Post-Test Buka (Tanggal & Jam)</label>
-                                    <input type="datetime-local" name="post_test_available_at" value="{{ $coursePostTest->available_at ? $coursePostTest->available_at->format('Y-m-d\TH:i') : '' }}" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-semibold text-gray-900 dark:text-white">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 mb-1">🔒 Post-Test Tutup (Tanggal & Jam)</label>
-                                    <input type="datetime-local" name="post_test_expired_at" value="{{ $coursePostTest->expired_at ? $coursePostTest->expired_at->format('Y-m-d\TH:i') : '' }}" class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 font-semibold text-gray-900 dark:text-white">
-                                </div>
-                            </div>
-
                             <!-- Wajibkan Pre-Test Gate Toggle -->
                             @php
                                 $isPretestRequiredGlobal = $course->meetings->where('is_pretest_required', true)->count() > 0;
@@ -396,6 +428,7 @@
                                     </div>
                                 </label>
                             </div>
+
                         </div>
 
                         <!-- SUBSECTION 2: SUMBER & PENETAPAN SOAL IDENTIK -->
@@ -492,6 +525,42 @@
                         <!-- Preview Accordion Drawer -->
                         <div x-show="showPreview" x-collapse class="mt-3 p-3 bg-gray-50 dark:bg-gray-900/60 rounded-xl space-y-2 border border-gray-200 dark:border-gray-700">
                             <h6 class="font-bold text-gray-800 dark:text-gray-200 text-xs pb-1 border-b border-gray-200 dark:border-gray-700">📋 Daftar {{ $coursePreTest->questions->count() }} Soal Aktif Terpasang:</h6>
+
+                            <!-- VISUAL BADGE BREAKDOWN DISTRIBUSI MODUL DALAM PREVIEW FORM ATAS -->
+                            @if(!empty($coursePreTest) && $coursePreTest->questions->count() > 0)
+                                @php
+                                    $topQbMap = \App\Models\QuestionBank::where('course_id', $course->id)
+                                        ->with('meeting')
+                                        ->get()
+                                        ->keyBy('question');
+
+                                    $topModuleDist = $coursePreTest->questions
+                                        ->groupBy(function($qItem) use ($topQbMap) {
+                                            $qb = $topQbMap[$qItem->question] ?? null;
+                                            return $qb?->meeting?->meeting_number ?? 'General';
+                                        })
+                                        ->sortKeys();
+                                @endphp
+                                @if($topModuleDist->count() > 0)
+                                    <div class="p-3 bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 rounded-xl space-y-2 mb-2">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-xs font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+                                                <span>📊 Breakdown Pemerataan Soal per Modul (Total {{ $coursePreTest->questions->count() }} Soal Identik)</span>
+                                            </span>
+                                            <span class="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold">Tersebar merata di {{ $topModuleDist->count() }} modul/pertemuan</span>
+                                        </div>
+                                        <div class="flex flex-wrap gap-1.5 pt-1 max-h-24 overflow-y-auto">
+                                            @foreach($topModuleDist as $mNum => $qs)
+                                                <span class="px-2 py-0.5 text-[11px] font-semibold bg-white dark:bg-gray-800 text-indigo-800 dark:text-indigo-300 rounded-md border border-indigo-200 dark:border-indigo-700 shadow-2xs flex items-center gap-1">
+                                                    <span class="font-bold">{{ $mNum === 'General' ? 'Umum' : 'Modul '.$mNum }}:</span>
+                                                    <span class="font-black text-indigo-600 dark:text-indigo-400">{{ $qs->count() }} soal</span>
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endif
+                            @endif
+
                             <div class="space-y-2 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
                                 @foreach($coursePreTest->questions as $idx => $qItem)
                                     <div class="p-2.5 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 text-xs">
@@ -1417,6 +1486,39 @@
                                                         <button type="button" @click="showManageModal = true" class="text-indigo-600 font-bold underline">⚙️ Kelola & Pilih Soal</button>
                                                     </div>
                                                 @else
+                                                    <!-- VISUAL BADGE BREAKDOWN DISTRIBUSI MODUL PER KUIS (SARAN 2) -->
+                                                    @php
+                                                        $quizQbMap = \App\Models\QuestionBank::where('course_id', $course->id)
+                                                            ->with('meeting')
+                                                            ->get()
+                                                            ->keyBy('question');
+
+                                                        $quizModuleDist = $quiz->questions
+                                                            ->groupBy(function($qItem) use ($quizQbMap) {
+                                                                $qb = $quizQbMap[$qItem->question] ?? null;
+                                                                return $qb?->meeting?->meeting_number ?? 'General';
+                                                            })
+                                                            ->sortKeys();
+                                                    @endphp
+                                                    @if($quizModuleDist->count() > 0)
+                                                        <div class="p-3.5 bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 rounded-xl space-y-2 mb-3">
+                                                            <div class="flex items-center justify-between">
+                                                                <span class="text-xs font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+                                                                    <span>📊 Breakdown Pemerataan Soal per Modul (Total {{ $quiz->questions->count() }} Soal)</span>
+                                                                </span>
+                                                                <span class="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold">Tersebar merata di {{ $quizModuleDist->count() }} modul/pertemuan</span>
+                                                            </div>
+                                                            <div class="flex flex-wrap gap-1.5 pt-1 max-h-28 overflow-y-auto">
+                                                                @foreach($quizModuleDist as $mNum => $qs)
+                                                                    <span class="px-2 py-0.5 text-[11px] font-semibold bg-white dark:bg-gray-800 text-indigo-800 dark:text-indigo-300 rounded-md border border-indigo-200 dark:border-indigo-700 shadow-2xs flex items-center gap-1">
+                                                                        <span class="font-bold">{{ $mNum === 'General' ? 'Umum' : 'Modul '.$mNum }}:</span>
+                                                                        <span class="font-black text-indigo-600 dark:text-indigo-400">{{ $qs->count() }} soal</span>
+                                                                    </span>
+                                                                @endforeach
+                                                            </div>
+                                                        </div>
+                                                    @endif
+
                                                     <div class="space-y-2">
                                                         @foreach($quiz->questions as $idx => $q)
                                                             <div class="p-3 bg-gray-50 dark:bg-gray-700/30 rounded-xl border border-gray-100 dark:border-gray-700 text-xs space-y-2">
