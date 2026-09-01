@@ -364,17 +364,45 @@
         };
 
         // Intercept link clicks for SPA Navigation
+        let lastLocationPath = window.location.pathname + window.location.search;
+
         document.body.addEventListener('click', function(e) {
             const link = e.target.closest('a[href]');
             if (!link) return;
 
             const href = link.getAttribute('href');
-            if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.hasAttribute('download') || link.getAttribute('target') === '_blank' || link.hasAttribute('data-no-spa')) {
+            if (!href || href.startsWith('javascript:') || link.hasAttribute('download') || link.getAttribute('target') === '_blank' || link.hasAttribute('data-no-spa')) {
+                return;
+            }
+
+            // Handle Anchor / Hash links (e.g. href="#test-section") directly with Smooth Scroll
+            if (href.startsWith('#')) {
+                e.preventDefault();
+                const targetId = href.substring(1);
+                if (!targetId) return;
+                const targetEl = document.getElementById(targetId);
+                if (targetEl) {
+                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    history.pushState(null, '', href);
+                }
                 return;
             }
 
             // Check if same origin
             if (link.origin === window.location.origin) {
+                const linkUrl = new URL(link.href, window.location.origin);
+                // If link points to current page with a hash (e.g. /student/dashboard#test-section)
+                if (linkUrl.pathname === window.location.pathname && linkUrl.hash) {
+                    e.preventDefault();
+                    const targetId = linkUrl.hash.substring(1);
+                    const targetEl = document.getElementById(targetId);
+                    if (targetEl) {
+                        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        history.pushState(null, '', linkUrl.hash);
+                    }
+                    return;
+                }
+
                 e.preventDefault();
                 window.loadSpaPage(link.href);
             }
@@ -382,6 +410,19 @@
 
         // Intercept browser back/forward buttons
         window.addEventListener('popstate', function(e) {
+            const currentPath = window.location.pathname + window.location.search;
+            if (currentPath === lastLocationPath) {
+                // Hash change on same page - smooth scroll to hash target if present
+                if (window.location.hash) {
+                    const targetId = window.location.hash.substring(1);
+                    const targetEl = document.getElementById(targetId);
+                    if (targetEl) {
+                        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }
+                return;
+            }
+            lastLocationPath = currentPath;
             window.loadSpaPage(window.location.href, false);
         });
 

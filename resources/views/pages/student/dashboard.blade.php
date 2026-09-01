@@ -139,7 +139,7 @@
     <!-- Aktivitas Pembelajaran Section -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Test Perlu Dikerjakan Card (Max 4 per page, max 20) -->
-        <div id="test-section" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-6 shadow-xs space-y-4 scroll-mt-6 flex flex-col justify-between"
+        <div id="test-section" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-6 shadow-xs space-y-4 scroll-mt-24 flex flex-col justify-between"
              x-data="{ page: 1, pageSize: 4, total: {{ $pendingTests->count() }} }">
             <div>
                 <div class="flex items-center justify-between mb-4">
