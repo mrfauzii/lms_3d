@@ -14,10 +14,7 @@ class ArAssetController extends Controller
     private function ensureAuth()
     {
         if (!Auth::check()) {
-            $dosen = User::where('role', 'dosen')->first();
-            if ($dosen) {
-                Auth::login($dosen);
-            }
+            abort(401, 'Silakan login terlebih dahulu.');
         }
     }
 

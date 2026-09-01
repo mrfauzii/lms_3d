@@ -11,8 +11,33 @@ use Illuminate\Support\Facades\Storage;
 
 class MaterialController extends Controller
 {
+    private function authorizeMeeting(CourseMeeting $meeting): void
+    {
+        if (!\Illuminate\Support\Facades\Auth::check()) {
+            abort(403);
+        }
+        $user = \Illuminate\Support\Facades\Auth::user();
+        $course = $meeting->course;
+        if (!$course || ($course->teacher_id !== $user->id && !$course->isTeacher($user))) {
+            abort(403, 'Anda tidak memiliki akses ke mata kuliah ini.');
+        }
+    }
+
+    private function authorizeMaterial(Material $material): void
+    {
+        if (!\Illuminate\Support\Facades\Auth::check()) {
+            abort(403);
+        }
+        $user = \Illuminate\Support\Facades\Auth::user();
+        $course = $material->meeting?->course;
+        if (!$course || ($course->teacher_id !== $user->id && !$course->isTeacher($user))) {
+            abort(403, 'Anda tidak memiliki akses ke materi mata kuliah ini.');
+        }
+    }
+
     public function store(Request $request, CourseMeeting $meeting)
     {
+        $this->authorizeMeeting($meeting);
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -53,6 +78,8 @@ class MaterialController extends Controller
 
     public function update(Request $request, Material $material)
     {
+        $this->authorizeMaterial($material);
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -81,6 +108,8 @@ class MaterialController extends Controller
 
     public function destroy(Material $material)
     {
+        $this->authorizeMaterial($material);
+
         if ($material->file_path && Storage::disk('public')->exists($material->file_path)) {
             Storage::disk('public')->delete($material->file_path);
         }
@@ -92,6 +121,8 @@ class MaterialController extends Controller
 
     public function attachAr(Request $request, Material $material)
     {
+        $this->authorizeMaterial($material);
+
         $request->validate([
             'ar_asset_id' => ['required', 'exists:ar_assets,id'],
         ]);
@@ -103,6 +134,8 @@ class MaterialController extends Controller
 
     public function detachAr(Material $material, ArAsset $arAsset)
     {
+        $this->authorizeMaterial($material);
+
         $material->arAssets()->detach($arAsset->id);
 
         return back()->with('success', 'AR Asset berhasil dilepas dari materi.');
@@ -110,6 +143,8 @@ class MaterialController extends Controller
 
     public function download(Material $material)
     {
+        $this->authorizeMaterial($material);
+
         if (!$material->file_path || !Storage::disk('public')->exists($material->file_path)) {
             return back()->with('error', 'File tidak ditemukan.');
         }

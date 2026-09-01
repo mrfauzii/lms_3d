@@ -12,21 +12,21 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        if (!Auth::check()) {
-            $dosen = User::where('role', 'dosen')->first();
-            if ($dosen) {
-                Auth::login($dosen);
-            }
+        $user = Auth::user();
+        if (!$user) {
+            abort(401, 'Silakan login terlebih dahulu.');
         }
 
-        $user = Auth::user();
-        $totalCourses = Course::count();
-        $courseIds = Course::pluck('id');
-        $totalStudents = User::whereHas('enrolledCourses', function ($query) use ($courseIds) {
-            $query->whereIn('courses.id', $courseIds);
+        $myCourseIds = $user->getAllTeachingCourseIds();
+        $myCoursesQuery = Course::whereIn('id', $myCourseIds);
+
+        $totalCourses = (clone $myCoursesQuery)->count();
+        $totalStudents = User::whereHas('enrolledCourses', function ($query) use ($myCourseIds) {
+            $query->whereIn('courses.id', $myCourseIds);
         })->count();
+
         $sharedArAssets = ArAsset::where('visibility', 'shared')->count();
-        $courses = Course::withCount('meetings')->latest()->take(5)->get();
+        $courses = (clone $myCoursesQuery)->withCount('meetings')->latest()->take(5)->get();
         $recentArAssets = ArAsset::where('user_id', $user->id)->latest()->take(4)->get();
 
         return view('pages.dosen.dashboard', [

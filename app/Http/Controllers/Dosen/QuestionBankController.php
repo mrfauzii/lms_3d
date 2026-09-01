@@ -19,14 +19,11 @@ class QuestionBankController extends Controller
     {
         $user = Auth::user();
         if (!$user) {
-            $user = User::where('role', 'dosen')->first();
-            if ($user) Auth::login($user);
+            abort(401, 'Silakan login terlebih dahulu.');
         }
 
         // Get courses where user is owner or co-teacher with question bank & meeting counts
-        $coTeachingIds = $user ? $user->coTeachingCourses()->pluck('courses.id')->toArray() : [];
-        $ownedIds = Course::where('teacher_id', $user ? $user->id : 0)->pluck('id')->toArray();
-        $allCourseIds = array_unique(array_merge($ownedIds, $coTeachingIds));
+        $allCourseIds = $user->getAllTeachingCourseIds();
 
         $coursesQuery = Course::with(['teacher'])
             ->withCount([
@@ -47,11 +44,11 @@ class QuestionBankController extends Controller
             $courses = collect();
         }
 
-        if ($courses->isEmpty()) {
-            $courses = $coursesQuery->get();
+        $selectedCourseId = $request->input('course_id');
+        if ($selectedCourseId && !in_array((int)$selectedCourseId, array_map('intval', $allCourseIds))) {
+            abort(403, 'Anda tidak memiliki akses ke mata kuliah ini.');
         }
 
-        $selectedCourseId = $request->input('course_id');
         $selectedType = $request->input('type');
         $selectedStatus = $request->input('status');
         $selectedCreatorId = $request->input('created_by');
@@ -60,7 +57,7 @@ class QuestionBankController extends Controller
 
         $selectedCourse = $selectedCourseId ? $courses->firstWhere('id', $selectedCourseId) : null;
 
-        $query = QuestionBank::with(['course', 'meeting', 'creator', 'reviewer']);
+        $query = QuestionBank::whereIn('course_id', $allCourseIds)->with(['course', 'meeting', 'creator', 'reviewer']);
 
         if ($selectedCourseId) {
             $query->where('course_id', $selectedCourseId);
@@ -93,19 +90,19 @@ class QuestionBankController extends Controller
         $questionBanks = $query->latest()->paginate(15)->withQueryString();
 
         // Get meetings for module filter
-        $meetingsQuery = \App\Models\CourseMeeting::with('course')->orderBy('meeting_number');
+        $meetingsQuery = \App\Models\CourseMeeting::whereIn('course_id', $allCourseIds)->with('course')->orderBy('meeting_number');
         if ($selectedCourseId) {
             $meetingsQuery->where('course_id', $selectedCourseId);
         }
         $meetings = $meetingsQuery->get();
 
         // Get available quizzes for "Salin ke Kuis" modal
-        $quizzes = Quiz::with('meeting.course')->withCount('attempts')->latest()->get();
+        $quizzes = Quiz::whereIn('course_id', $allCourseIds)->with('meeting.course')->withCount('attempts')->latest()->get();
 
         // Distinct creators for filter
-        $creators = User::whereIn('id', QuestionBank::whereNotNull('created_by')->pluck('created_by')->unique())->get();
+        $creators = User::whereIn('id', QuestionBank::whereIn('course_id', $allCourseIds)->whereNotNull('created_by')->pluck('created_by')->unique())->get();
 
-        $statsQuery = QuestionBank::query();
+        $statsQuery = QuestionBank::whereIn('course_id', $allCourseIds);
         if ($selectedCourseId) {
             $statsQuery->where('course_id', $selectedCourseId);
         }
@@ -185,6 +182,18 @@ class QuestionBankController extends Controller
         ));
     }
 
+    private function authorizeCourseAccess(int $courseId): void
+    {
+        if (!Auth::check()) {
+            abort(403);
+        }
+        $user = Auth::user();
+        $allCourseIds = array_map('intval', $user->getAllTeachingCourseIds());
+        if (!in_array((int)$courseId, $allCourseIds, true)) {
+            abort(403, 'Anda tidak memiliki akses ke mata kuliah ini.');
+        }
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -203,6 +212,8 @@ class QuestionBankController extends Controller
             'correct_answer' => ['nullable', 'string'],
             'correct_answers' => ['nullable', 'array'],
         ]);
+
+        $this->authorizeCourseAccess($validated['course_id']);
 
         $type = $validated['type'] ?? 'multiple_choice';
 
@@ -242,6 +253,8 @@ class QuestionBankController extends Controller
 
     public function update(Request $request, QuestionBank $questionBank)
     {
+        $this->authorizeCourseAccess($questionBank->course_id);
+
         $validated = $request->validate([
             'course_id' => ['required', 'exists:courses,id'],
             'course_meeting_id' => ['required', 'exists:course_meetings,id'],
@@ -297,6 +310,8 @@ class QuestionBankController extends Controller
 
     public function destroy(QuestionBank $questionBank)
     {
+        $this->authorizeCourseAccess($questionBank->course_id);
+
         $questionBank->delete();
 
         return back()->with('success', 'Soal berhasil dihapus dari Bank Soal.');
@@ -304,6 +319,8 @@ class QuestionBankController extends Controller
 
     public function review(Request $request, QuestionBank $questionBank)
     {
+        $this->authorizeCourseAccess($questionBank->course_id);
+
         $validated = $request->validate([
             'status' => ['required', 'in:approved,needs_review,draft,archived'],
             'review_notes' => ['nullable', 'string'],

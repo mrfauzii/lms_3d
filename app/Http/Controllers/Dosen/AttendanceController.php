@@ -13,6 +13,10 @@ class AttendanceController extends Controller
 {
     public function store(Request $request, CourseMeeting $meeting)
     {
+        if (!\Illuminate\Support\Facades\Auth::check() || !$meeting->course->isTeacher(\Illuminate\Support\Facades\Auth::user())) {
+            abort(403, 'Anda tidak memiliki akses ke presensi mata kuliah ini.');
+        }
+
         $session = AttendanceSession::firstOrCreate(
             ['course_meeting_id' => $meeting->id],
             [
@@ -45,6 +49,11 @@ class AttendanceController extends Controller
 
     public function toggle(AttendanceSession $session)
     {
+        $meeting = $session->meeting;
+        if (!\Illuminate\Support\Facades\Auth::check() || !$meeting?->course->isTeacher(\Illuminate\Support\Facades\Auth::user())) {
+            abort(403, 'Anda tidak memiliki akses ke presensi mata kuliah ini.');
+        }
+
         $session->is_open = !$session->is_open;
         if ($session->is_open) {
             $session->opened_at = now();
@@ -60,6 +69,11 @@ class AttendanceController extends Controller
 
     public function updateRecord(Request $request, AttendanceRecord $record)
     {
+        $meeting = $record->session?->meeting;
+        if (!\Illuminate\Support\Facades\Auth::check() || !$meeting?->course->isTeacher(\Illuminate\Support\Facades\Auth::user())) {
+            abort(403, 'Anda tidak memiliki akses ke presensi mata kuliah ini.');
+        }
+
         $validated = $request->validate([
             'status' => ['required', 'in:hadir,izin,sakit,alpha'],
             'notes' => ['nullable', 'string'],

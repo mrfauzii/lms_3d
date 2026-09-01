@@ -18,10 +18,7 @@ class CourseController extends Controller
     private function ensureAuth()
     {
         if (!Auth::check()) {
-            $dosen = User::where('role', 'dosen')->first();
-            if ($dosen) {
-                Auth::login($dosen);
-            }
+            abort(401, 'Silakan login terlebih dahulu.');
         }
     }
 
@@ -32,9 +29,7 @@ class CourseController extends Controller
         $user = Auth::user();
 
         // Get IDs of courses this dosen owns OR co-teaches
-        $coTeachingIds = $user->coTeachingCourses()->pluck('courses.id')->toArray();
-        $ownedIds = Course::where('teacher_id', $user->id)->pluck('id')->toArray();
-        $allCourseIds = array_unique(array_merge($ownedIds, $coTeachingIds));
+        $allCourseIds = $user->getAllTeachingCourseIds();
 
         $query = Course::whereIn('id', $allCourseIds);
 
@@ -169,6 +164,10 @@ class CourseController extends Controller
     {
         $this->ensureAuth();
         $this->authorizeCourse($course);
+
+        if ($course->teacher_id !== Auth::id()) {
+            return back()->with('error', 'Hanya koordinator/pemilik mata kuliah yang dapat menghapus mata kuliah ini.');
+        }
 
         $course->delete();
 

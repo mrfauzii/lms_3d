@@ -12,7 +12,7 @@ class CourseTeacher extends Model
     protected $fillable = [
         'course_id',
         'user_id',
-        'role', // koordinator, co_teacher, asisten
+        'role', // koordinator, anggota
         'permissions',
     ];
 
@@ -53,11 +53,19 @@ class CourseTeacher extends Model
     }
 
     /**
-     * Check if this teacher is a co-teacher.
+     * Check if this teacher is a team member (anggota).
+     */
+    public function isAnggota(): bool
+    {
+        return $this->role === 'anggota' || $this->role === 'co_teacher' || $this->role === 'asisten';
+    }
+
+    /**
+     * Legacy alias for backward compatibility.
      */
     public function isCoTeacher(): bool
     {
-        return $this->role === 'co_teacher';
+        return $this->isAnggota();
     }
 
     /**
@@ -80,23 +88,17 @@ class CourseTeacher extends Model
                 'grade_quiz' => true,
                 'review_questions' => true,
             ],
-            'co_teacher' => [
+            'anggota', 'co_teacher', 'asisten' => [
                 'manage_bank' => true,
                 'manage_quiz' => true,
                 'grade_quiz' => true,
                 'review_questions' => true,
             ],
-            'asisten' => [
-                'manage_bank' => true,
-                'manage_quiz' => false,
-                'grade_quiz' => false,
-                'review_questions' => false,
-            ],
             default => [
-                'manage_bank' => false,
-                'manage_quiz' => false,
-                'grade_quiz' => false,
-                'review_questions' => false,
+                'manage_bank' => true,
+                'manage_quiz' => true,
+                'grade_quiz' => true,
+                'review_questions' => true,
             ],
         };
     }

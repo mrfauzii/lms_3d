@@ -13,8 +13,33 @@ use Illuminate\Http\Request;
 
 class QuizController extends Controller
 {
+    private function authorizeMeeting(CourseMeeting $meeting): void
+    {
+        if (!\Illuminate\Support\Facades\Auth::check()) {
+            abort(403);
+        }
+        $user = \Illuminate\Support\Facades\Auth::user();
+        $course = $meeting->course;
+        if (!$course || ($course->teacher_id !== $user->id && !$course->isTeacher($user))) {
+            abort(403, 'Anda tidak memiliki akses ke mata kuliah ini.');
+        }
+    }
+
+    private function authorizeQuiz(Quiz $quiz): void
+    {
+        if (!\Illuminate\Support\Facades\Auth::check()) {
+            abort(403);
+        }
+        $user = \Illuminate\Support\Facades\Auth::user();
+        $course = $quiz->course ?? $quiz->meeting?->course;
+        if (!$course || ($course->teacher_id !== $user->id && !$course->isTeacher($user))) {
+            abort(403, 'Anda tidak memiliki akses ke kuis mata kuliah ini.');
+        }
+    }
+
     public function store(Request $request, CourseMeeting $meeting)
     {
+        $this->authorizeMeeting($meeting);
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -250,6 +275,8 @@ class QuizController extends Controller
 
     public function update(Request $request, Quiz $quiz)
     {
+        $this->authorizeQuiz($quiz);
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -287,6 +314,8 @@ class QuizController extends Controller
 
     public function destroy(Quiz $quiz)
     {
+        $this->authorizeQuiz($quiz);
+
         $quiz->delete();
 
         return back()->with('success', 'Kuis berhasil dihapus.');
@@ -294,6 +323,8 @@ class QuizController extends Controller
 
     public function syncQuestions(Request $request, Quiz $quiz)
     {
+        $this->authorizeQuiz($quiz);
+
         $quiz->questions()->delete();
 
         $meeting = $quiz->meeting;

@@ -12,8 +12,33 @@ use App\Models\AssignmentSubmission;
 
 class AssignmentController extends Controller
 {
+    private function authorizeMeeting(CourseMeeting $meeting): void
+    {
+        if (!\Illuminate\Support\Facades\Auth::check()) {
+            abort(403);
+        }
+        $user = \Illuminate\Support\Facades\Auth::user();
+        $course = $meeting->course;
+        if (!$course || ($course->teacher_id !== $user->id && !$course->isTeacher($user))) {
+            abort(403, 'Anda tidak memiliki akses ke mata kuliah ini.');
+        }
+    }
+
+    private function authorizeAssignment(Assignment $assignment): void
+    {
+        if (!\Illuminate\Support\Facades\Auth::check()) {
+            abort(403);
+        }
+        $user = \Illuminate\Support\Facades\Auth::user();
+        $course = $assignment->meeting?->course;
+        if (!$course || ($course->teacher_id !== $user->id && !$course->isTeacher($user))) {
+            abort(403, 'Anda tidak memiliki akses ke tugas mata kuliah ini.');
+        }
+    }
+
     public function store(Request $request, CourseMeeting $meeting)
     {
+        $this->authorizeMeeting($meeting);
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'instructions' => ['nullable', 'string'],
@@ -48,6 +73,8 @@ class AssignmentController extends Controller
 
     public function update(Request $request, Assignment $assignment)
     {
+        $this->authorizeAssignment($assignment);
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'instructions' => ['nullable', 'string'],
@@ -78,6 +105,8 @@ class AssignmentController extends Controller
 
     public function destroy(Assignment $assignment)
     {
+        $this->authorizeAssignment($assignment);
+
         if ($assignment->file_path && Storage::disk('public')->exists($assignment->file_path)) {
             Storage::disk('public')->delete($assignment->file_path);
         }
@@ -89,6 +118,8 @@ class AssignmentController extends Controller
 
     public function download(Assignment $assignment)
     {
+        $this->authorizeAssignment($assignment);
+
         if (!$assignment->file_path || !Storage::disk('public')->exists($assignment->file_path)) {
             return back()->with('error', 'File tidak ditemukan.');
         }
@@ -104,6 +135,10 @@ class AssignmentController extends Controller
 
     public function gradeSubmission(Request $request, AssignmentSubmission $submission)
     {
+        if ($submission->assignment) {
+            $this->authorizeAssignment($submission->assignment);
+        }
+
         $maxScore = $submission->assignment->max_score ?? 100;
 
         $validated = $request->validate([
@@ -119,6 +154,10 @@ class AssignmentController extends Controller
 
     public function downloadSubmission(AssignmentSubmission $submission)
     {
+        if ($submission->assignment) {
+            $this->authorizeAssignment($submission->assignment);
+        }
+
         if (!$submission->file_path || !Storage::disk('public')->exists($submission->file_path)) {
             return back()->with('error', 'File pengumpulan mahasiswa tidak ditemukan.');
         }

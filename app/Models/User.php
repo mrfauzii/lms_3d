@@ -97,6 +97,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Get all course IDs where this user is either owner or co-teacher.
+     */
+    public function getAllTeachingCourseIds(): array
+    {
+        $coTeachingIds = $this->coTeachingCourses()->pluck('courses.id')->toArray();
+        $ownedIds = Course::where('teacher_id', $this->id)->pluck('id')->toArray();
+        return array_values(array_unique(array_merge($ownedIds, $coTeachingIds)));
+    }
+
+    /**
      * Get questions created by this user in the question bank.
      */
     public function createdQuestions()

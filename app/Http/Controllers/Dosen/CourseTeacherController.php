@@ -16,7 +16,7 @@ class CourseTeacherController extends Controller
      */
     public function index(Course $course)
     {
-        $this->authorizeCourseOwner($course);
+        $this->authorizeCourseTeacher($course);
 
         $course->load(['teacher', 'courseTeachers.user']);
 
@@ -67,8 +67,10 @@ class CourseTeacherController extends Controller
 
         $validated = $request->validate([
             'user_id' => ['required', 'exists:users,id'],
-            'role' => ['required', 'in:koordinator,co_teacher,asisten'],
+            'role' => ['nullable', 'string', 'in:anggota,co_teacher,asisten,koordinator'],
         ]);
+
+        $role = $validated['role'] ?? 'anggota';
 
         // Ensure user is a dosen
         $user = User::findOrFail($validated['user_id']);
@@ -87,19 +89,19 @@ class CourseTeacherController extends Controller
 
         // Don't allow adding the course owner as co-teacher
         if ($course->teacher_id == $validated['user_id']) {
-            return back()->with('error', 'Pemilik mata kuliah tidak perlu ditambahkan sebagai co-teacher.');
+            return back()->with('error', 'Koordinator/Pemilik mata kuliah tidak perlu ditambahkan kembali sebagai anggota.');
         }
 
-        $permissions = CourseTeacher::getDefaultPermissions($validated['role']);
+        $permissions = CourseTeacher::getDefaultPermissions($role);
 
         CourseTeacher::create([
             'course_id' => $course->id,
             'user_id' => $validated['user_id'],
-            'role' => $validated['role'],
+            'role' => $role,
             'permissions' => $permissions,
         ]);
 
-        return back()->with('success', "Dosen {$user->name} berhasil ditambahkan sebagai " . ucfirst(str_replace('_', ' ', $validated['role'])) . '!');
+        return back()->with('success', "Dosen {$user->name} berhasil ditambahkan sebagai Anggota Tim Pengajar!");
     }
 
     /**
@@ -110,11 +112,12 @@ class CourseTeacherController extends Controller
         $this->authorizeCourseOwner($courseTeacher->course);
 
         $validated = $request->validate([
-            'role' => ['required', 'in:koordinator,co_teacher,asisten'],
+            'role' => ['nullable', 'string', 'in:anggota,co_teacher,asisten,koordinator'],
             'permissions' => ['nullable', 'array'],
         ]);
 
-        $permissions = $validated['permissions'] ?? CourseTeacher::getDefaultPermissions($validated['role']);
+        $role = $validated['role'] ?? 'anggota';
+        $permissions = $validated['permissions'] ?? CourseTeacher::getDefaultPermissions($role);
 
         // Normalize checkbox values to boolean
         $normalizedPermissions = [];
@@ -123,11 +126,11 @@ class CourseTeacherController extends Controller
         }
 
         $courseTeacher->update([
-            'role' => $validated['role'],
+            'role' => $role,
             'permissions' => $normalizedPermissions,
         ]);
 
-        return back()->with('success', "Role dan permission untuk {$courseTeacher->user->name} berhasil diperbarui!");
+        return back()->with('success', "Hak akses/permission untuk Anggota {$courseTeacher->user->name} berhasil diperbarui!");
     }
 
     /**
@@ -144,12 +147,31 @@ class CourseTeacherController extends Controller
     }
 
     /**
-     * Only the course owner can manage the team.
+     * Allow any teacher (owner or team member) to view the team page.
+     */
+    private function authorizeCourseTeacher(Course $course): void
+    {
+        if (!Auth::check()) {
+            abort(403);
+        }
+
+        $user = Auth::user();
+        if ($user->role === 'mahasiswa') {
+            abort(403, 'Anda tidak memiliki akses.');
+        }
+
+        if ($course->teacher_id !== $user->id && !$course->isTeacher($user)) {
+            abort(403, 'Anda tidak memiliki akses ke tim pengajar mata kuliah ini.');
+        }
+    }
+
+    /**
+     * Only the course owner/koordinator can manage (invite, edit, delete) the team.
      */
     private function authorizeCourseOwner(Course $course): void
     {
         if (!Auth::check() || Auth::id() !== $course->teacher_id) {
-            abort(403, 'Hanya pemilik/koordinator mata kuliah yang dapat mengelola tim dosen.');
+            abort(403, 'Hanya koordinator mata kuliah yang dapat mengelola (tambah/edit/hapus) tim dosen.');
         }
     }
 }
