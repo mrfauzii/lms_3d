@@ -44,8 +44,10 @@ Route::get('/deploy-db', function () {
     } catch (\Throwable $e) {
         return response()->json([
             'status' => 'error',
-            'message' => $e->getMessage()
-        ], 500);
+            'error_message' => $e->getMessage(),
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+        ], 200);
     }
 });
 
