@@ -70,9 +70,8 @@ class Quiz extends Model
     {
         return match ($this->type) {
             'pre_test' => 'Pre-Test',
-            'modul_test' => 'Modul Test',
             'post_test' => 'Post-Test',
-            default => ucfirst(str_replace('_', ' ', $this->type ?? 'test')),
+            default => 'Modul Test',
         };
     }
 

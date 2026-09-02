@@ -48,7 +48,7 @@
             <tbody class="divide-y divide-gray-100 dark:divide-gray-700/60">
                 <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-750">
                     <th class="py-2.5 px-4 text-left font-bold text-rose-800 dark:text-rose-300 w-36 bg-gray-50/80 dark:bg-gray-700/50 border-r border-gray-100 dark:border-gray-700">Started on</th>
-                    <td class="py-2.5 px-4 text-gray-900 dark:text-white font-medium">{{ $started ? $started->format('l, d F Y, h:i A') : '-' }}</td>
+                    <td class="py-2.5 px-4 text-gray-900 dark:text-white font-medium">{{ $started ? $started->format('l, d F Y, H:i WIB') : '-' }}</td>
                 </tr>
                 <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-750">
                     <th class="py-2.5 px-4 text-left font-bold text-rose-800 dark:text-rose-300 w-36 bg-gray-50/80 dark:bg-gray-700/50 border-r border-gray-100 dark:border-gray-700">State</th>
@@ -62,7 +62,7 @@
                 </tr>
                 <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-750">
                     <th class="py-2.5 px-4 text-left font-bold text-rose-800 dark:text-rose-300 w-36 bg-gray-50/80 dark:bg-gray-700/50 border-r border-gray-100 dark:border-gray-700">Completed on</th>
-                    <td class="py-2.5 px-4 text-gray-900 dark:text-white font-medium">{{ $completed ? $completed->format('l, d F Y, h:i A') : '-' }}</td>
+                    <td class="py-2.5 px-4 text-gray-900 dark:text-white font-medium">{{ $completed ? $completed->format('l, d F Y, H:i WIB') : '-' }}</td>
                 </tr>
                 <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-750">
                     <th class="py-2.5 px-4 text-left font-bold text-rose-800 dark:text-rose-300 w-36 bg-gray-50/80 dark:bg-gray-700/50 border-r border-gray-100 dark:border-gray-700">Time taken</th>

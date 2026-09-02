@@ -52,8 +52,8 @@
          x-init="startTimer()">
         <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-                <span class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider {{ $quiz->type === 'pre_test' ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300' : 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300' }} rounded-lg">
-                    {{ $quiz->type === 'pre_test' ? 'Pre-Test' : 'Post-Test' }}
+                <span class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider {{ $quiz->type === 'pre_test' ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300' : ($quiz->type === 'post_test' ? 'bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300' : 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300') }} rounded-lg">
+                    {{ $quiz->type_label }}
                 </span>
                 <span class="text-xs text-gray-500 dark:text-gray-400">• {{ $course->name }}</span>
             </div>
@@ -81,7 +81,7 @@
                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
             </div>
             <h2 class="text-xl font-bold text-gray-900 dark:text-white">
-                ✓ {{ $quiz->type === 'pre_test' ? 'Pre-Test Selesai' : 'Post-Test Selesai' }}
+                ✓ {{ $quiz->type_label }} Selesai
             </h2>
             <p class="text-xs text-gray-500 dark:text-gray-400 max-w-md mx-auto">
                 Kamu telah menyelesaikan evaluasi kuis ini.

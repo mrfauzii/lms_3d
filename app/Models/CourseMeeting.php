@@ -184,7 +184,7 @@ class CourseMeeting extends Model
             ];
         }
 
-        // 5. Other Quizzes (Post-Test, Quiz, UTS, UAS)
+        // 5. Other Quizzes (Post-Test, Modul Test)
         $otherQuizzes = $allQuizzes->where('type', '!=', 'pre_test');
         foreach ($otherQuizzes as $qItem) {
             $totalItems++;
@@ -193,10 +193,7 @@ class CourseMeeting extends Model
 
             $qPrefix = match($qItem->type) {
                 'post_test' => 'Post-Test: ',
-                'quiz' => 'Kuis: ',
-                'uts' => 'UTS: ',
-                'uas' => 'UAS: ',
-                default => 'Evaluasi: ',
+                default => 'Modul Test: ',
             };
 
             $items[] = [
