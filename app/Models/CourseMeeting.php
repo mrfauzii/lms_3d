@@ -57,6 +57,17 @@ class CourseMeeting extends Model
     }
 
     /**
+     * Get clean title without duplicate "Pertemuan X:" prefix
+     */
+    public function getCleanTitleAttribute(): string
+    {
+        if (empty($this->title)) {
+            return "Topik & Pembahasan Ke-{$this->meeting_number}";
+        }
+        return trim(preg_replace('/^Pertemuan\s+\d+:\s*/i', '', $this->title));
+    }
+
+    /**
      * Check if meeting is unlocked for a given student
      */
     public function isUnlockedFor(?User $student): bool

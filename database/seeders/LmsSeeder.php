@@ -172,7 +172,7 @@ class LmsSeeder extends Seeder
                         4 => 'Prinsip Piston & Kinematika Engkol',
                     ];
 
-                    $meetingTitle = $titleMap[$m] ?? "Pertemuan {$m}: Topik & Pembahasan Ke-{$m}";
+                    $meetingTitle = $titleMap[$m] ?? "Topik & Pembahasan Ke-{$m}";
 
                     $meeting = CourseMeeting::create([
                         'course_id' => $course->id,
