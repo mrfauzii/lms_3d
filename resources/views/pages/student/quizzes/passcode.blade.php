@@ -27,7 +27,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('student.quizzes.show', $quiz) }}" class="space-y-4">
+        <form method="POST" action="{{ route('student.quizzes.verify-passcode', $quiz) }}" class="space-y-4">
             @csrf
             <div>
                 <input type="password" name="passcode" required autofocus placeholder="Masukkan Kata Sandi Kuis..." class="w-full px-4 py-3 text-center bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-bold text-gray-900 dark:text-white tracking-widest focus:ring-indigo-500 focus:border-indigo-500">

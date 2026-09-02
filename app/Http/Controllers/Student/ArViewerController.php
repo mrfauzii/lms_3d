@@ -89,6 +89,19 @@ class ArViewerController extends Controller
         $student = Auth::user();
         $arAssetId = $request->query('ar_asset_id');
 
+        if ($arAssetId) {
+            $arAsset = ArAsset::find($arAssetId);
+            if ($arAsset) {
+                $hasAccess = ($arAsset->visibility === 'shared') || $arAsset->materials()->whereHas('meeting.course.students', function ($q) use ($student) {
+                    $q->where('users.id', $student->id);
+                })->exists();
+
+                if (!$hasAccess) {
+                    abort(403, 'Anda tidak memiliki akses ke AR Asset ini.');
+                }
+            }
+        }
+
         if ($student && $arAssetId) {
             \App\Models\ArAssetView::firstOrCreate([
                 'user_id' => $student->id,

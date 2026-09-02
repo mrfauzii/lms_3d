@@ -88,7 +88,8 @@ Route::middleware(['web', 'role:mahasiswa'])->prefix('student')->name('student.'
     Route::get('/materials/{material}/download', [StudentMeetingController::class, 'downloadMaterial'])->name('materials.download');
 
     // Quizzes (Pre-Test & Post-Test, UTS, UAS, Quiz)
-    Route::match(['get', 'post'], '/quizzes/{quiz}', [StudentQuizController::class, 'show'])->name('quizzes.show');
+    Route::get('/quizzes/{quiz}', [StudentQuizController::class, 'show'])->name('quizzes.show');
+    Route::post('/quizzes/{quiz}/passcode', [StudentQuizController::class, 'verifyPasscode'])->name('quizzes.verify-passcode');
     Route::post('/quizzes/{quiz}/auto-save', [StudentQuizController::class, 'autoSave'])->name('quizzes.auto-save');
     Route::post('/quizzes/{quiz}/submit', [StudentQuizController::class, 'submit'])->name('quizzes.submit');
     Route::get('/quizzes/{quiz}/review/{attempt?}', [StudentQuizController::class, 'review'])->name('quizzes.review');

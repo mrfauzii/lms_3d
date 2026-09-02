@@ -638,6 +638,8 @@ class QuizController extends Controller
             'correct_answer' => $correctAnswers[0] ?? 'a',
         ]);
 
+        $this->syncChildPostTests($quiz);
+
         return back()->with('success', 'Soal kuis (' . strtoupper(str_replace('_', ' ', $type)) . ') berhasil ditambahkan!');
     }
 
@@ -722,12 +724,18 @@ class QuizController extends Controller
             'correct_answer' => $correctAnswers[0] ?? 'a',
         ]);
 
+        $this->syncChildPostTests($question->quiz);
+
         return back()->with('success', 'Soal kuis berhasil diperbarui!');
     }
 
     public function destroyQuestion(QuizQuestion $question)
     {
+        $quiz = $question->quiz;
         $question->delete();
+        if ($quiz) {
+            $this->syncChildPostTests($quiz);
+        }
 
         return back()->with('success', 'Soal berhasil dihapus.');
     }
@@ -919,6 +927,7 @@ class QuizController extends Controller
         ]);
 
         $importedCount = $this->parseAndImportFile($request->file('file'), $quiz);
+        $this->syncChildPostTests($quiz);
 
         return back()->with('success', "Berhasil mengimpor {$importedCount} soal ke kuis!");
     }
@@ -1035,6 +1044,18 @@ class QuizController extends Controller
         }
 
         $avgStr = round($targetTotal / $count, 1);
+        $this->syncChildPostTests($quiz);
+
         return back()->with('success', "Berhasil meratakan bobot {$count} soal menjadi Total Nilai Maksimum {$targetTotal} Poin (Rata-rata ~{$avgStr} poin per soal)!");
+    }
+
+    private function syncChildPostTests(Quiz $quiz): void
+    {
+        if ($quiz->type === 'pre_test') {
+            $childPostTests = Quiz::where('parent_quiz_id', $quiz->id)->get();
+            foreach ($childPostTests as $postTest) {
+                $postTest->syncQuestionsFromParent();
+            }
+        }
     }
 }

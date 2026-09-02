@@ -72,47 +72,18 @@ class QuizQuestion extends Model
     }
 
     /**
-     * Auto-evaluate user answer.
-     * Returns true if correct, false if wrong, null if requires manual grading (essay).
+     * Auto-evaluate user answer (Strictly single_choice / pilihan ganda).
+     * Returns true if correct, false if wrong.
      */
-    public function evaluateAnswer($userAnswer): ?bool
+    public function evaluateAnswer($userAnswer): bool
     {
-        $type = $this->type ?? 'single_choice';
-
-        if ($type === 'essay') {
-            return null; // Needs manual teacher grading
-        }
-
         $corrects = array_map(fn($v) => strtolower(trim((string)$v)), $this->formatted_correct_answers);
 
         if (empty($userAnswer) && $userAnswer !== '0') {
             return false;
         }
 
-        switch ($type) {
-            case 'single_choice':
-            case 'true_false':
-                $ans = strtolower(trim((string)$userAnswer));
-                return in_array($ans, $corrects, true);
-
-            case 'multiple_choice':
-                $ansList = is_array($userAnswer) ? array_map(fn($v) => strtolower(trim((string)$v)), $userAnswer) : [strtolower(trim((string)$userAnswer))];
-                sort($ansList);
-                sort($corrects);
-                return $ansList === $corrects;
-
-            case 'short_answer':
-                $ans = strtolower(trim((string)$userAnswer));
-                foreach ($corrects as $correct) {
-                    if ($ans === $correct) {
-                        return true;
-                    }
-                }
-                return false;
-
-            default:
-                $ans = strtolower(trim((string)$userAnswer));
-                return in_array($ans, $corrects, true);
-        }
+        $ans = strtolower(trim((string) (is_array($userAnswer) ? ($userAnswer[0] ?? '') : $userAnswer)));
+        return in_array($ans, $corrects, true);
     }
 }

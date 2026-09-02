@@ -39,21 +39,13 @@ class QuizController extends Controller
         }
 
         // Passcode verification
-        if ($quiz->passcode) {
-            $submittedPasscode = $request->input('passcode') ?? session("quiz_passcode_{$quiz->id}");
-            if ($submittedPasscode === $quiz->passcode) {
-                session(["quiz_passcode_{$quiz->id}" => $quiz->passcode]);
-            } else {
-                if ($request->isMethod('post')) {
-                    return back()->with('error', 'Kata sandi kuis salah. Silakan minta kata sandi ke dosen.');
-                }
-                return view('pages.student.quizzes.passcode', [
-                    'title' => 'Verifikasi Kata Sandi Kuis',
-                    'quiz' => $quiz,
-                    'meeting' => $meeting,
-                    'course' => $course,
-                ]);
-            }
+        if ($quiz->passcode && session("quiz_passcode_{$quiz->id}") !== $quiz->passcode) {
+            return view('pages.student.quizzes.passcode', [
+                'title' => 'Verifikasi Kata Sandi Kuis',
+                'quiz' => $quiz,
+                'meeting' => $meeting,
+                'course' => $course,
+            ]);
         }
 
         $quiz->load('questions');
@@ -204,29 +196,24 @@ class QuizController extends Controller
 
         $totalEarnedWeight = 0;
         $totalMaxWeight = 0;
-        $hasEssay = false;
 
         foreach ($quiz->questions as $question) {
             $totalMaxWeight += $question->weight;
             $userAns = $userAnswers[$question->id] ?? null;
 
-            $eval = $question->evaluateAnswer($userAns);
-            if ($eval === true) {
+            if ($question->evaluateAnswer($userAns) === true) {
                 $totalEarnedWeight += $question->weight;
-            } elseif ($eval === null) {
-                $hasEssay = true;
             }
         }
 
         $finalScore = $totalMaxWeight > 0 ? round(($totalEarnedWeight / $totalMaxWeight) * 100, 1) : 0;
-        $status = $hasEssay ? 'needs_grading' : 'completed';
 
         $attempt->update([
             'score' => $finalScore,
             'user_answers' => $userAnswers,
-            'needs_manual_grading' => $hasEssay,
+            'needs_manual_grading' => false,
             'tab_switch_count' => $tabSwitchCount,
-            'status' => $status,
+            'status' => 'completed',
             'completed_at' => now(),
         ]);
 
@@ -237,10 +224,6 @@ class QuizController extends Controller
         $message = $customMessage ?: (($quiz->type === 'pre_test')
             ? '✓ Pre-Test selesai! Materi pertemuan sudah dapat diakses.'
             : '✓ Post-Test selesai!');
-
-        if ($hasEssay && !$customMessage) {
-            $message .= ' Jawaban esai Anda tersimpan dan menunggu penilaian dosen.';
-        }
 
         return redirect()->route('student.quizzes.review', [$quiz, $attempt->id])
             ->with('success', $message);
@@ -268,5 +251,24 @@ class QuizController extends Controller
             'meeting' => $meeting,
             'course' => $course,
         ]);
+    }
+
+    public function verifyPasscode(Request $request, Quiz $quiz)
+    {
+        $student = Auth::user();
+        $meeting = $quiz->meeting;
+        $course = $quiz->course ?: $meeting?->course;
+
+        if (!$course || !$student->enrolledCourses()->where('courses.id', $course->id)->exists()) {
+            abort(403, 'Anda belum terdaftar pada course ini.');
+        }
+
+        $passcode = $request->input('passcode');
+        if ($quiz->passcode && $passcode === $quiz->passcode) {
+            session(["quiz_passcode_{$quiz->id}" => $quiz->passcode]);
+            return redirect()->route('student.quizzes.show', $quiz);
+        }
+
+        return back()->with('error', 'Kata sandi kuis salah. Silakan minta kata sandi ke dosen.');
     }
 }

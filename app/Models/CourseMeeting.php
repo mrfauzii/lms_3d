@@ -68,12 +68,19 @@ class CourseMeeting extends Model
     }
 
     /**
-     * Check if meeting is unlocked for a given student
+     * Check if meeting is unlocked for a given student.
+     * Only Pertemuan 1 requires Pre-Test completion if pre-test exists/required.
+     * Pertemuan 2-16 can always be directly accessed.
      */
     public function isUnlockedFor(?User $student): bool
     {
         if (!$student) {
             return false;
+        }
+
+        // Pertemuan 2-16 selalu dapat diakses langsung
+        if ($this->meeting_number > 1) {
+            return true;
         }
 
         if (!$this->is_pretest_required) {
@@ -88,7 +95,7 @@ class CourseMeeting extends Model
 
         return QuizAttempt::where('user_id', $student->id)
             ->where('quiz_id', $preTest->id)
-            ->where('status', 'completed')
+            ->whereIn('status', ['completed', 'needs_grading'])
             ->exists();
     }
 
