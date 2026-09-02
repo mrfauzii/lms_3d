@@ -32,21 +32,23 @@ use App\Http\Controllers\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Admin\ArAssetController as AdminArAssetController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 
-// Route rahasia untuk mengisi database Aiven saat pertama kali deploy
-Route::get('/deploy-db', function () {
+// Route untuk meng-import data asli dari localhost (lms_database.sql) ke Aiven
+Route::get('/import-sql', function () {
     try {
-        \Illuminate\Support\Facades\Artisan::call('migrate:fresh', ['--seed' => true, '--force' => true]);
+        $sqlPath = base_path('lms_database.sql');
+        if (!file_exists($sqlPath)) {
+            return response()->json(['status' => 'error', 'message' => 'File lms_database.sql tidak ditemukan.'], 404);
+        }
+        $sql = file_get_contents($sqlPath);
+        \Illuminate\Support\Facades\DB::unprepared($sql);
         return response()->json([
             'status' => 'success',
-            'message' => 'Database Aiven berhasil di-migrate & di-seed!',
-            'output' => \Illuminate\Support\Facades\Artisan::output()
+            'message' => 'Database lokal asli (lms_database.sql) berhasil di-import sempurna ke Aiven.io!'
         ]);
     } catch (\Throwable $e) {
         return response()->json([
             'status' => 'error',
-            'error_message' => $e->getMessage(),
-            'file' => $e->getFile(),
-            'line' => $e->getLine(),
+            'error_message' => $e->getMessage()
         ], 200);
     }
 });

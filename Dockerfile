@@ -35,6 +35,9 @@ RUN composer install --optimize-autoloader --no-dev
 # Build Vite assets
 RUN npm install && npm run build
 
+# Production caching for speed optimization
+RUN php artisan config:cache && php artisan route:cache && php artisan view:cache || true
+
 # Storage & permissions
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 RUN php artisan storage:link || true
