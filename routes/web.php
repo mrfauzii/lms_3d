@@ -32,6 +32,23 @@ use App\Http\Controllers\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Admin\ArAssetController as AdminArAssetController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 
+// Route rahasia untuk mengisi database Aiven saat pertama kali deploy
+Route::get('/deploy-db', function () {
+    try {
+        \Illuminate\Support\Facades\Artisan::call('migrate:fresh', ['--seed' => true, '--force' => true]);
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Database Aiven berhasil di-migrate & di-seed!',
+            'output' => \Illuminate\Support\Facades\Artisan::output()
+        ]);
+    } catch (\Throwable $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => $e->getMessage()
+        ], 500);
+    }
+});
+
 // Redirect root to dashboard based on role or to signin
 Route::get('/', function () {
     if (!Auth::check()) {
