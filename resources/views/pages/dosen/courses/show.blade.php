@@ -603,7 +603,7 @@
                                 P{{ $meeting->meeting_number }}
                             </div>
                             <div>
-                                <h3 class="font-bold text-gray-900 dark:text-white text-base">Pertemuan {{ $meeting->meeting_number }}: {{ $meeting->title }}</h3>
+                                <h3 class="font-bold text-gray-900 dark:text-white text-base">Pertemuan {{ $meeting->meeting_number }}: {{ $meeting->clean_title }}</h3>
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-1">{{ $meeting->description ?? 'Klik untuk menambah materi, AR asset, kuis, atau tugas.' }}</p>
                             </div>
                         </div>
@@ -1191,13 +1191,28 @@
                                                                 <tr>
                                                                     <th class="p-3 text-center w-10">#</th>
                                                                     <th class="p-3">Mahasiswa</th>
-                                                                    <th class="p-3">Waktu Selesai</th>
+                                                                    <th class="p-3">Waktu Mulai</th>
+                                                                    <th class="p-3">Waktu Submit</th>
+                                                                    <th class="p-3">Durasi</th>
                                                                     <th class="p-3">Anti-Curang (Tab)</th>
                                                                     <th class="p-3">Status / Nilai</th>
                                                                     <th class="p-3 text-left">AKSI</th>
                                                                 </tr>
                                                             </thead>
                                                             @foreach($quiz->attempts as $attIdx => $att)
+                                                                @php
+                                                                    $started = $att->started_at ? \Carbon\Carbon::parse($att->started_at) : null;
+                                                                    $completed = $att->completed_at ? \Carbon\Carbon::parse($att->completed_at) : null;
+                                                                    $durationText = '-';
+                                                                    if ($started && $completed) {
+                                                                        $diffSecs = max(0, $completed->timestamp - $started->timestamp);
+                                                                        $mins = intdiv($diffSecs, 60);
+                                                                        $secs = $diffSecs % 60;
+                                                                        $durationText = $mins > 0 ? "{$mins} mnt {$secs} dtk" : "{$secs} dtk";
+                                                                    } elseif ($started) {
+                                                                        $durationText = 'Sedang Berjalan';
+                                                                    }
+                                                                @endphp
                                                                 <tbody x-data="{ gradeDrawer: false }" class="divide-y divide-gray-100 dark:divide-gray-700 border-b border-gray-100 dark:border-gray-700">
                                                                     <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition">
                                                                         <td class="p-3 font-semibold text-gray-400 align-middle text-center w-10">
@@ -1207,8 +1222,16 @@
                                                                             <div class="font-bold text-gray-900 dark:text-white">{{ $att->student->name ?? 'Mahasiswa' }}</div>
                                                                             <div class="text-[11px] text-gray-400">{{ $att->student->email ?? '-' }}</div>
                                                                         </td>
-                                                                        <td class="p-3 text-xs text-gray-500 dark:text-gray-400 align-middle whitespace-nowrap">
-                                                                            {{ $att->completed_at ? $att->completed_at->format('d M Y, H:i') : 'Sedang Pengerjaan' }}
+                                                                        <td class="p-3 text-xs text-gray-500 dark:text-gray-400 align-middle whitespace-nowrap font-medium">
+                                                                            {{ $started ? $started->format('d M Y, H:i') : '-' }}
+                                                                        </td>
+                                                                        <td class="p-3 text-xs text-gray-500 dark:text-gray-400 align-middle whitespace-nowrap font-medium">
+                                                                            {{ $completed ? $completed->format('d M Y, H:i') : 'Sedang Pengerjaan' }}
+                                                                        </td>
+                                                                        <td class="p-3 text-xs align-middle whitespace-nowrap">
+                                                                            <span class="px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold rounded-md border border-indigo-200 dark:border-indigo-800">
+                                                                                ⏱️ {{ $durationText }}
+                                                                            </span>
                                                                         </td>
                                                                         <td class="p-3 align-middle whitespace-nowrap">
                                                                             @if(($att->tab_switch_count ?? 0) > 0)
@@ -1241,7 +1264,7 @@
 
                                                                     <!-- Inline Grading / Detail Drawer -->
                                                                     <tr x-show="gradeDrawer" class="bg-gray-50/80 dark:bg-gray-700/40">
-                                                                        <td colspan="6" class="p-4 space-y-3">
+                                                                        <td colspan="8" class="p-4 space-y-3">
                                                                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-gray-200 dark:border-gray-600">
                                                                                 <h6 class="font-bold text-xs text-gray-900 dark:text-white">Lembar Jawaban & Penilaian Dosen</h6>
                                                                                 
@@ -1249,6 +1272,22 @@
                                                                                 <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border {{ ($att->tab_switch_count ?? 0) > 0 ? 'bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-800' : 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800' }}">
                                                                                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                                                                                     <span>Fitur Keamanan Anti-Curang: {{ ($att->tab_switch_count ?? 0) > 0 ? '⚠️ Terdeteksi ' . $att->tab_switch_count . 'x Berpindah Tab' : '🟢 Tertib (0x Berpindah Tab)' }}</span>
+                                                                                </div>
+                                                                            </div>
+
+                                                                            <!-- Summary Metadata Timestamps Card -->
+                                                                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/80 rounded-xl text-xs">
+                                                                                <div class="flex items-center gap-2">
+                                                                                    <span class="text-gray-500 dark:text-gray-400">🕒 Waktu Mulai:</span>
+                                                                                    <span class="font-bold text-gray-900 dark:text-white">{{ $started ? $started->format('d M Y, H:i:s') : '-' }}</span>
+                                                                                </div>
+                                                                                <div class="flex items-center gap-2">
+                                                                                    <span class="text-gray-500 dark:text-gray-400">✅ Waktu Submit:</span>
+                                                                                    <span class="font-bold text-gray-900 dark:text-white">{{ $completed ? $completed->format('d M Y, H:i:s') : 'Sedang Pengerjaan' }}</span>
+                                                                                </div>
+                                                                                <div class="flex items-center gap-2">
+                                                                                    <span class="text-gray-500 dark:text-gray-400">⏱️ Durasi Pengerjaan:</span>
+                                                                                    <span class="font-black text-indigo-600 dark:text-indigo-400">{{ $durationText }}</span>
                                                                                 </div>
                                                                             </div>
                                                                             <form action="{{ route('dosen.attempts.grade', $att) }}" method="POST" class="space-y-3">

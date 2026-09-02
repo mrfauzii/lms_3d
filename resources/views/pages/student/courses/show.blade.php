@@ -117,7 +117,7 @@
                                 P{{ $m->meeting_number }}
                             </div>
                             <div>
-                                <h3 class="font-bold text-gray-900 dark:text-white text-base">Pertemuan {{ $m->meeting_number }}: {{ $m->title }}</h3>
+                                <h3 class="font-bold text-gray-900 dark:text-white text-base">Pertemuan {{ $m->meeting_number }}: {{ $m->clean_title }}</h3>
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-1">{{ $m->description ?? 'Modul dan aktivitas pembelajaran interaktif untuk Pertemuan ' . $m->meeting_number . '.' }}</p>
                             </div>
                         </div>
@@ -356,6 +356,10 @@
                                                             'post_test' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300',
                                                             default => 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
                                                         };
+                                                        $activeAttempt = \App\Models\QuizAttempt::where('user_id', auth()->id())
+                                                            ->where('quiz_id', $qItem->id)
+                                                            ->where('status', 'in_progress')
+                                                            ->first();
                                                     @endphp
                                                     <div class="p-4 border border-gray-200 dark:border-gray-700 rounded-xl space-y-2">
                                                         <div class="flex justify-between items-center gap-2">
@@ -365,6 +369,10 @@
                                                             @if($isQDone)
                                                                 <span class="px-2 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 rounded-md shrink-0">
                                                                     ✓ Selesai
+                                                                </span>
+                                                            @elseif($activeAttempt)
+                                                                <span class="px-2 py-0.5 text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 rounded-md shrink-0 animate-pulse">
+                                                                    ▶️ Sedang Dikerjakan
                                                                 </span>
                                                             @else
                                                                 <span class="px-2 py-0.5 text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 rounded-md shrink-0">
@@ -376,8 +384,8 @@
                                                         <p class="text-[11px] text-gray-500 dark:text-gray-400">
                                                             ⏱️ {{ $qItem->duration_minutes }} Menit • {{ $qItem->questions->count() }} Soal
                                                         </p>
-                                                        <a href="{{ $isQDone ? route('student.quizzes.review', $qItem) : route('student.quizzes.show', $qItem) }}" class="w-full inline-flex justify-center items-center gap-1 text-xs font-semibold px-3 py-2 {{ $isQDone ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-indigo-600 hover:bg-indigo-700' }} text-white rounded-lg transition shadow-2xs">
-                                                            {{ $isQDone ? '💡 Lihat Hasil' : 'Mulai Pengerjaan →' }}
+                                                        <a href="{{ $isQDone ? route('student.quizzes.review', $qItem) : route('student.quizzes.show', $qItem) }}" class="w-full inline-flex justify-center items-center gap-1 text-xs font-semibold px-3 py-2 {{ $isQDone ? 'bg-emerald-600 hover:bg-emerald-700' : ($activeAttempt ? 'bg-amber-500 hover:bg-amber-600 font-bold' : 'bg-indigo-600 hover:bg-indigo-700') }} text-white rounded-lg transition shadow-2xs">
+                                                            {{ $isQDone ? '💡 Lihat Hasil' : ($activeAttempt ? '▶️ Lanjutkan Pengerjaan' : 'Mulai Pengerjaan →') }}
                                                         </a>
                                                     </div>
                                                 @endforeach

@@ -185,8 +185,14 @@
                                         {{ $quiz->meeting->course->name }} • Pertemuan {{ $quiz->meeting->meeting_number }}
                                     </p>
                                 </div>
-                                <a href="{{ route('student.quizzes.show', $quiz) }}" class="shrink-0 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition shadow-2xs">
-                                    Kerjakan
+                                @php
+                                    $hasActiveAttempt = \App\Models\QuizAttempt::where('user_id', auth()->id())
+                                        ->where('quiz_id', $quiz->id)
+                                        ->where('status', 'in_progress')
+                                        ->exists();
+                                @endphp
+                                <a href="{{ route('student.quizzes.show', $quiz) }}" class="shrink-0 px-3.5 py-2 {{ $hasActiveAttempt ? 'bg-amber-600 hover:bg-amber-700 font-extrabold' : 'bg-amber-500 hover:bg-amber-600 font-bold' }} text-white text-xs rounded-xl transition shadow-2xs">
+                                    {{ $hasActiveAttempt ? '▶️ Lanjutkan' : 'Kerjakan' }}
                                 </a>
                             </div>
                         @endforeach
