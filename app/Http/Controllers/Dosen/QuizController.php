@@ -446,11 +446,18 @@ class QuizController extends Controller
             $quiz->shuffle_options = $request->boolean('shuffle_options');
         }
 
-        // Update is_pretest_required on course meetings
+        // Update is_pretest_required on course meeting 1 only
         $isPretestReq = $request->boolean('is_pretest_required');
-        CourseMeeting::where('course_id', $courseId)->update([
-            'is_pretest_required' => $isPretestReq,
-        ]);
+        CourseMeeting::where('course_id', $courseId)
+            ->where('meeting_number', 1)
+            ->update([
+                'is_pretest_required' => $isPretestReq,
+            ]);
+        CourseMeeting::where('course_id', $courseId)
+            ->where('meeting_number', '!=', 1)
+            ->update([
+                'is_pretest_required' => false,
+            ]);
 
         $preTestStatus = $request->input('pre_test_status', $quiz->type === 'pre_test' ? $request->input('status') : null);
         $postTestStatus = $request->input('post_test_status', $quiz->type === 'post_test' ? $request->input('status') : null);

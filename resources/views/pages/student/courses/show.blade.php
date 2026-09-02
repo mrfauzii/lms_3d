@@ -149,10 +149,6 @@
                                 <span class="px-2.5 py-0.5 text-[11px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 rounded-md flex items-center gap-1">
                                     🔒 Pre-Test Required
                                 </span>
-                            @else
-                                <span class="px-2.5 py-0.5 text-[11px] font-bold bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 rounded-md">
-                                    🔓 Terbuka
-                                </span>
                             @endif
 
                             <svg class="w-5 h-5 text-gray-400 transition-transform duration-200" :class="activeMeeting === {{ $m->meeting_number }} ? 'rotate-180 text-indigo-600' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>

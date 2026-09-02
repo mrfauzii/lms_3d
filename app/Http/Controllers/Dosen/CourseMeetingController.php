@@ -22,7 +22,7 @@ class CourseMeetingController extends Controller
             'is_pretest_required' => ['nullable', 'boolean'],
         ]);
 
-        $isPretestReq = $request->boolean('is_pretest_required');
+        $isPretestReq = $meeting->meeting_number == 1 ? $request->boolean('is_pretest_required') : false;
 
         if ($isPretestReq) {
             $hasValidPretest = $meeting->quizzes()

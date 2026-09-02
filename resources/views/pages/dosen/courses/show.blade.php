@@ -413,7 +413,8 @@
 
                             <!-- Wajibkan Pre-Test Gate Toggle -->
                             @php
-                                $isPretestRequiredGlobal = $course->meetings->where('is_pretest_required', true)->count() > 0;
+                                $meeting1 = $course->meetings->where('meeting_number', 1)->first();
+                                $isPretestRequiredGlobal = $meeting1 ? $meeting1->is_pretest_required : false;
                             @endphp
                             <div class="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl">
                                 <label class="flex items-start gap-2.5 cursor-pointer select-none">
@@ -618,7 +619,7 @@
                             <span class="px-2 py-0.5 text-[11px] font-medium bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded-md">
                                 {{ $meeting->assignments->count() }} Tugas
                             </span>
-                            @if($meeting->is_pretest_required)
+                            @if($meeting->meeting_number == 1 && $meeting->is_pretest_required)
                                 <span class="px-2 py-0.5 text-[11px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 rounded-md">
                                     🔒 Pre-Test Required
                                 </span>
