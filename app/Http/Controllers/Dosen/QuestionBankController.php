@@ -215,7 +215,7 @@ class QuestionBankController extends Controller
 
         $this->authorizeCourseAccess($validated['course_id']);
 
-        $type = $validated['type'] ?? 'multiple_choice';
+        $type = 'single_choice';
 
         $options = [];
         if (!empty($request->options_text)) {
@@ -234,7 +234,8 @@ class QuestionBankController extends Controller
             ], fn($opt) => !empty($opt['text'])));
         }
 
-        $correctAnswers = array_values((array) ($request->input('correct_answers') ?? [$request->input('correct_answer', 'a')]));
+        $correctAnswerKey = strtolower((string)$request->input('correct_answer', 'a'));
+        $correctAnswers = [$correctAnswerKey];
 
         QuestionBank::updateOrCreate([
             'course_id' => $validated['course_id'],
@@ -242,7 +243,7 @@ class QuestionBankController extends Controller
         ], [
             'course_meeting_id' => $validated['course_meeting_id'] ?? null,
             'status' => $validated['status'] ?? 'approved',
-            'type' => $type,
+            'type' => 'single_choice',
             'options' => $options,
             'correct_answers' => $correctAnswers,
             'explanation' => $validated['explanation'] ?? null,
@@ -273,8 +274,6 @@ class QuestionBankController extends Controller
             'correct_answers' => ['nullable', 'array'],
         ]);
 
-        $type = $validated['type'] ?? $questionBank->type ?? 'multiple_choice';
-
         $options = [];
         if (!empty($request->options_text)) {
             foreach ($request->options_text as $idx => $txt) {
@@ -292,13 +291,14 @@ class QuestionBankController extends Controller
             ], fn($opt) => !empty($opt['text'])));
         }
 
-        $correctAnswers = array_values((array) ($request->input('correct_answers') ?? [$request->input('correct_answer', 'a')]));
+        $correctAnswerKey = strtolower((string)$request->input('correct_answer', 'a'));
+        $correctAnswers = [$correctAnswerKey];
 
         $questionBank->update([
             'course_id' => $validated['course_id'],
             'course_meeting_id' => $validated['course_meeting_id'] ?? null,
             'status' => $validated['status'] ?? $questionBank->status,
-            'type' => $type,
+            'type' => 'single_choice',
             'question' => $validated['question'],
             'options' => $options,
             'correct_answers' => $correctAnswers,
@@ -653,15 +653,17 @@ class QuestionBankController extends Controller
             $questionText = implode("\n", $questionLines);
             if (empty($questionText) || empty($options)) continue;
 
+            $correctList = [strtolower(trim($correctAnswer ?: 'a'))];
+
             QuestionBank::updateOrCreate([
                 'course_id' => $courseId,
                 'question' => $questionText,
             ], [
                 'course_meeting_id' => $meetingId,
                 'status' => 'approved',
-                'type' => 'multiple_choice',
+                'type' => 'single_choice',
                 'options' => $options,
-                'correct_answers' => [$correctAnswer],
+                'correct_answers' => $correctList,
                 'created_by' => Auth::id(),
             ]);
 
@@ -705,6 +707,7 @@ class QuestionBankController extends Controller
 
             $correctAnswer = strtolower($getCol('correct_answer') ?? $getCol('kunci') ?? 'a');
             $explanation = $getCol('explanation') ?? $getCol('pembahasan');
+            $correctList = [trim($correctAnswer)];
 
             QuestionBank::updateOrCreate([
                 'course_id' => $courseId,
@@ -712,9 +715,9 @@ class QuestionBankController extends Controller
             ], [
                 'course_meeting_id' => $meetingId,
                 'status' => 'approved',
-                'type' => 'multiple_choice',
+                'type' => 'single_choice',
                 'options' => $options,
-                'correct_answers' => [$correctAnswer],
+                'correct_answers' => $correctList,
                 'explanation' => $explanation,
                 'created_by' => Auth::id(),
             ]);

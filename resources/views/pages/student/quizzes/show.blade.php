@@ -145,9 +145,11 @@
                                 {{ $index + 1 }}
                             </span>
                             <div class="space-y-1 pt-0.5">
-                                <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 uppercase">
-                                    {{ str_replace('_', ' ', $type) }}
-                                </span>
+                                @if(($type ?? '') !== 'single_choice')
+                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 uppercase">
+                                        {{ str_replace('_', ' ', $type) }}
+                                    </span>
+                                @endif
                                 <h3 class="text-sm font-bold text-gray-900 dark:text-white">{{ $q->question }}</h3>
                             </div>
                         </div>

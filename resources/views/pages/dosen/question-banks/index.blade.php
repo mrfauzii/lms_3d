@@ -590,7 +590,7 @@
                             </div>
                         @endif
                     </div>
-                    <input type="hidden" name="type" value="multiple_choice">
+                    <input type="hidden" name="type" value="single_choice">
 
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pertanyaan / Soal *</label>
