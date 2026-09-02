@@ -965,7 +965,7 @@
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                                         <span x-text="editMaterial ? 'Batal' : 'Edit'"></span>
                                                     </button>
-                                                    <form action="{{ route('dosen.materials.destroy', $material) }}" method="POST" onsubmit="return confirm('Hapus materi ini?')" class="inline">
+                                                    <form action="{{ route('dosen.materials.destroy', $material) }}" method="POST" data-confirm="Apakah Anda yakin ingin menghapus materi pembelajaran '{{ addslashes($material->title) }}' ini?" data-ajax-form="true" class="inline">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200/60 dark:border-rose-800/60 rounded-lg text-xs font-semibold transition">
@@ -1015,7 +1015,7 @@
                                                             <a href="{{ route('dosen.ar-assets.show', $arAsset) }}" class="font-medium hover:underline flex items-center gap-1">
                                                                 <span>{{ $arAsset->title }}</span>
                                                             </a>
-                                                            <form action="{{ route('dosen.materials.detach-ar', [$material, $arAsset]) }}" method="POST" class="inline">
+                                                            <form action="{{ route('dosen.materials.detach-ar', [$material, $arAsset]) }}" method="POST" data-confirm="Apakah Anda yakin ingin melepas AR Asset '{{ addslashes($arAsset->title) }}' dari materi ini?" data-ajax-form="true" class="inline">
                                                                 @csrf
                                                                 @method('DELETE')
                                                                 <button type="submit" class="text-indigo-400 hover:text-rose-600 font-bold ml-1" title="Lepas AR Asset">&times;</button>
@@ -1129,7 +1129,7 @@
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                                         <span x-text="editQuizModal ? 'Batal' : 'Edit'"></span>
                                                     </button>
-                                                    <form action="{{ route('dosen.quizzes.destroy', $quiz) }}" method="POST" onsubmit="return confirm('Hapus kuis ini?')" class="inline">
+                                                    <form action="{{ route('dosen.quizzes.destroy', $quiz) }}" method="POST" data-confirm="Apakah Anda yakin ingin menghapus kuis '{{ addslashes($quiz->title) }}' ini? Seluruh data hasil pengerjaan kuis mahasiswa juga akan terhapus." data-ajax-form="true" class="inline">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200/60 dark:border-rose-800/60 rounded-lg text-xs font-semibold transition">
@@ -1595,7 +1595,7 @@
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                                         <span x-text="editAssignmentModal ? 'Batal' : 'Edit'"></span>
                                                     </button>
-                                                    <form action="{{ route('dosen.assignments.destroy', $assignment) }}" method="POST" onsubmit="return confirm('Hapus tugas ini?')" class="inline">
+                                                    <form action="{{ route('dosen.assignments.destroy', $assignment) }}" method="POST" data-confirm="Apakah Anda yakin ingin menghapus tugas '{{ addslashes($assignment->title) }}' ini? Seluruh pengumpulan tugas mahasiswa juga akan terhapus." data-ajax-form="true" class="inline">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200/60 dark:border-rose-800/60 rounded-lg text-xs font-semibold transition">

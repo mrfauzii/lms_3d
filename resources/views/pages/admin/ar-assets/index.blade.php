@@ -140,7 +140,7 @@
                         </a>
                     </div>
 
-                    <form method="POST" action="{{ route('admin.ar-assets.destroy', $asset) }}" onsubmit="return confirm('Hapus asset 3D AR ini beserta file modelnya dari server?');">
+                    <form method="POST" action="{{ route('admin.ar-assets.destroy', $asset) }}" data-confirm="Apakah Anda yakin ingin menghapus asset 3D AR '{{ addslashes($asset->title) }}' ini beserta file modelnya dari server?" data-ajax-form="true">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="p-1.5 text-red-600 hover:text-red-800 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg transition" title="Hapus Asset">

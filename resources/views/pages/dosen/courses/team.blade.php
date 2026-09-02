@@ -170,7 +170,7 @@
                             <button @click="openEditModal({{ json_encode($ct) }})" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-medium rounded-lg text-xs transition">
                                 Edit Permission
                             </button>
-                            <form method="POST" action="{{ route('dosen.course-teachers.destroy', $ct) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus {{ $ct->user->name }} dari tim pengajar?');">
+                            <form method="POST" action="{{ route('dosen.course-teachers.destroy', $ct) }}" data-confirm="Apakah Anda yakin ingin menghapus {{ addslashes($ct->user->name) }} dari tim pengajar?" data-ajax-form="true">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 font-medium rounded-lg text-xs transition">

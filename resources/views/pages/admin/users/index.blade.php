@@ -185,7 +185,7 @@
 
                                     <!-- Delete Form -->
                                     @if($u->id !== Auth::id())
-                                        <form method="POST" action="{{ route('admin.users.destroy', $u) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengguna {{ $u->name }}? Tindakan ini tidak dapat dibatalkan.');" class="inline">
+                                        <form method="POST" action="{{ route('admin.users.destroy', $u) }}" data-confirm="Apakah Anda yakin ingin menghapus pengguna {{ addslashes($u->name) }}? Tindakan ini tidak dapat dibatalkan." data-ajax-form="true" class="inline">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="p-2 text-red-600 hover:text-red-800 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg transition" title="Hapus Pengguna">
@@ -395,7 +395,7 @@
                 </div>
 
                 <!-- Form with Scrollable Body & Pinned Footer -->
-                <form data-ajax-form="true" method="POST" :action="'/admin/users/' + resetUser.id + '/reset-password'" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                <form data-ajax-form="true" method="POST" :action="'/admin/users/' + resetUser.id + '/reset-password'" data-confirm="Apakah Anda yakin ingin mereset password pengguna ini?" data-confirm-title="Konfirmasi Reset Password" data-confirm-type="warning" class="flex flex-col flex-1 min-h-0 overflow-hidden">
                     @csrf
                     <!-- Scrollable Body Content -->
                     <div class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar min-h-0">

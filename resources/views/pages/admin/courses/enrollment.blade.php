@@ -72,7 +72,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <form method="POST" action="{{ route('admin.courses.enrollment.destroy', ['course' => $course->id, 'student' => $student->id]) }}" onsubmit="return confirm('Lepas mahasiswa {{ $student->name }} dari kelas ini?');">
+                            <form method="POST" action="{{ route('admin.courses.enrollment.destroy', ['course' => $course->id, 'student' => $student->id]) }}" data-confirm="Apakah Anda yakin ingin melepas mahasiswa {{ addslashes($student->name) }} dari kelas ini?" data-ajax-form="true">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="px-2.5 py-1 text-xs font-bold text-red-600 hover:text-red-800 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg transition border border-red-200 dark:border-red-800/60" title="Lepas Mahasiswa">

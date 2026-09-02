@@ -26,11 +26,12 @@
             this.open = false;
             if (typeof this.onConfirmCallback === 'function') {
                 this.onConfirmCallback();
-            } else if (this.targetFormId) {
-                const form = document.getElementById(this.targetFormId);
-                if (form) form.submit();
-            } else if (this.targetFormElement) {
-                this.targetFormElement.submit();
+            } else {
+                const form = this.targetFormElement || (this.targetFormId ? document.getElementById(this.targetFormId) : null);
+                if (form) {
+                    form.dataset.confirmed = 'true';
+                    form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                }
             }
         }
     }"

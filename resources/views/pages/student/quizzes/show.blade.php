@@ -38,7 +38,7 @@
                  let timer = setInterval(() => {
                      if (this.timeLeft <= 0) {
                          clearInterval(timer);
-                         alert('Waktu pengerjaan kuis telah habis! Jawaban Anda akan di-submit secara otomatis.');
+                         window.dispatchEvent(new CustomEvent('notify', { detail: { type: 'warning', title: 'Waktu Habis!', message: 'Waktu pengerjaan kuis telah habis! Jawaban Anda di-submit secara otomatis.' } }));
                          document.getElementById('quizForm').submit();
                      } else {
                          this.timeLeft--;

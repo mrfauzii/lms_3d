@@ -143,7 +143,7 @@
                                     </a>
 
                                     <!-- Delete -->
-                                    <form method="POST" action="{{ route('admin.courses.destroy', $c) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus mata kuliah {{ $c->name }} beserta seluruh 16 pertemuan, materi, dan kuis di dalamnya?');" class="inline">
+                                    <form method="POST" action="{{ route('admin.courses.destroy', $c) }}" data-confirm="Apakah Anda yakin ingin menghapus mata kuliah {{ addslashes($c->name) }} beserta seluruh pertemuan, materi, dan kuis di dalamnya?" data-ajax-form="true" class="inline">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="p-2 text-red-600 hover:text-red-800 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg transition" title="Hapus Mata Kuliah">

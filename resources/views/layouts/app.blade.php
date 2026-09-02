@@ -426,10 +426,49 @@
             window.loadSpaPage(window.location.href, false);
         });
 
-        // Global AJAX Form Submitter
+        // Global AJAX Form Submitter & Confirmation Interceptor
         document.body.addEventListener('submit', async function(e) {
             const form = e.target;
-            if (!form || form.hasAttribute('data-no-ajax')) return;
+            if (!form) return;
+
+            // Intercept forms with native confirm in onsubmit attribute or data-confirm
+            const onsubmitAttr = form.getAttribute('onsubmit') || '';
+            const dataConfirm = form.getAttribute('data-confirm');
+            
+            if (!form.dataset.confirmed && (onsubmitAttr.includes('confirm(') || dataConfirm)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+
+                let confirmMsg = dataConfirm;
+                if (!confirmMsg && onsubmitAttr.includes('confirm(')) {
+                    const match = onsubmitAttr.match(/confirm\s*\(\s*['"]([^'"]+)['"]\s*\)/);
+                    if (match && match[1]) {
+                        confirmMsg = match[1];
+                    }
+                }
+                confirmMsg = confirmMsg || 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
+
+                const isDelete = confirmMsg.toLowerCase().includes('hapus') || confirmMsg.toLowerCase().includes('delete') || confirmMsg.toLowerCase().includes('lepas');
+                const title = form.getAttribute('data-confirm-title') || (isDelete ? 'Konfirmasi Hapus' : 'Konfirmasi Tindakan');
+                const type = form.getAttribute('data-confirm-type') || (isDelete ? 'danger' : 'primary');
+
+                window.dispatchEvent(new CustomEvent('open-confirm-modal', {
+                    detail: {
+                        title: title,
+                        message: confirmMsg,
+                        type: type,
+                        confirmText: isDelete ? 'Ya, Hapus' : 'Ya, Lanjutkan',
+                        cancelText: 'Batal',
+                        form: form
+                    }
+                }));
+                return;
+            }
+
+            // Clear dataset confirmed flag
+            delete form.dataset.confirmed;
+
+            if (form.hasAttribute('data-no-ajax')) return;
 
             // Only intercept forms with data-ajax-form attribute or POST/PUT/DELETE forms
             if (!form.hasAttribute('data-ajax-form') && form.method.toUpperCase() === 'GET') {

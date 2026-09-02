@@ -104,7 +104,7 @@
         </ul>
 
         <!-- Functional Sign Out Form -->
-        <form method="POST" action="{{ route('logout') }}" class="pt-2">
+        <form method="POST" action="{{ route('logout') }}" data-confirm="Apakah Anda yakin ingin keluar (logout) dari akun LMS 3D Anda?" data-confirm-title="Konfirmasi Keluar" data-confirm-type="warning" class="pt-2">
             @csrf
             <button
                 type="submit"

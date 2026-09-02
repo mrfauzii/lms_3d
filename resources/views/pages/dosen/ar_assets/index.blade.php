@@ -163,7 +163,7 @@
                                 <a href="{{ route('dosen.ar-assets.edit', $asset) }}" class="p-1.5 text-gray-400 hover:text-blue-600" title="Edit">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                 </a>
-                                <form action="{{ route('dosen.ar-assets.destroy', $asset) }}" method="POST" onsubmit="return confirm('Hapus AR Asset ini beserta filenya?')">
+                                <form action="{{ route('dosen.ar-assets.destroy', $asset) }}" method="POST" data-confirm="Apakah Anda yakin ingin menghapus AR Asset 3D '{{ addslashes($asset->title) }}' ini beserta seluruh filenya?" data-ajax-form="true">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="p-1.5 text-gray-400 hover:text-rose-600" title="Hapus">
