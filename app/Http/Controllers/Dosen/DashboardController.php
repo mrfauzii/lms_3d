@@ -21,9 +21,9 @@ class DashboardController extends Controller
         $myCoursesQuery = Course::whereIn('id', $myCourseIds);
 
         $totalCourses = (clone $myCoursesQuery)->count();
-        $totalStudents = User::whereHas('enrolledCourses', function ($query) use ($myCourseIds) {
-            $query->whereIn('courses.id', $myCourseIds);
-        })->count();
+        $totalStudents = !empty($myCourseIds) 
+            ? \Illuminate\Support\Facades\DB::table('course_user')->whereIn('course_id', $myCourseIds)->distinct()->count('user_id') 
+            : 0;
 
         $sharedArAssets = ArAsset::where('visibility', 'shared')->count();
         $courses = (clone $myCoursesQuery)->withCount('meetings')->latest()->take(5)->get();

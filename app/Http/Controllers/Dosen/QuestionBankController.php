@@ -25,7 +25,7 @@ class QuestionBankController extends Controller
         // Get courses where user is owner or co-teacher with question bank & meeting counts
         $allCourseIds = $user->getAllTeachingCourseIds();
 
-        $coursesQuery = Course::with(['teacher'])
+        $coursesQuery = Course::with(['teacher', 'meetings'])
             ->withCount([
                 'meetings',
                 'questionBanks',
@@ -89,30 +89,52 @@ class QuestionBankController extends Controller
 
         $questionBanks = $query->latest()->paginate(15)->withQueryString();
 
-        // Get meetings for module filter
-        $meetingsQuery = \App\Models\CourseMeeting::whereIn('course_id', $allCourseIds)->with('course')->orderBy('meeting_number');
-        if ($selectedCourseId) {
-            $meetingsQuery->where('course_id', $selectedCourseId);
+        // Get meetings from already loaded courses collection
+        if ($selectedCourse) {
+            $meetings = $selectedCourse->meetings->sortBy('meeting_number')->values();
+        } else {
+            $meetings = $courses->pluck('meetings')->flatten()->sortBy('meeting_number')->values();
         }
-        $meetings = $meetingsQuery->get();
 
-        // Get available quizzes for "Salin ke Kuis" modal
-        $quizzes = Quiz::whereIn('course_id', $allCourseIds)->with('meeting.course')->withCount('attempts')->latest()->get();
+        // Get available quizzes for "Salin ke Kuis" modal (with eager loaded course and meeting)
+        $quizzes = !empty($allCourseIds)
+            ? Quiz::whereIn('course_id', $allCourseIds)->with(['course', 'meeting.course'])->withCount('attempts')->latest()->get()
+            : collect();
 
-        // Distinct creators for filter
-        $creators = User::whereIn('id', QuestionBank::whereIn('course_id', $allCourseIds)->whereNotNull('created_by')->pluck('created_by')->unique())->get();
+        // Distinct creators for filter (reusing loaded teachers and creators)
+        $creatorIds = !empty($allCourseIds)
+            ? QuestionBank::whereIn('course_id', $allCourseIds)->whereNotNull('created_by')->pluck('created_by')->unique()->filter()
+            : collect();
+
+        $loadedUsers = $courses->pluck('teacher')->concat($questionBanks->pluck('creator'))->filter()->keyBy('id');
+        $missingUserIds = $creatorIds->diff($loadedUsers->keys());
+        if ($missingUserIds->isNotEmpty()) {
+            $missingUsers = User::whereIn('id', $missingUserIds)->get();
+            $creators = $loadedUsers->values()->concat($missingUsers)->unique('id')->values();
+        } else {
+            $creators = $loadedUsers->unique('id')->values();
+        }
 
         $statsQuery = QuestionBank::whereIn('course_id', $allCourseIds);
         if ($selectedCourseId) {
             $statsQuery->where('course_id', $selectedCourseId);
         }
 
+        $statsRaw = (clone $statsQuery)
+            ->selectRaw('
+                count(*) as total,
+                SUM(CASE WHEN status = "approved" THEN 1 ELSE 0 END) as approved,
+                SUM(CASE WHEN status = "needs_review" THEN 1 ELSE 0 END) as needs_review,
+                SUM(CASE WHEN status = "draft" THEN 1 ELSE 0 END) as draft
+            ')
+            ->first();
+
         $stats = [
-            'total' => (clone $statsQuery)->count(),
-            'approved' => (clone $statsQuery)->where('status', 'approved')->count(),
-            'needs_review' => (clone $statsQuery)->where('status', 'needs_review')->count(),
-            'draft' => (clone $statsQuery)->where('status', 'draft')->count(),
-            'total_meetings' => $selectedCourse ? $selectedCourse->meetings_count : \App\Models\CourseMeeting::count(),
+            'total' => (int) ($statsRaw->total ?? 0),
+            'approved' => (int) ($statsRaw->approved ?? 0),
+            'needs_review' => (int) ($statsRaw->needs_review ?? 0),
+            'draft' => (int) ($statsRaw->draft ?? 0),
+            'total_meetings' => $selectedCourse ? $selectedCourse->meetings_count : (!empty($allCourseIds) ? \App\Models\CourseMeeting::whereIn('course_id', $allCourseIds)->count() : 0),
         ];
 
         $selectedMeeting = null;
@@ -120,8 +142,26 @@ class QuestionBankController extends Controller
             $selectedMeeting = \App\Models\CourseMeeting::with('course')->find($selectedMeetingId);
         }
 
-        $coursesData = $courses->map(function($c) {
-            $generalCount = \App\Models\QuestionBank::where('course_id', $c->id)->whereNull('course_meeting_id')->count();
+        $qbMeetingCounts = !empty($allCourseIds)
+            ? QuestionBank::whereIn('course_id', $allCourseIds)
+                ->whereNotNull('course_meeting_id')
+                ->selectRaw('course_meeting_id, count(*) as total')
+                ->groupBy('course_meeting_id')
+                ->pluck('total', 'course_meeting_id')
+                ->toArray()
+            : [];
+
+        $qbGeneralCounts = !empty($allCourseIds)
+            ? QuestionBank::whereIn('course_id', $allCourseIds)
+                ->whereNull('course_meeting_id')
+                ->selectRaw('course_id, count(*) as total')
+                ->groupBy('course_id')
+                ->pluck('total', 'course_id')
+                ->toArray()
+            : [];
+
+        $coursesData = $courses->map(function($c) use ($qbGeneralCounts, $qbMeetingCounts) {
+            $generalCount = $qbGeneralCounts[$c->id] ?? 0;
             return [
                 'id' => (string)$c->id,
                 'code' => $c->code,
@@ -131,7 +171,7 @@ class QuestionBankController extends Controller
                     'id' => (string)$m->id,
                     'meeting_number' => $m->meeting_number,
                     'title' => $m->title,
-                    'questions_count' => \App\Models\QuestionBank::where('course_meeting_id', $m->id)->count(),
+                    'questions_count' => $qbMeetingCounts[$m->id] ?? 0,
                 ])->values()->toArray()
             ];
         })->values()->toArray();

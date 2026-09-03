@@ -14,7 +14,10 @@ class MenuHelper
         $coursesSubItems = [];
 
         if (auth()->check()) {
-            $courses = \App\Models\Course::with('meetings')->orderBy('name')->get();
+            $teachingIds = auth()->user()->getAllTeachingCourseIds();
+            $courses = !empty($teachingIds)
+                ? \App\Models\Course::whereIn('id', $teachingIds)->with('meetings')->orderBy('name')->get()
+                : collect();
 
             foreach ($courses as $course) {
                 $meetingsSubItems = [];

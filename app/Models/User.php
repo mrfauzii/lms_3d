@@ -96,14 +96,22 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    private ?array $teachingCourseIdsCache = null;
+
     /**
      * Get all course IDs where this user is either owner or co-teacher.
      */
     public function getAllTeachingCourseIds(): array
     {
+        if ($this->teachingCourseIdsCache !== null) {
+            return $this->teachingCourseIdsCache;
+        }
+
         $coTeachingIds = $this->coTeachingCourses()->pluck('courses.id')->toArray();
         $ownedIds = Course::where('teacher_id', $this->id)->pluck('id')->toArray();
-        return array_values(array_unique(array_merge($ownedIds, $coTeachingIds)));
+        $this->teachingCourseIdsCache = array_values(array_unique(array_merge($ownedIds, $coTeachingIds)));
+
+        return $this->teachingCourseIdsCache;
     }
 
     /**
