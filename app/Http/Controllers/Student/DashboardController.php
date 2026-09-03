@@ -18,21 +18,26 @@ class DashboardController extends Controller
     {
         $student = Auth::user();
 
-        // Enrolled published courses
+        // Build prefetched data in ONE go (4 bulk queries total)
+        $prefetchedData = CourseMeeting::buildPrefetchedDataForStudent($student);
+
+        // Enrolled published courses with eager loading
         $courses = $student->enrolledCourses()
             ->where('status', 'published')
-            ->with(['teacher', 'meetings'])
+            ->with(['teacher', 'meetings' => function ($q) {
+                $q->with(['materials.arAssets', 'quizzes', 'assignments']);
+            }])
             ->get();
 
-        // Calculate progress per course
-        $coursesWithProgress = $courses->map(function ($course) use ($student) {
+        // Calculate progress per course using prefetchedData
+        $coursesWithProgress = $courses->map(function ($course) use ($student, $prefetchedData) {
             $totalMeetings = $course->meetings->count();
             $unlockedMeetings = 0;
             $totalItems = 0;
             $completedItems = 0;
 
             foreach ($course->meetings as $meeting) {
-                $prog = $meeting->getActivityProgressFor($student);
+                $prog = $meeting->getActivityProgressFor($student, $prefetchedData);
                 if ($prog['is_unlocked']) {
                     $unlockedMeetings++;
                 }
@@ -50,55 +55,43 @@ class DashboardController extends Controller
             ];
         });
 
-        // Collect learning activities (Pre-Tests, Post-Tests, Assignments) from enrolled courses
-        $enrolledCourseIds = $courses->pluck('id');
-        $meetingIds = CourseMeeting::whereIn('course_id', $enrolledCourseIds)->pluck('id');
+        // Collect learning activities from enrolled courses using loaded collections
+        $allMeetings = $courses->pluck('meetings')->flatten();
+        $meetingIds = $allMeetings->pluck('id')->filter()->values();
+        $coursesMap = $courses->keyBy('id');
 
-        // Pending / Available Tests (Pre-Test, Modul Test, Post-Test)
-        $pendingTests = Quiz::whereIn('course_meeting_id', $meetingIds)
+        // Fetch published Quizzes (single query with attempts)
+        $allQuizzes = Quiz::whereIn('course_meeting_id', $meetingIds)
             ->where('status', 'published')
-            ->whereDoesntHave('attempts', function ($q) use ($student) {
+            ->with(['meeting', 'attempts' => function ($q) use ($student) {
                 $q->where('user_id', $student->id)->where('status', 'completed');
-            })
-            ->with('meeting.course')
+            }])
             ->latest('created_at')
-            ->take(20)
             ->get();
 
-        // Available Assignments
-        $availableAssignments = Assignment::whereIn('course_meeting_id', $meetingIds)
+        // Filter Pending Tests & Pending Post-Tests in memory
+        $pendingTests = $allQuizzes->filter(function ($quiz) {
+            return $quiz->attempts->isEmpty();
+        })->take(20)->values();
+
+        $pendingPostTests = $allQuizzes->filter(function ($quiz) {
+            return $quiz->type === 'post_test' && $quiz->attempts->isEmpty();
+        })->take(5)->values();
+
+        // Fetch published Assignments (single query with submissions)
+        $allAssignments = Assignment::whereIn('course_meeting_id', $meetingIds)
             ->where('status', 'published')
-            ->with(['meeting.course', 'submissions' => function ($q) use ($student) {
+            ->with(['meeting', 'submissions' => function ($q) use ($student) {
                 $q->where('user_id', $student->id);
             }])
-            ->orderBy('deadline', 'asc')
-            ->take(5)
+            ->latest('created_at')
             ->get();
 
-        // Pending / Available Post-Tests
-        $pendingPostTests = Quiz::whereIn('course_meeting_id', $meetingIds)
-            ->where('type', 'post_test')
-            ->where('status', 'published')
-            ->whereDoesntHave('attempts', function ($q) use ($student) {
-                $q->where('user_id', $student->id)->where('status', 'completed');
-            })
-            ->with('meeting.course')
-            ->take(5)
-            ->get();
+        $availableAssignments = $allAssignments->sortBy('deadline')->take(5)->values();
+        $unsubmittedAssignmentsCount = $allAssignments->filter(fn($a) => $a->submissions->isEmpty())->count();
 
-        // Recent Meeting accessed / available
-        $recentMeeting = CourseMeeting::whereIn('course_id', $enrolledCourseIds)
-            ->with('course')
-            ->orderBy('meeting_number', 'asc')
-            ->first();
-
-        // Calculate Total Pending Tasks & Tests (Unsubmitted assignments + pending tests)
-        $unsubmittedAssignmentsCount = Assignment::whereIn('course_meeting_id', $meetingIds)
-            ->where('status', 'published')
-            ->whereDoesntHave('submissions', function ($q) use ($student) {
-                $q->where('user_id', $student->id);
-            })
-            ->count();
+        // Recent Meeting accessed / available (from in-memory collection)
+        $recentMeeting = $allMeetings->sortBy('meeting_number')->first();
 
         $pendingTestsCount = $pendingTests->count();
         $totalPendingTasks = $unsubmittedAssignmentsCount + $pendingTestsCount;
@@ -110,80 +103,67 @@ class DashboardController extends Controller
 
         // Fetch Recent Materials from enrolled courses (Max 20)
         $recentMaterials = \App\Models\Material::whereIn('course_meeting_id', $meetingIds)
-            ->with('meeting.course')
+            ->with('meeting')
             ->latest('created_at')
             ->take(20)
             ->get()
-            ->map(function ($material) {
+            ->map(function ($material) use ($coursesMap) {
+                $course = $coursesMap->get($material->meeting->course_id) ?? $material->meeting->course;
                 return [
                     'type' => 'materi',
                     'title' => $material->title,
                     'category' => 'Materi Pembelajaran',
-                    'course_name' => $material->meeting->course->name ?? 'Course',
+                    'course_name' => $course->name ?? 'Course',
                     'meeting_name' => 'Pertemuan ' . ($material->meeting->meeting_number ?? '1'),
                     'created_at' => $material->created_at,
                     'time_formatted' => $material->created_at ? $material->created_at->format('d M Y, H:i') : '-',
                     'diff_time' => $material->created_at ? $material->created_at->diffForHumans() : '',
-                    'url' => route('student.courses.show', $material->meeting->course),
+                    'url' => route('student.courses.show', $course ?? $material->meeting->course_id),
                     'badge_bg' => 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-950/60 dark:text-blue-400 dark:border-blue-800',
                 ];
             });
 
-        // Fetch Recent Assignments from enrolled courses (Max 20)
-        $recentAssignmentsList = Assignment::whereIn('course_meeting_id', $meetingIds)
-            ->where('status', 'published')
-            ->with(['meeting.course', 'submissions' => function ($q) use ($student) {
-                $q->where('user_id', $student->id);
-            }])
-            ->latest('created_at')
-            ->take(20)
-            ->get()
-            ->map(function ($assignment) use ($student) {
-                $isSubmitted = $assignment->submissions->isNotEmpty();
-                return [
-                    'type' => 'tugas',
-                    'title' => $assignment->title,
-                    'category' => 'Tugas Pembelajaran',
-                    'course_name' => $assignment->meeting->course->name ?? 'Course',
-                    'meeting_name' => $assignment->deadline ? 'Deadline: ' . $assignment->deadline->format('d M Y, H:i') : 'Tugas',
-                    'created_at' => $assignment->created_at,
-                    'time_formatted' => $assignment->created_at ? $assignment->created_at->format('d M Y, H:i') : '-',
-                    'diff_time' => $assignment->created_at ? $assignment->created_at->diffForHumans() : '',
-                    'url' => route('student.assignments.show', $assignment),
-                    'is_submitted' => $isSubmitted,
-                    'badge_bg' => 'bg-purple-50 text-purple-600 border-purple-200 dark:bg-purple-950/60 dark:text-purple-400 dark:border-purple-800',
-                ];
-            });
+        // Map Recent Assignments List
+        $recentAssignmentsList = $allAssignments->take(20)->map(function ($assignment) use ($coursesMap) {
+            $course = $coursesMap->get($assignment->meeting->course_id) ?? $assignment->meeting->course;
+            $isSubmitted = $assignment->submissions->isNotEmpty();
+            return [
+                'type' => 'tugas',
+                'title' => $assignment->title,
+                'category' => 'Tugas Pembelajaran',
+                'course_name' => $course->name ?? 'Course',
+                'meeting_name' => $assignment->deadline ? 'Deadline: ' . $assignment->deadline->format('d M Y, H:i') : 'Tugas',
+                'created_at' => $assignment->created_at,
+                'time_formatted' => $assignment->created_at ? $assignment->created_at->format('d M Y, H:i') : '-',
+                'diff_time' => $assignment->created_at ? $assignment->created_at->diffForHumans() : '',
+                'url' => route('student.assignments.show', $assignment),
+                'is_submitted' => $isSubmitted,
+                'badge_bg' => 'bg-purple-50 text-purple-600 border-purple-200 dark:bg-purple-950/60 dark:text-purple-400 dark:border-purple-800',
+            ];
+        });
 
-        // Fetch Recent Quizzes (Pre-Test / Post-Test) from enrolled courses (Max 20)
-        $recentQuizzes = Quiz::whereIn('course_meeting_id', $meetingIds)
-            ->where('status', 'published')
-            ->with(['meeting.course', 'attempts' => function ($q) use ($student) {
-                $q->where('user_id', $student->id)->where('status', 'completed');
-            }])
-            ->latest('created_at')
-            ->take(20)
-            ->get()
-            ->map(function ($quiz) {
-                $typeLabel = match($quiz->type) {
-                    'pre_test' => 'Pre-Test',
-                    'modul_test' => 'Modul Test',
-                    'post_test' => 'Post-Test',
-                    default => strtoupper(str_replace('_', ' ', $quiz->type))
-                };
-                return [
-                    'type' => 'kuis',
-                    'title' => $quiz->title,
-                    'category' => $typeLabel,
-                    'course_name' => $quiz->meeting->course->name ?? 'Course',
-                    'meeting_name' => 'Pertemuan ' . ($quiz->meeting->meeting_number ?? '1'),
-                    'created_at' => $quiz->created_at,
-                    'time_formatted' => $quiz->created_at ? $quiz->created_at->format('d M Y, H:i') : '-',
-                    'diff_time' => $quiz->created_at ? $quiz->created_at->diffForHumans() : '',
-                    'url' => route('student.quizzes.show', $quiz),
-                    'badge_bg' => 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/60 dark:text-amber-400 dark:border-amber-800',
-                ];
-            });
+        // Map Recent Quizzes List
+        $recentQuizzes = $allQuizzes->take(20)->map(function ($quiz) use ($coursesMap) {
+            $course = $coursesMap->get($quiz->meeting->course_id) ?? $quiz->meeting->course;
+            $typeLabel = match($quiz->type) {
+                'pre_test' => 'Pre-Test',
+                'modul_test' => 'Modul Test',
+                'post_test' => 'Post-Test',
+                default => strtoupper(str_replace('_', ' ', $quiz->type))
+            };
+            return [
+                'type' => 'kuis',
+                'title' => $quiz->title,
+                'category' => $typeLabel,
+                'course_name' => $course->name ?? 'Course',
+                'meeting_name' => 'Pertemuan ' . ($quiz->meeting->meeting_number ?? '1'),
+                'created_at' => $quiz->created_at,
+                'time_formatted' => $quiz->created_at ? $quiz->created_at->format('d M Y, H:i') : '-',
+                'diff_time' => $quiz->created_at ? $quiz->created_at->diffForHumans() : '',
+                'url' => route('student.quizzes.show', $quiz),
+                'badge_bg' => 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/60 dark:text-amber-400 dark:border-amber-800',
+            ];
+        });
 
         // Merge and sort all activities by created_at DESC (Max 20 items total)
         $recentActivities = $recentMaterials

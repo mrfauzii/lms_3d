@@ -40,6 +40,10 @@ class Assignment extends Model
             return null;
         }
 
+        if ($this->relationLoaded('submissions')) {
+            return $this->submissions->firstWhere('user_id', $student->id);
+        }
+
         return $this->submissions()->where('user_id', $student->id)->first();
     }
 }

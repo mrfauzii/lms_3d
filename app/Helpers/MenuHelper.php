@@ -6,6 +6,11 @@ class MenuHelper
 {
     public static function getMainNavItems()
     {
+        static $mainNavCache = null;
+        if ($mainNavCache !== null) {
+            return $mainNavCache;
+        }
+
         $coursesSubItems = [];
 
         if (auth()->check()) {
@@ -30,7 +35,7 @@ class MenuHelper
             }
         }
 
-        return [
+        $mainNavCache = [
             [
                 'icon' => 'dashboard',
                 'name' => 'Dashboard',
@@ -53,10 +58,17 @@ class MenuHelper
                 'path' => '/dosen/question-banks',
             ],
         ];
+
+        return $mainNavCache;
     }
 
     public static function getStudentNavItems()
     {
+        static $studentNavCache = null;
+        if ($studentNavCache !== null) {
+            return $studentNavCache;
+        }
+
         $studentCoursesSubItems = [];
 
         if (auth()->check()) {
@@ -80,7 +92,7 @@ class MenuHelper
             }
         }
 
-        return [
+        $studentNavCache = [
             [
                 'icon' => 'dashboard',
                 'name' => 'Dashboard',
@@ -103,6 +115,8 @@ class MenuHelper
                 'path' => '/student/progress',
             ],
         ];
+
+        return $studentNavCache;
     }
 
     public static function getAdminNavItems()

@@ -150,10 +150,12 @@ class Quiz extends Model
     {
         if (!$student) return null;
 
-        $attempts = $this->attempts()
-            ->where('user_id', $student->id)
-            ->whereNotNull('score')
-            ->get();
+        $attempts = $this->relationLoaded('attempts')
+            ? $this->attempts->filter(fn($a) => $a->user_id === $student->id && $a->score !== null)
+            : $this->attempts()
+                ->where('user_id', $student->id)
+                ->whereNotNull('score')
+                ->get();
 
         if ($attempts->isEmpty()) return null;
 
@@ -174,10 +176,12 @@ class Quiz extends Model
             return false;
         }
 
-        $completedCount = $this->attempts()
-            ->where('user_id', $student->id)
-            ->whereIn('status', ['completed', 'needs_grading'])
-            ->count();
+        $completedCount = $this->relationLoaded('attempts')
+            ? $this->attempts->filter(fn($a) => $a->user_id === $student->id && in_array($a->status, ['completed', 'needs_grading']))->count()
+            : $this->attempts()
+                ->where('user_id', $student->id)
+                ->whereIn('status', ['completed', 'needs_grading'])
+                ->count();
 
         if ($this->max_attempts > 0 && $completedCount >= $this->max_attempts) {
             return true;

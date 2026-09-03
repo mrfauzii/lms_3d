@@ -16,16 +16,15 @@ class AssignmentController extends Controller
         $student = Auth::user();
 
         $enrolledCourseIds = $student->enrolledCourses()->pluck('courses.id');
+        $meetingIds = \App\Models\CourseMeeting::whereIn('course_id', $enrolledCourseIds)->pluck('id');
 
-        $assignments = Assignment::whereHas('meeting', function ($q) use ($enrolledCourseIds) {
-            $q->whereIn('course_id', $enrolledCourseIds);
-        })
-        ->where('status', 'published')
-        ->with(['meeting.course', 'submissions' => function ($q) use ($student) {
-            $q->where('user_id', $student->id);
-        }])
-        ->orderBy('deadline', 'asc')
-        ->get();
+        $assignments = Assignment::whereIn('course_meeting_id', $meetingIds)
+            ->where('status', 'published')
+            ->with(['meeting.course', 'submissions' => function ($q) use ($student) {
+                $q->where('user_id', $student->id);
+            }])
+            ->orderBy('deadline', 'asc')
+            ->get();
 
         $pendingAssignments = $assignments->filter(function ($a) {
             return $a->submissions->isEmpty();

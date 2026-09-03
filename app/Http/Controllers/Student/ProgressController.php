@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\CourseMeeting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -11,13 +12,16 @@ class ProgressController extends Controller
     public function index()
     {
         $student = Auth::user();
+        $prefetchedData = CourseMeeting::buildPrefetchedDataForStudent($student);
 
         $courses = $student->enrolledCourses()
             ->where('status', 'published')
-            ->with(['teacher', 'meetings'])
+            ->with(['teacher', 'meetings' => function ($q) {
+                $q->with(['materials.arAssets', 'quizzes', 'assignments']);
+            }])
             ->get();
 
-        $progressData = $courses->map(function ($course) use ($student) {
+        $progressData = $courses->map(function ($course) use ($student, $prefetchedData) {
             $totalMeetings = $course->meetings->count();
             $unlockedMeetings = 0;
             $totalItems = 0;
@@ -25,7 +29,7 @@ class ProgressController extends Controller
             $meetingsBreakdown = [];
 
             foreach ($course->meetings as $meeting) {
-                $prog = $meeting->getActivityProgressFor($student);
+                $prog = $meeting->getActivityProgressFor($student, $prefetchedData);
                 if ($prog['is_unlocked']) {
                     $unlockedMeetings++;
                 }

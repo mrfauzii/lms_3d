@@ -19,13 +19,15 @@ class MeetingController extends Controller
             abort(403, 'Anda belum terdaftar pada course ini.');
         }
 
-        $meeting->load(['materials.arAssets', 'quizzes.questions', 'assignments']);
+        $meeting->load(['materials.arAssets', 'quizzes.questions', 'assignments.submissions']);
 
-        $isUnlocked = $meeting->isUnlockedFor($student);
+        $prefetchedData = CourseMeeting::buildPrefetchedDataForStudent($student);
+
+        $isUnlocked = $meeting->isUnlockedFor($student, $prefetchedData);
         $preTest = $meeting->quizzes->where('type', 'pre_test')->first();
         $postTest = $meeting->quizzes->where('type', 'post_test')->first();
-        $preTestCompleted = $preTest ? $preTest->isCompletedBy($student) : false;
-        $postTestCompleted = $postTest ? $postTest->isCompletedBy($student) : false;
+        $preTestCompleted = $preTest ? isset($prefetchedData['completed_quiz_ids'][$preTest->id]) : false;
+        $postTestCompleted = $postTest ? isset($prefetchedData['completed_quiz_ids'][$postTest->id]) : false;
 
         // Map assignments with student submission status
         $assignmentsWithStatus = $meeting->assignments->where('status', 'published')->map(function ($assignment) use ($student) {
@@ -41,7 +43,7 @@ class MeetingController extends Controller
         // Auto mark text-only materials (without file_path) as viewed when opening unlocked meeting
         if ($isUnlocked) {
             foreach ($meeting->materials as $mat) {
-                if (!$mat->file_path) {
+                if (!$mat->file_path && !isset($prefetchedData['material_view_ids'][$mat->id])) {
                     \App\Models\MaterialView::firstOrCreate([
                         'user_id' => $student->id,
                         'material_id' => $mat->id,
@@ -50,7 +52,7 @@ class MeetingController extends Controller
             }
         }
 
-        $activityProgress = $meeting->getActivityProgressFor($student);
+        $activityProgress = $meeting->getActivityProgressFor($student, $prefetchedData);
 
         return view('pages.student.meetings.show', [
             'title' => "{$meeting->title} - {$course->name}",

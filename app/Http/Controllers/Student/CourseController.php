@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\CourseMeeting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -12,10 +13,13 @@ class CourseController extends Controller
     public function index(Request $request)
     {
         $student = Auth::user();
+        $prefetchedData = CourseMeeting::buildPrefetchedDataForStudent($student);
 
         $query = $student->enrolledCourses()
             ->where('status', 'published')
-            ->with(['teacher', 'meetings']);
+            ->with(['teacher', 'meetings' => function ($q) {
+                $q->with(['materials.arAssets', 'quizzes', 'assignments']);
+            }]);
 
         if ($request->filled('search')) {
             $search = $request->input('search');
@@ -36,13 +40,13 @@ class CourseController extends Controller
         $courses = $query->paginate(9)->withQueryString();
 
         // Map progress for paginated courses
-        $courses->getCollection()->transform(function ($course) use ($student) {
+        $courses->getCollection()->transform(function ($course) use ($student, $prefetchedData) {
             $totalItems = 0;
             $completedItems = 0;
             $unlockedMeetings = 0;
 
             foreach ($course->meetings as $meeting) {
-                $activityProgress = $meeting->getActivityProgressFor($student);
+                $activityProgress = $meeting->getActivityProgressFor($student, $prefetchedData);
                 $totalItems += $activityProgress['total_items'];
                 $completedItems += $activityProgress['completed_items'];
 
@@ -85,20 +89,22 @@ class CourseController extends Controller
             }
         ]);
 
+        $prefetchedData = CourseMeeting::buildPrefetchedDataForStudent($student);
+
         $totalMeetings = $course->meetings->count();
         $unlockedMeetings = 0;
         $totalCourseItems = 0;
         $completedCourseItems = 0;
 
-        $meetingsStatus = $course->meetings->map(function ($meeting) use ($student, &$unlockedMeetings, &$totalCourseItems, &$completedCourseItems) {
-            $isUnlocked = $meeting->isUnlockedFor($student);
-            $activityProgress = $meeting->getActivityProgressFor($student);
+        $meetingsStatus = $course->meetings->map(function ($meeting) use ($student, $prefetchedData, &$unlockedMeetings, &$totalCourseItems, &$completedCourseItems) {
+            $isUnlocked = $meeting->isUnlockedFor($student, $prefetchedData);
+            $activityProgress = $meeting->getActivityProgressFor($student, $prefetchedData);
 
             if ($isUnlocked) {
                 $unlockedMeetings++;
                 // Auto-mark text-only materials (without file_path) as viewed for unlocked meetings
                 foreach ($meeting->materials as $mat) {
-                    if (!$mat->file_path) {
+                    if (!$mat->file_path && !isset($prefetchedData['material_view_ids'][$mat->id])) {
                         \App\Models\MaterialView::firstOrCreate([
                             'user_id' => $student->id,
                             'material_id' => $mat->id,

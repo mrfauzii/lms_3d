@@ -72,7 +72,12 @@ class CourseMeeting extends Model
      * Only Pertemuan 1 requires Pre-Test completion if pre-test exists/required.
      * Pertemuan 2-16 can always be directly accessed.
      */
-    public function isUnlockedFor(?User $student): bool
+    /**
+     * Check if meeting is unlocked for a given student.
+     * Only Pertemuan 1 requires Pre-Test completion if pre-test exists/required.
+     * Pertemuan 2-16 can always be directly accessed.
+     */
+    public function isUnlockedFor(?User $student, ?array $prefetchedData = null): bool
     {
         if (!$student) {
             return false;
@@ -87,10 +92,18 @@ class CourseMeeting extends Model
             return true;
         }
 
-        $preTest = $this->quizzes()->where('type', 'pre_test')->first();
+        $allQuizzes = $this->relationLoaded('quizzes') 
+            ? $this->quizzes 
+            : $this->quizzes()->get();
+
+        $preTest = $allQuizzes->firstWhere('type', 'pre_test');
 
         if (!$preTest) {
             return true;
+        }
+
+        if ($prefetchedData && isset($prefetchedData['completed_quiz_ids'])) {
+            return isset($prefetchedData['completed_quiz_ids'][$preTest->id]);
         }
 
         return QuizAttempt::where('user_id', $student->id)
@@ -100,9 +113,48 @@ class CourseMeeting extends Model
     }
 
     /**
+     * Build lightweight prefetched data arrays for a student to eliminate in-loop N+1 queries.
+     */
+    public static function buildPrefetchedDataForStudent(?User $student): array
+    {
+        if (!$student) {
+            return [
+                'completed_quiz_ids' => [],
+                'material_view_ids' => [],
+                'ar_asset_view_ids' => [],
+                'submitted_assignment_ids' => [],
+            ];
+        }
+
+        $completedQuizIds = QuizAttempt::where('user_id', $student->id)
+            ->whereIn('status', ['completed', 'needs_grading'])
+            ->pluck('quiz_id')
+            ->toArray();
+
+        $materialViewIds = MaterialView::where('user_id', $student->id)
+            ->pluck('material_id')
+            ->toArray();
+
+        $arAssetViewIds = ArAssetView::where('user_id', $student->id)
+            ->pluck('ar_asset_id')
+            ->toArray();
+
+        $submittedAssignmentIds = AssignmentSubmission::where('user_id', $student->id)
+            ->pluck('assignment_id')
+            ->toArray();
+
+        return [
+            'completed_quiz_ids' => array_flip($completedQuizIds),
+            'material_view_ids' => array_flip($materialViewIds),
+            'ar_asset_view_ids' => array_flip($arAssetViewIds),
+            'submitted_assignment_ids' => array_flip($submittedAssignmentIds),
+        ];
+    }
+
+    /**
      * Get detailed activity progress for a student in this meeting
      */
-    public function getActivityProgressFor(?User $student): array
+    public function getActivityProgressFor(?User $student, ?array $prefetchedData = null): array
     {
         if (!$student) {
             return [
@@ -115,17 +167,24 @@ class CourseMeeting extends Model
             ];
         }
 
-        $isUnlocked = $this->isUnlockedFor($student);
+        $isUnlocked = $this->isUnlockedFor($student, $prefetchedData);
         $items = [];
         $totalItems = 0;
         $completedItems = 0;
 
+        // Use relation if loaded, else query published quizzes
+        $allQuizzes = $this->relationLoaded('quizzes')
+            ? $this->quizzes->filter(fn($q) => $q->status === 'published')
+            : $this->quizzes()->where('status', 'published')->get();
+
         // 1. Quizzes (Pre-Test first)
-        $allQuizzes = $this->quizzes()->where('status', 'published')->get();
         $preTests = $allQuizzes->where('type', 'pre_test');
         foreach ($preTests as $preTest) {
             $totalItems++;
-            $isDone = $preTest->isCompletedBy($student);
+            $isDone = ($prefetchedData && isset($prefetchedData['completed_quiz_ids']))
+                ? isset($prefetchedData['completed_quiz_ids'][$preTest->id])
+                : $preTest->isCompletedBy($student);
+
             if ($isDone) $completedItems++;
 
             $items[] = [
@@ -137,15 +196,23 @@ class CourseMeeting extends Model
         }
 
         // 2. Materials
-        $materials = $this->materials()->with('arAssets')->get();
-        $viewedMaterialIds = MaterialView::where('user_id', $student->id)
-            ->whereIn('material_id', $materials->pluck('id'))
-            ->pluck('material_id')
-            ->toArray();
+        $materials = $this->relationLoaded('materials')
+            ? $this->materials
+            : $this->materials()->with('arAssets')->get();
+
+        if ($prefetchedData && isset($prefetchedData['material_view_ids'])) {
+            $viewedMaterialMap = $prefetchedData['material_view_ids'];
+        } else {
+            $viewedMaterialIds = MaterialView::where('user_id', $student->id)
+                ->whereIn('material_id', $materials->pluck('id'))
+                ->pluck('material_id')
+                ->toArray();
+            $viewedMaterialMap = array_flip($viewedMaterialIds);
+        }
 
         foreach ($materials as $mat) {
             $totalItems++;
-            $isDone = in_array($mat->id, $viewedMaterialIds);
+            $isDone = isset($viewedMaterialMap[$mat->id]);
             if ($isDone) $completedItems++;
 
             $typeLabel = 'Materi';
@@ -164,19 +231,25 @@ class CourseMeeting extends Model
         // 3. AR Assets (unique per meeting)
         $arAssets = collect();
         foreach ($materials as $mat) {
-            foreach ($mat->arAssets as $asset) {
+            $assets = $mat->relationLoaded('arAssets') ? $mat->arAssets : $mat->arAssets()->get();
+            foreach ($assets as $asset) {
                 $arAssets->put($asset->id, $asset);
             }
         }
 
-        $viewedArAssetIds = ArAssetView::where('user_id', $student->id)
-            ->whereIn('ar_asset_id', $arAssets->keys())
-            ->pluck('ar_asset_id')
-            ->toArray();
+        if ($prefetchedData && isset($prefetchedData['ar_asset_view_ids'])) {
+            $viewedArAssetMap = $prefetchedData['ar_asset_view_ids'];
+        } else {
+            $viewedArAssetIds = ArAssetView::where('user_id', $student->id)
+                ->whereIn('ar_asset_id', $arAssets->keys())
+                ->pluck('ar_asset_id')
+                ->toArray();
+            $viewedArAssetMap = array_flip($viewedArAssetIds);
+        }
 
         foreach ($arAssets as $asset) {
             $totalItems++;
-            $isDone = in_array($asset->id, $viewedArAssetIds);
+            $isDone = isset($viewedArAssetMap[$asset->id]);
             if ($isDone) $completedItems++;
 
             $items[] = [
@@ -188,10 +261,16 @@ class CourseMeeting extends Model
         }
 
         // 4. Assignments
-        $assignments = $this->assignments()->where('status', 'published')->get();
+        $assignments = $this->relationLoaded('assignments')
+            ? $this->assignments->filter(fn($a) => $a->status === 'published')
+            : $this->assignments()->where('status', 'published')->get();
+
         foreach ($assignments as $assign) {
             $totalItems++;
-            $isDone = $assign->submissionFor($student) !== null;
+            $isDone = ($prefetchedData && isset($prefetchedData['submitted_assignment_ids']))
+                ? isset($prefetchedData['submitted_assignment_ids'][$assign->id])
+                : ($assign->submissionFor($student) !== null);
+
             if ($isDone) $completedItems++;
 
             $items[] = [
@@ -206,7 +285,10 @@ class CourseMeeting extends Model
         $otherQuizzes = $allQuizzes->where('type', '!=', 'pre_test');
         foreach ($otherQuizzes as $qItem) {
             $totalItems++;
-            $isDone = $qItem->isCompletedBy($student);
+            $isDone = ($prefetchedData && isset($prefetchedData['completed_quiz_ids']))
+                ? isset($prefetchedData['completed_quiz_ids'][$qItem->id])
+                : $qItem->isCompletedBy($student);
+
             if ($isDone) $completedItems++;
 
             $qPrefix = match($qItem->type) {
