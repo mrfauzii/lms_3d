@@ -1,4 +1,4 @@
-FROM php:8.2-apache
+FROM php:8.3-apache
 
 # Install system dependencies and PHP extensions
 RUN apt-get update && apt-get install -y \
@@ -11,6 +11,9 @@ RUN apt-get update && apt-get install -y \
     curl \
     nodejs \
     npm
+
+# Install 3D GLB Draco compression tools globally
+RUN npm install -g gltf-pipeline @gltf-transform/cli || true
 
 RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd
 
@@ -39,9 +42,10 @@ RUN npm install && npm run build
 RUN php artisan route:cache && php artisan view:cache || true
 
 # Storage & permissions
+RUN chmod +x /var/www/html/docker-entrypoint.sh
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
-RUN php artisan storage:link || true
 
 EXPOSE 80
 
+ENTRYPOINT ["/var/www/html/docker-entrypoint.sh"]
 CMD ["apache2-foreground"]

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dosen;
 use App\Http\Controllers\Controller;
 use App\Models\ArAsset;
 use App\Models\User;
+use App\Services\GlbCompressorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -80,6 +81,8 @@ class ArAssetController extends Controller
         $patternPath = $request->file('pattern_file')->store('ar_assets/patterns', 'public');
         $modelPath = $request->file('model_file')->store('ar_assets/models', 'public');
 
+        $compressionResult = GlbCompressorService::compress($modelPath);
+
         $asset = ArAsset::create([
             'user_id' => Auth::id(),
             'title' => $validated['title'],
@@ -91,7 +94,12 @@ class ArAssetController extends Controller
             'visibility' => $validated['visibility'],
         ]);
 
-        return redirect()->route('dosen.ar-assets.show', $asset)->with('success', "AR Asset '{$asset->title}' berhasil dibuat!");
+        $message = "AR Asset '{$asset->title}' berhasil dibuat!";
+        if (($compressionResult['status'] ?? '') === 'compressed') {
+            $message .= " (File 3D dikompresi sebesar {$compressionResult['savings_percent']}%)";
+        }
+
+        return redirect()->route('dosen.ar-assets.show', $asset)->with('success', $message);
     }
 
     public function show(ArAsset $arAsset)
@@ -148,6 +156,7 @@ class ArAssetController extends Controller
             $arAsset->pattern_file_path = $request->file('pattern_file')->store('ar_assets/patterns', 'public');
         }
 
+        $compressionInfo = '';
         if ($request->hasFile('model_file')) {
             $modelExt = strtolower($request->file('model_file')->getClientOriginalExtension());
             if (!in_array($modelExt, ['glb', 'gltf'])) {
@@ -157,6 +166,10 @@ class ArAssetController extends Controller
                 Storage::disk('public')->delete($arAsset->model_file_path);
             }
             $arAsset->model_file_path = $request->file('model_file')->store('ar_assets/models', 'public');
+            $compressionResult = GlbCompressorService::compress($arAsset->model_file_path);
+            if (($compressionResult['status'] ?? '') === 'compressed') {
+                $compressionInfo = " (File 3D dikompresi sebesar {$compressionResult['savings_percent']}%)";
+            }
         }
 
         $arAsset->title = $validated['title'];
@@ -165,7 +178,7 @@ class ArAssetController extends Controller
         $arAsset->visibility = $validated['visibility'];
         $arAsset->save();
 
-        return redirect()->route('dosen.ar-assets.show', $arAsset)->with('success', 'AR Asset berhasil diperbarui!');
+        return redirect()->route('dosen.ar-assets.show', $arAsset)->with('success', 'AR Asset berhasil diperbarui!' . $compressionInfo);
     }
 
     public function destroy(ArAsset $arAsset)
