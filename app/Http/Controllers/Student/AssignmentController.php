@@ -15,10 +15,9 @@ class AssignmentController extends Controller
     {
         $student = Auth::user();
 
-        $enrolledCourseIds = $student->enrolledCourses()->pluck('courses.id');
-        $meetingIds = \App\Models\CourseMeeting::whereIn('course_id', $enrolledCourseIds)->pluck('id');
-
-        $assignments = Assignment::whereIn('course_meeting_id', $meetingIds)
+        $assignments = Assignment::whereHas('meeting.course.students', function ($q) use ($student) {
+                $q->where('users.id', $student->id);
+            })
             ->where('status', 'published')
             ->with(['meeting.course', 'submissions' => function ($q) use ($student) {
                 $q->where('user_id', $student->id);
@@ -105,6 +104,8 @@ class AssignmentController extends Controller
             $filePath = $file->store('assignments/submissions', 'public');
         }
 
+        $existingSubmission = $assignment->submissionFor($student);
+
         // Update or Create submission
         $submission = AssignmentSubmission::updateOrCreate(
             [
@@ -113,8 +114,8 @@ class AssignmentController extends Controller
             ],
             [
                 'submission_type' => $validated['submission_type'],
-                'file_path' => $filePath ?? ($assignment->submissionFor($student)->file_path ?? null),
-                'file_name' => $fileName ?? ($assignment->submissionFor($student)->file_name ?? null),
+                'file_path' => $filePath ?? ($existingSubmission->file_path ?? null),
+                'file_name' => $fileName ?? ($existingSubmission->file_name ?? null),
                 'content' => $validated['submission_type'] === 'text' ? $validated['content'] : null,
                 'submitted_at' => now(),
             ]

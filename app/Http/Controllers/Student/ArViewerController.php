@@ -17,9 +17,9 @@ class ArViewerController extends Controller
         // Check if student has access via enrolled course materials or shared visibility
         $hasAccess = ($arAsset->visibility === 'shared');
         if (!$hasAccess && $student) {
-            $enrolledCourseIds = $student->enrolledCourses()->pluck('courses.id');
-            $meetingIds = \App\Models\CourseMeeting::whereIn('course_id', $enrolledCourseIds)->pluck('id');
-            $hasAccess = $arAsset->materials()->whereIn('course_meeting_id', $meetingIds)->exists();
+            $hasAccess = $arAsset->materials()->whereHas('meeting.course.students', function ($q) use ($student) {
+                $q->where('users.id', $student->id);
+            })->exists();
         }
 
         if (!$hasAccess) {
@@ -67,9 +67,9 @@ class ArViewerController extends Controller
 
         $hasAccess = ($arAsset->visibility === 'shared');
         if (!$hasAccess && $student) {
-            $enrolledCourseIds = $student->enrolledCourses()->pluck('courses.id');
-            $meetingIds = \App\Models\CourseMeeting::whereIn('course_id', $enrolledCourseIds)->pluck('id');
-            $hasAccess = $arAsset->materials()->whereIn('course_meeting_id', $meetingIds)->exists();
+            $hasAccess = $arAsset->materials()->whereHas('meeting.course.students', function ($q) use ($student) {
+                $q->where('users.id', $student->id);
+            })->exists();
         }
 
         if (!$hasAccess) {
