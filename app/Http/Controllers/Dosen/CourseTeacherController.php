@@ -27,28 +27,27 @@ class CourseTeacherController extends Controller
             ->orderBy('name')
             ->get();
 
-        // Get contribution stats per team member
+        // Get contribution stats per team member using bulk aggregate queries
+        $createdCounts = \App\Models\QuestionBank::where('course_id', $course->id)
+            ->whereNotNull('created_by')
+            ->selectRaw('created_by, COUNT(*) as total')
+            ->groupBy('created_by')
+            ->pluck('total', 'created_by');
+
+        $reviewedCounts = \App\Models\QuestionBank::where('course_id', $course->id)
+            ->whereNotNull('reviewed_by')
+            ->selectRaw('reviewed_by, COUNT(*) as total')
+            ->groupBy('reviewed_by')
+            ->pluck('total', 'reviewed_by');
+
+        $allMemberIds = $course->courseTeachers->pluck('user_id')->push($course->teacher_id)->unique();
         $teamStats = [];
-        foreach ($course->courseTeachers as $ct) {
-            $teamStats[$ct->user_id] = [
-                'questions_created' => \App\Models\QuestionBank::where('course_id', $course->id)
-                    ->where('created_by', $ct->user_id)
-                    ->count(),
-                'questions_reviewed' => \App\Models\QuestionBank::where('course_id', $course->id)
-                    ->where('reviewed_by', $ct->user_id)
-                    ->count(),
+        foreach ($allMemberIds as $userId) {
+            $teamStats[$userId] = [
+                'questions_created' => $createdCounts->get($userId, 0),
+                'questions_reviewed' => $reviewedCounts->get($userId, 0),
             ];
         }
-
-        // Owner stats
-        $teamStats[$course->teacher_id] = [
-            'questions_created' => \App\Models\QuestionBank::where('course_id', $course->id)
-                ->where('created_by', $course->teacher_id)
-                ->count(),
-            'questions_reviewed' => \App\Models\QuestionBank::where('course_id', $course->id)
-                ->where('reviewed_by', $course->teacher_id)
-                ->count(),
-        ];
 
         return view('pages.dosen.courses.team', [
             'title' => "Tim Dosen: {$course->name}",

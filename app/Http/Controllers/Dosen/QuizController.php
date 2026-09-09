@@ -99,8 +99,12 @@ class QuizController extends Controller
                     'option_d' => $formattedOptions[3]['text'] ?? null,
                     'correct_answer' => $qb->formatted_correct_answers[0] ?? 'a',
                 ]);
-                $qb->increment('usage_count');
-                $qb->update(['last_used_at' => now()]);
+            }
+            if ($selectedQb->isNotEmpty()) {
+                QuestionBank::whereIn('id', $selectedQb->pluck('id'))->update([
+                    'usage_count' => \Illuminate\Support\Facades\DB::raw('usage_count + 1'),
+                    'last_used_at' => now(),
+                ]);
             }
         }
 
@@ -123,8 +127,12 @@ class QuizController extends Controller
                     'option_d' => $formattedOptions[3]['text'] ?? null,
                     'correct_answer' => $qb->formatted_correct_answers[0] ?? 'a',
                 ]);
-                $qb->increment('usage_count');
-                $qb->update(['last_used_at' => now()]);
+            }
+            if ($selectedQb->isNotEmpty()) {
+                QuestionBank::whereIn('id', $selectedQb->pluck('id'))->update([
+                    'usage_count' => \Illuminate\Support\Facades\DB::raw('usage_count + 1'),
+                    'last_used_at' => now(),
+                ]);
             }
         }
 
@@ -406,8 +414,12 @@ class QuizController extends Controller
                     'option_d' => $formattedOptions[3]['text'] ?? null,
                     'correct_answer' => $qb->formatted_correct_answers[0] ?? 'a',
                 ]);
-                $qb->increment('usage_count');
-                $qb->update(['last_used_at' => now()]);
+            }
+            if ($selectedQb->isNotEmpty()) {
+                QuestionBank::whereIn('id', $selectedQb->pluck('id'))->update([
+                    'usage_count' => \Illuminate\Support\Facades\DB::raw('usage_count + 1'),
+                    'last_used_at' => now(),
+                ]);
             }
         }
 

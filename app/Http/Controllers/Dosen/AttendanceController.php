@@ -32,16 +32,26 @@ class AttendanceController extends Controller
             $students = User::where('role', 'mahasiswa')->orWhere('role', 'student')->get();
         }
 
+        $existingStudentIds = AttendanceRecord::where('attendance_session_id', $session->id)
+            ->pluck('student_id')
+            ->toArray();
+
+        $newRecords = [];
+        $now = now();
         foreach ($students as $student) {
-            AttendanceRecord::firstOrCreate(
-                [
+            if (!in_array($student->id, $existingStudentIds)) {
+                $newRecords[] = [
                     'attendance_session_id' => $session->id,
                     'student_id' => $student->id,
-                ],
-                [
                     'status' => 'hadir',
-                ]
-            );
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+        }
+
+        if (!empty($newRecords)) {
+            AttendanceRecord::insert($newRecords);
         }
 
         return back()->with('success', 'Sesi absensi dibuka!');

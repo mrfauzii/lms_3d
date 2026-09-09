@@ -244,23 +244,15 @@
             $m1 = $course->meetings->where('meeting_number', 1)->first();
             $m16 = $course->meetings->where('meeting_number', 16)->first();
 
-            $coursePreTest = \App\Models\Quiz::where('course_id', $course->id)
-                ->where('type', 'pre_test')
-                ->where(function($q) use ($m1) {
-                    if ($m1) $q->where('course_meeting_id', $m1->id);
-                })->first() ?? \App\Models\Quiz::where('course_id', $course->id)->where('type', 'pre_test')->first();
-
-            $coursePostTest = \App\Models\Quiz::where('course_id', $course->id)
-                ->where('type', 'post_test')
-                ->where(function($q) use ($m16) {
-                    if ($m16) $q->where('course_meeting_id', $m16->id);
-                })->first() ?? \App\Models\Quiz::where('course_id', $course->id)->where('type', 'post_test')->first();
+            $allCourseQuizzes = $course->meetings->pluck('quizzes')->flatten();
+            $coursePreTest = $allCourseQuizzes->firstWhere('type', 'pre_test');
+            $coursePostTest = $allCourseQuizzes->firstWhere('type', 'post_test');
 
             if (!$coursePreTest || !$coursePostTest) {
                 [$coursePreTest, $coursePostTest] = $course->ensurePrePostTestExists();
             }
 
-            $bankSoalCount = \App\Models\QuestionBank::where('course_id', $course->id)->count();
+            $bankSoalCount = $allCourseQuestionBanks->count();
             $preTestQuestionsCount = $coursePreTest ? $coursePreTest->questions->count() : 0;
         @endphp
         <div class="p-5 bg-white dark:bg-gray-800 border-2 border-emerald-300 dark:border-emerald-700 rounded-2xl shadow-xs space-y-4">
@@ -452,12 +444,9 @@
                             <!-- Mode 2: Checklist Soal Spesifik -->
                             <div x-show="mode === 'selected'" class="space-y-2.5">
                                 @php
-                                    $allBankQuestions = \App\Models\QuestionBank::with('meeting')
-                                        ->where('course_id', $course->id)
-                                        ->get()
-                                        ->sortBy(function($q) {
-                                            return $q->meeting ? $q->meeting->meeting_number : 999;
-                                        });
+                                    $allBankQuestions = $allCourseQuestionBanks->sortBy(function($q) {
+                                        return $q->meeting ? $q->meeting->meeting_number : 999;
+                                    });
                                     $activeQuestionTexts = $coursePreTest->questions->pluck('question')->toArray();
                                 @endphp
 
@@ -530,10 +519,7 @@
                             <!-- VISUAL BADGE BREAKDOWN DISTRIBUSI MODUL DALAM PREVIEW FORM ATAS -->
                             @if(!empty($coursePreTest) && $coursePreTest->questions->count() > 0)
                                 @php
-                                    $topQbMap = \App\Models\QuestionBank::where('course_id', $course->id)
-                                        ->with('meeting')
-                                        ->get()
-                                        ->keyBy('question');
+                                    $topQbMap = $allCourseQuestionBanks->keyBy('question');
 
                                     $topModuleDist = $coursePreTest->questions
                                         ->groupBy(function($qItem) use ($topQbMap) {
@@ -717,7 +703,7 @@
                             </div>
                             <input type="hidden" name="status" value="published">
                             <div class="flex justify-end gap-2 pt-2 border-t border-blue-200 dark:border-blue-800">
-                                <button type="button" @click="showAddMaterial = false" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl hover:bg-gray-200 transition">Batal</button>
+                                <button type="button" @click="showAddMaterial = false" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:bg-gray-200 rounded-xl hover:bg-gray-200 transition">Batal</button>
                                 <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition shadow-xs">Simpan Materi</button>
                             </div>
                         </form>
@@ -820,13 +806,9 @@
                             </div>
 
                             @php
-                                $meetingQbList = \App\Models\QuestionBank::where('course_id', $course->id)
-                                    ->where(function($q) use ($meeting) {
-                                        $q->where('course_meeting_id', $meeting->id)
-                                          ->orWhereNull('course_meeting_id');
-                                    })
-                                    ->latest()
-                                    ->get();
+                                $meetingQbList = $allCourseQuestionBanks->filter(function($qb) use ($meeting) {
+                                    return $qb->course_meeting_id === null || $qb->course_meeting_id == $meeting->id;
+                                })->values();
                             @endphp
 
                             <div class="pt-3 border-t border-indigo-200 dark:border-indigo-800 space-y-4" x-data="{ quizSourceMode: 'random', randomQty: {{ min(10, max(1, $meetingQbList->count())) }} }">
@@ -1528,10 +1510,7 @@
                                                 @else
                                                     <!-- VISUAL BADGE BREAKDOWN DISTRIBUSI MODUL PER KUIS (SARAN 2) -->
                                                     @php
-                                                        $quizQbMap = \App\Models\QuestionBank::where('course_id', $course->id)
-                                                            ->with('meeting')
-                                                            ->get()
-                                                            ->keyBy('question');
+                                                        $quizQbMap = $allCourseQuestionBanks->keyBy('question');
 
                                                         $quizModuleDist = $quiz->questions
                                                             ->groupBy(function($qItem) use ($quizQbMap) {

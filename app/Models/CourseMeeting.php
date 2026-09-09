@@ -56,6 +56,11 @@ class CourseMeeting extends Model
         return $this->hasOne(AttendanceSession::class, 'course_meeting_id');
     }
 
+    public function questionBanks()
+    {
+        return $this->hasMany(QuestionBank::class, 'course_meeting_id');
+    }
+
     /**
      * Get clean title without duplicate "Pertemuan X:" prefix
      */

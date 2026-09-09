@@ -96,9 +96,9 @@ class QuestionBankController extends Controller
             $meetings = $courses->pluck('meetings')->flatten()->sortBy('meeting_number')->values();
         }
 
-        // Get available quizzes for "Salin ke Kuis" modal (with eager loaded course and meeting)
+        // Get available quizzes for "Salin ke Kuis" modal (with eager loaded meeting and course)
         $quizzes = !empty($allCourseIds)
-            ? Quiz::whereIn('course_id', $allCourseIds)->with(['course', 'meeting.course'])->withCount('attempts')->latest()->get()
+            ? Quiz::whereIn('course_id', $allCourseIds)->with(['meeting.course'])->withCount('attempts')->latest()->get()
             : collect();
 
         // Distinct creators for filter (reusing loaded teachers and creators)

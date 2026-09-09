@@ -49,7 +49,7 @@ class CourseController extends Controller
             $query->where('academic_year', $request->input('academic_year'));
         }
 
-        $courses = $query->withCount('meetings')->orderBy('created_at', 'desc')->paginate(9)->withQueryString();
+        $courses = $query->with(['teacher'])->withCount('meetings')->orderBy('created_at', 'desc')->paginate(9)->withQueryString();
 
         return view('pages.dosen.courses.index', [
             'title' => 'Daftar Mata Kuliah',
@@ -110,9 +110,10 @@ class CourseController extends Controller
         $course->load([
             'teacher',
             'students',
+            'questionBanks',
             'courseTeachers.user',
             'meetings' => function ($q) {
-                $q->with(['materials.arAssets', 'quizzes.questions', 'quizzes.attempts.student', 'assignments.submissions.student', 'attendanceSession.records.student']);
+                $q->with(['materials.arAssets', 'quizzes.questions', 'quizzes.attempts.student', 'assignments.submissions.student', 'attendanceSession.records.student', 'questionBanks']);
             }
         ]);
 
@@ -121,10 +122,13 @@ class CourseController extends Controller
             ->orderBy('title')
             ->get();
 
+        $allCourseQuestionBanks = QuestionBank::where('course_id', $course->id)->with('meeting')->latest()->get();
+
         return view('pages.dosen.courses.show', [
             'title' => "Detail Course: {$course->name}",
             'course' => $course,
             'availableArAssets' => $availableArAssets,
+            'allCourseQuestionBanks' => $allCourseQuestionBanks,
         ]);
     }
 
