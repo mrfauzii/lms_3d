@@ -9,7 +9,7 @@
         <div>
             <h1 class="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2.5">
                 <svg class="w-7 h-7 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-                Kelola Mata Kuliah & KRS
+                Kelola Mata Kuliah
             </h1>
             <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
                 Atur seluruh mata kuliah, penetapan Dosen Pengampu Utama, dan distribusi peserta kelas (Enrollment).
@@ -130,9 +130,9 @@
                             <!-- Actions -->
                             <td class="py-3.5 px-4 sm:px-6 text-right">
                                 <div class="flex items-center justify-end gap-1.5">
-                                    <!-- Kelola KRS -->
+                                    <!-- Kelola Peserta Kelas -->
                                     <a href="{{ route('admin.courses.enrollment', $c) }}"
-                                       class="p-2 text-emerald-600 hover:text-emerald-800 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 rounded-lg transition" title="Kelola Mahasiswa / KRS">
+                                       class="p-2 text-emerald-600 hover:text-emerald-800 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 rounded-lg transition" title="Kelola Peserta Kelas">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
                                     </a>
 

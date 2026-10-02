@@ -137,7 +137,7 @@ class MenuHelper
             ],
             [
                 'icon' => 'forms',
-                'name' => 'Mata Kuliah & KRS',
+                'name' => 'Kelola Mata Kuliah',
                 'path' => '/admin/courses',
             ],
             [

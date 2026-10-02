@@ -48,7 +48,7 @@
             <div class="flex justify-between items-center pb-3 border-b border-gray-100 dark:border-gray-700">
                 <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
                     <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    Daftar Mahasiswa Terdaftar (KRS)
+                    Daftar Mahasiswa Terdaftar
                 </h2>
                 <span class="text-xs text-gray-400 font-semibold">{{ $course->enrolledStudents->count() }} Total</span>
             </div>

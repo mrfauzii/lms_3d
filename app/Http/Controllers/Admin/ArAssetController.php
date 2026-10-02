@@ -17,7 +17,7 @@ class ArAssetController extends Controller
         $visibility = $request->query('visibility');
         $teacherId = $request->query('teacher_id');
 
-        $query = ArAsset::with(['owner', 'materials'])->withCount('materials');
+        $query = ArAsset::with(['owner', 'materials.meeting.course'])->withCount('materials');
 
         if (!empty($search)) {
             $query->where(function ($q) use ($search) {
