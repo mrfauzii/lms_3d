@@ -541,7 +541,8 @@
                             message: 'Tindakan berhasil dilaksanakan!'
                         }
                     }));
-                    window.loadSpaPage(response.redirected ? response.url : window.location.href, false);
+                    const targetUrl = response.redirected ? response.url : window.location.href;
+                    window.loadSpaPage(targetUrl, response.redirected ? true : false);
                 }
             } catch (err) {
                 console.error('AJAX Form Submission Error:', err);
