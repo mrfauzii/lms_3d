@@ -1,1 +1,0 @@
-{{-- Sidebar promo widget removed --}}
