@@ -44,61 +44,11 @@
                         <span>👋 Autentikasi Pengguna</span>
                     </div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-                        Selamat Datang Kembali!
+                        Selamat Datang
                     </h1>
                     <p class="text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
                         Masuk ke portal LMS 3D & Augmented Reality Jurusan Teknik Mesin.
                     </p>
-                </div>
-
-                <!-- Quick Demo Login Buttons -->
-                <div class="p-4 rounded-2xl bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-800 space-y-3 shadow-inner">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
-                            <span>⚡ Login Cepat Akun Demo</span>
-                        </span>
-                        <span class="text-[10px] bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 font-semibold px-2 py-0.5 rounded-full border border-indigo-500/20 dark:border-indigo-500/30">Auto Fill</span>
-                    </div>
-                    
-                    <div class="grid grid-cols-3 gap-2">
-                        <form method="POST" action="{{ route('signin') }}" class="w-full">
-                            @csrf
-                            <input type="hidden" name="email" value="admin@lms.ac.id">
-                            <input type="hidden" name="password" value="password">
-                            <button type="submit" class="w-full py-2 px-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold transition shadow-md hover:shadow-purple-500/20 flex flex-col items-center gap-1 cursor-pointer group">
-                                <span class="text-base group-hover:scale-110 transition-transform">👑</span>
-                                <span class="truncate">Admin</span>
-                            </button>
-                        </form>
-
-                        <form method="POST" action="{{ route('signin') }}" class="w-full">
-                            @csrf
-                            <input type="hidden" name="email" value="dosen@lms.ac.id">
-                            <input type="hidden" name="password" value="password">
-                            <button type="submit" class="w-full py-2 px-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition shadow-md hover:shadow-emerald-500/20 flex flex-col items-center gap-1 cursor-pointer group">
-                                <span class="text-base group-hover:scale-110 transition-transform">👨‍🏫</span>
-                                <span class="truncate">Dosen</span>
-                            </button>
-                        </form>
-
-                        <form method="POST" action="{{ route('signin') }}" class="w-full">
-                            @csrf
-                            <input type="hidden" name="email" value="student1@lms.ac.id">
-                            <input type="hidden" name="password" value="password">
-                            <button type="submit" class="w-full py-2 px-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white rounded-xl text-xs font-bold transition shadow-md hover:shadow-blue-500/20 flex flex-col items-center gap-1 cursor-pointer group">
-                                <span class="text-base group-hover:scale-110 transition-transform">🎓</span>
-                                <span class="truncate">Mahasiswa</span>
-                            </button>
-                        </form>
-                    </div>
-                </div>
-
-                <!-- Divider -->
-                <div class="relative flex items-center justify-center">
-                    <div class="w-full border-t border-gray-200 dark:border-gray-800"></div>
-                    <span class="absolute bg-white dark:bg-gray-950 px-3 text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider transition-colors duration-300">
-                        atau masuk dengan email
-                    </span>
                 </div>
 
                 <!-- Error Alert -->
@@ -191,51 +141,40 @@
                 <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-500/20 via-transparent to-transparent"></div>
             </div>
 
-            <!-- Floating Badges Top Right -->
-            <div class="absolute top-8 right-8 z-10 flex items-center gap-3">
-                <div class="px-3.5 py-1.5 rounded-full bg-white/20 dark:bg-white/10 backdrop-blur-md border border-white/30 dark:border-white/20 text-white text-xs font-bold flex items-center gap-2 shadow-lg">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                    <span>Server Status: Online</span>
-                </div>
-            </div>
-
-            <!-- Floating Glassmorphism Hero Card (Bottom Left Over Photo) -->
-            <div class="relative z-10 max-w-2xl bg-white/75 dark:bg-gray-900/70 backdrop-blur-xl border border-white/40 dark:border-white/10 p-8 rounded-3xl shadow-2xl space-y-5 animate-fade-in-up transition-colors duration-300">
+            <!-- Subtle Overlay Hero Content (Bottom Left Over Photo) -->
+            <div class="relative z-10 max-w-xl bg-gray-950/45 backdrop-blur-md border border-white/10 p-6 rounded-2xl text-white space-y-3.5 shadow-xl animate-fade-in-up">
                 
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-600/20 dark:bg-indigo-500/30 border border-indigo-500/30 dark:border-indigo-400/40 text-indigo-900 dark:text-indigo-200 text-xs font-bold shadow-md">
-                    <span>🎮 Interactive 3D Models & Markerless WebAR</span>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-indigo-200 text-xs font-medium tracking-wide">
+                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                    <span>Media Pembelajaran Teknik Mesin</span>
                 </div>
 
-                <div class="space-y-2">
-                    <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight leading-tight">
-                        Platform Pembelajaran Digital Berbasis Simulasi 3D & Augmented Reality
+                <div class="space-y-1.5">
+                    <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight leading-snug">
+                        Pembelajaran Interaktif Berbasis 3D & WebAR
                     </h2>
-                    <p class="text-xs sm:text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
-                        Memvisualisasikan komponen mekanikal kompleks, simulasi manufaktur, dan pengujian laboratorium secara langsung melalui peramban Web & Smartphone tanpa perlu instalasi aplikasi tambahan.
+                    <p class="text-xs sm:text-sm text-gray-300 leading-relaxed font-normal">
+                        Mendukung pemahaman komponen mekanikal melalui visualisasi model 3D interaktif dan teknologi Augmented Reality berbasis marker untuk kegiatan perkuliahan.
                     </p>
                 </div>
 
-                <!-- Feature Badges Grid -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
-                    <div class="p-3 rounded-2xl bg-white/60 dark:bg-white/5 border border-gray-200/60 dark:border-white/10 text-center hover:bg-white/90 dark:hover:bg-white/10 transition shadow-xs">
-                        <div class="text-lg mb-1">🧊</div>
-                        <div class="text-[11px] font-bold text-gray-900 dark:text-white">Model 3D 360°</div>
-                        <div class="text-[9px] text-gray-600 dark:text-gray-400">Rotasi & Zoom</div>
+                <!-- Minimalist Feature Chips (Subtle, Factual & Low-Profile) -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-xs">
+                    <div class="px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 flex flex-col gap-0.5 text-left">
+                        <span class="text-[11px] font-semibold text-white">Model 3D 360°</span>
+                        <span class="text-[10px] text-gray-400">Rotasi & inspeksi</span>
                     </div>
-                    <div class="p-3 rounded-2xl bg-white/60 dark:bg-white/5 border border-gray-200/60 dark:border-white/10 text-center hover:bg-white/90 dark:hover:bg-white/10 transition shadow-xs">
-                        <div class="text-lg mb-1">📱</div>
-                        <div class="text-[11px] font-bold text-gray-900 dark:text-white">WebAR Scanner</div>
-                        <div class="text-[9px] text-gray-600 dark:text-gray-400">Marker Tracking</div>
+                    <div class="px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 flex flex-col gap-0.5 text-left">
+                        <span class="text-[11px] font-semibold text-white">WebAR Marker</span>
+                        <span class="text-[10px] text-gray-400">Tracking kamera</span>
                     </div>
-                    <div class="p-3 rounded-2xl bg-white/60 dark:bg-white/5 border border-gray-200/60 dark:border-white/10 text-center hover:bg-white/90 dark:hover:bg-white/10 transition shadow-xs">
-                        <div class="text-lg mb-1">📊</div>
-                        <div class="text-[11px] font-bold text-gray-900 dark:text-white">Bank Soal Riset</div>
-                        <div class="text-[9px] text-gray-600 dark:text-gray-400">Analisis Psikometrik</div>
+                    <div class="px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 flex flex-col gap-0.5 text-left">
+                        <span class="text-[11px] font-semibold text-white">Modul Kuliah</span>
+                        <span class="text-[10px] text-gray-400">Materi terstruktur</span>
                     </div>
-                    <div class="p-3 rounded-2xl bg-white/60 dark:bg-white/5 border border-gray-200/60 dark:border-white/10 text-center hover:bg-white/90 dark:hover:bg-white/10 transition shadow-xs">
-                        <div class="text-lg mb-1">⚡</div>
-                        <div class="text-[11px] font-bold text-gray-900 dark:text-white">Pre & Post-Test</div>
-                        <div class="text-[9px] text-gray-600 dark:text-gray-400">Evaluasi Otomatis</div>
+                    <div class="px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 flex flex-col gap-0.5 text-left">
+                        <span class="text-[11px] font-semibold text-white">Pre-Post Test</span>
+                        <span class="text-[10px] text-gray-400">Evaluasi belajar</span>
                     </div>
                 </div>
 
