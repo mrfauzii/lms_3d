@@ -114,8 +114,10 @@
                     </svg>
                 </button>
 
-                <!-- Notification Dropdown -->
-                <x-header.notification-dropdown />
+                @if(!Auth::user()?->isAdmin())
+                    <!-- Notification Dropdown -->
+                    <x-header.notification-dropdown />
+                @endif
             </div>
 
             <!-- User Dropdown -->

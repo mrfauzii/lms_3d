@@ -21,6 +21,10 @@ class NotificationDropdown extends Component
      */
     public function render(): View|Closure|string
     {
+        if (auth()->user()?->isAdmin()) {
+            return '';
+        }
+
         return view('components.header.notification-dropdown');
     }
 }
