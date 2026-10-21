@@ -8,13 +8,13 @@ test.describe('LMS 3D - Authentication & Navigation E2E Tests', () => {
 
     // 2. Verifikasi elemen branding dan judul login
     await expect(page).toHaveTitle(/Masuk|Login|LMS/i);
-    await expect(page.getByText('Selamat Datang Kembali!')).toBeVisible();
+    await expect(page.getByText('Selamat Datang', { exact: true })).toBeVisible();
     await expect(page.getByText('LMS Teknik Mesin')).toBeVisible({ timeout: 5000 });
 
-    // 3. Verifikasi ketersediaan tombol Quick Demo Login
-    await expect(page.getByRole('button', { name: /Admin/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Dosen/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Mahasiswa/i })).toBeVisible();
+    // 3. Verifikasi ketersediaan form input login
+    await expect(page.locator('#email')).toBeVisible();
+    await expect(page.locator('#password')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Masuk ke Akun Saya' })).toBeVisible();
 
     // 4. Uji Theme Switcher (Toggle Dark / Light Mode)
     const themeBtn = page.locator('button[title="Ganti Mode Terang / Gelap"]');
@@ -53,9 +53,10 @@ test.describe('LMS 3D - Authentication & Navigation E2E Tests', () => {
   test('TC-03: Login Dosen, navigasi ke Kelola Course, dan Verifikasi Menu', async ({ page }) => {
     await page.goto('/signin');
 
-    // Gunakan Quick Demo Login Dosen
-    const dosenBtn = page.locator('form:has(input[value="dosen@lms.ac.id"]) button[type="submit"]');
-    await dosenBtn.click();
+    // Login Dosen via form
+    await page.fill('#email', 'dosen@lms.ac.id');
+    await page.fill('#password', 'password');
+    await page.getByRole('button', { name: 'Masuk ke Akun Saya' }).click();
 
     // Verifikasi redirect ke dashboard dosen
     await expect(page).toHaveURL(/\/dosen\/dashboard/);
@@ -78,9 +79,10 @@ test.describe('LMS 3D - Authentication & Navigation E2E Tests', () => {
   test('TC-04: Login Mahasiswa, verifikasi Student Dashboard & Course List', async ({ page }) => {
     await page.goto('/signin');
 
-    // Quick Demo Login Mahasiswa
-    const studentBtn = page.locator('form:has(input[value="student1@lms.ac.id"]) button[type="submit"]');
-    await studentBtn.click();
+    // Login Mahasiswa via form
+    await page.fill('#email', 'student1@lms.ac.id');
+    await page.fill('#password', 'password');
+    await page.getByRole('button', { name: 'Masuk ke Akun Saya' }).click();
 
     // Verifikasi redirect ke student dashboard
     await expect(page).toHaveURL(/\/student\/dashboard/);
@@ -95,9 +97,10 @@ test.describe('LMS 3D - Authentication & Navigation E2E Tests', () => {
   test('TC-05: Login Administrator, verifikasi Admin Dashboard & Kelola Pengguna', async ({ page }) => {
     await page.goto('/signin');
 
-    // Quick Demo Login Admin
-    const adminBtn = page.locator('form:has(input[value="admin@lms.ac.id"]) button[type="submit"]');
-    await adminBtn.click();
+    // Login Admin via form
+    await page.fill('#email', 'admin@lms.ac.id');
+    await page.fill('#password', 'password');
+    await page.getByRole('button', { name: 'Masuk ke Akun Saya' }).click();
 
     // Verifikasi redirect ke admin dashboard
     await expect(page).toHaveURL(/\/admin\/dashboard/);

@@ -418,11 +418,17 @@
     <!-- AR Scene (A-Frame 1.6.0 & AR.js) -->
     <a-scene embedded vr-mode-ui="enabled: false" renderer="logarithmicDepthBuffer: true;" arjs="sourceType: webcam;">
 
+        <a-assets timeout="30000">
+            @if(!empty($modelUrl))
+                <a-asset-item id="ar-3d-model" src="{{ $modelUrl }}"></a-asset-item>
+            @endif
+        </a-assets>
+
         @if(!empty($patternUrl))
             <!-- Custom Pattern Marker -->
             <a-marker type="pattern" url="{{ $patternUrl }}" id="custom-marker">
                 @if(!empty($modelUrl))
-                    <a-entity gltf-model="{{ $modelUrl }}" animation-mixer auto-scale="targetSize: 1.0" position="0 0 0" rotation="0 0 0"></a-entity>
+                    <a-entity gltf-model="#ar-3d-model" animation-mixer auto-scale="targetSize: 1.0" position="0 0 0" rotation="0 0 0"></a-entity>
                 @endif
             </a-marker>
         @endif
@@ -430,7 +436,7 @@
         <!-- Preset Hiro Marker -->
         <a-marker preset="hiro" id="hiro-marker">
             @if(!empty($modelUrl))
-                <a-entity gltf-model="{{ $modelUrl }}" animation-mixer auto-scale="targetSize: 1.0" position="0 0 0" rotation="0 0 0"></a-entity>
+                <a-entity gltf-model="#ar-3d-model" animation-mixer auto-scale="targetSize: 1.0" position="0 0 0" rotation="0 0 0"></a-entity>
             @endif
         </a-marker>
 

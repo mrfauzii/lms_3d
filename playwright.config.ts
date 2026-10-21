@@ -9,9 +9,9 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  timeout: 30000,
+  timeout: 45000,
   expect: {
-    timeout: 7000,
+    timeout: 10000,
   },
   /* Reporter */
   reporter: [
@@ -25,6 +25,9 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     viewport: { width: 1280, height: 720 },
+    launchOptions: {
+      slowMo: process.env.SLOWMO !== undefined ? parseInt(process.env.SLOWMO, 10) : 300,
+    },
   },
 
   /* Test in desktop Chromium */
@@ -34,4 +37,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
+
+  /* Automatically manage local Laravel server for E2E testing */
+  webServer: {
+    command: 'php artisan serve --port=8000',
+    port: 8000,
+    reuseExistingServer: true,
+    timeout: 30000,
+  },
 });

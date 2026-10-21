@@ -48,36 +48,6 @@ class AuthController extends Controller
         ])->onlyInput('email');
     }
 
-    public function showSignup()
-    {
-        return view('pages.auth.signup', ['title' => 'Sign Up']);
-    }
-
-    public function signup(Request $request)
-    {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
-            'password' => ['required', 'string', 'min:6'],
-            'role' => ['nullable', 'in:dosen,mahasiswa'],
-        ]);
-
-        $role = $validated['role'] ?? 'mahasiswa';
-
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'role' => $role,
-        ]);
-
-        Auth::login($user);
-
-        return $user->isMahasiswa()
-            ? redirect()->route('student.dashboard')->with('success', 'Akun Mahasiswa berhasil dibuat!')
-            : redirect()->route('dosen.dashboard')->with('success', 'Akun Dosen berhasil dibuat!');
-    }
-
     public function logout(Request $request)
     {
         Auth::logout();

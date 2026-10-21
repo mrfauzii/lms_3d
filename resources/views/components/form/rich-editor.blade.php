@@ -16,6 +16,7 @@
 <div class="space-y-1.5"
      x-data="{
          content: @js($initialContent),
+         hasError: false,
          initQuill() {
              if (this.$refs.editor.__quill) return;
              const quill = new Quill(this.$refs.editor, {
@@ -36,9 +37,25 @@
                  quill.root.innerHTML = this.content;
              }
              quill.on('text-change', () => {
-                 this.content = quill.root.innerHTML === '<p><br></p>' ? '' : quill.root.innerHTML;
+                 const text = quill.getText().trim();
+                 this.content = (text.length === 0 && !quill.root.querySelector('img')) ? '' : quill.root.innerHTML;
+                 if (this.content) this.hasError = false;
              });
              this.$refs.editor.__quill = quill;
+
+             const form = this.$refs.editor.closest('form');
+             if (form && @js($required)) {
+                 form.addEventListener('submit', (e) => {
+                     const text = quill.getText().trim();
+                     const isEmpty = (text.length === 0 && !quill.root.querySelector('img'));
+                     if (isEmpty) {
+                         e.preventDefault();
+                         e.stopPropagation();
+                         this.hasError = true;
+                         quill.focus();
+                     }
+                 });
+             }
          }
      }"
      x-init="$nextTick(() => initQuill())">
@@ -49,11 +66,16 @@
         </label>
     @endif
 
-    <textarea name="{{ $name }}" id="{{ $editorId }}" x-model="content" class="hidden" {{ $required ? 'required' : '' }}>{{ $initialContent }}</textarea>
+    <textarea name="{{ $name }}" id="{{ $editorId }}" x-model="content" class="hidden">{{ $initialContent }}</textarea>
 
-    <div class="rounded-xl overflow-hidden shadow-xs border border-gray-200 dark:border-gray-700">
+    <div class="rounded-xl overflow-hidden shadow-xs border transition-all duration-200"
+         :class="hasError ? 'border-rose-500 ring-2 ring-rose-500/20' : 'border-gray-200 dark:border-gray-700'">
         <div x-ref="editor" class="{{ $height }} bg-white dark:bg-gray-900 text-gray-900 dark:text-white"></div>
     </div>
+
+    <p x-show="hasError" x-cloak class="text-xs text-rose-600 dark:text-rose-400 mt-1">
+        Kolom {{ $label ? strtolower($label) : 'ini' }} wajib diisi.
+    </p>
 
     @error($name)
         <p class="text-xs text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>
