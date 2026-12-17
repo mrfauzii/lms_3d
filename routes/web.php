@@ -32,27 +32,6 @@ use App\Http\Controllers\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Admin\ArAssetController as AdminArAssetController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 
-// Route untuk meng-import data asli dari localhost (lms_database.sql) ke Aiven
-Route::get('/import-sql', function () {
-    try {
-        $sqlPath = base_path('lms_database.sql');
-        if (!file_exists($sqlPath)) {
-            return response()->json(['status' => 'error', 'message' => 'File lms_database.sql tidak ditemukan.'], 404);
-        }
-        $sql = file_get_contents($sqlPath);
-        \Illuminate\Support\Facades\DB::unprepared($sql);
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Database lokal asli (lms_database.sql) berhasil di-import sempurna ke Aiven.io!'
-        ]);
-    } catch (\Throwable $e) {
-        return response()->json([
-            'status' => 'error',
-            'error_message' => $e->getMessage()
-        ], 200);
-    }
-});
-
 // Redirect root to dashboard based on role or to signin
 Route::get('/', function () {
     if (!Auth::check()) {
@@ -69,7 +48,7 @@ Route::get('/', function () {
 
 // Auth routes
 Route::get('/signin', [AuthController::class, 'showSignin'])->name('signin');
-Route::post('/signin', [AuthController::class, 'signin']);
+Route::post('/signin', [AuthController::class, 'signin'])->middleware('throttle:5,1');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Route group for Admin LMS

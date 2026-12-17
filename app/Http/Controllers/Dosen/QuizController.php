@@ -13,28 +13,28 @@ use Illuminate\Http\Request;
 
 class QuizController extends Controller
 {
-    private function authorizeMeeting(CourseMeeting $meeting): void
+    private function authorizeCourse(?Course $course): void
     {
         if (!\Illuminate\Support\Facades\Auth::check()) {
             abort(403);
         }
         $user = \Illuminate\Support\Facades\Auth::user();
-        $course = $meeting->course;
         if (!$course || ($course->teacher_id !== $user->id && !$course->isTeacher($user))) {
             abort(403, 'Anda tidak memiliki akses ke mata kuliah ini.');
         }
     }
 
-    private function authorizeQuiz(Quiz $quiz): void
+    private function authorizeMeeting(CourseMeeting $meeting): void
     {
-        if (!\Illuminate\Support\Facades\Auth::check()) {
-            abort(403);
-        }
-        $user = \Illuminate\Support\Facades\Auth::user();
-        $course = $quiz->course ?? $quiz->meeting?->course;
-        if (!$course || ($course->teacher_id !== $user->id && !$course->isTeacher($user))) {
+        $this->authorizeCourse($meeting->course);
+    }
+
+    private function authorizeQuiz(?Quiz $quiz): void
+    {
+        if (!$quiz) {
             abort(403, 'Anda tidak memiliki akses ke kuis mata kuliah ini.');
         }
+        $this->authorizeCourse($quiz->course ?? $quiz->meeting?->course);
     }
 
     public function store(Request $request, CourseMeeting $meeting)
@@ -570,6 +570,8 @@ class QuizController extends Controller
 
     public function storeQuestion(Request $request, Quiz $quiz)
     {
+        $this->authorizeQuiz($quiz);
+
         $type = $request->input('type', 'single_choice');
 
         $validated = $request->validate([
@@ -657,6 +659,8 @@ class QuizController extends Controller
 
     public function updateQuestion(Request $request, QuizQuestion $question)
     {
+        $this->authorizeQuiz($question->quiz);
+
         $type = $request->input('type', $question->type ?? 'single_choice');
 
         $validated = $request->validate([
@@ -744,6 +748,8 @@ class QuizController extends Controller
     public function destroyQuestion(QuizQuestion $question)
     {
         $quiz = $question->quiz;
+        $this->authorizeQuiz($quiz);
+
         $question->delete();
         if ($quiz) {
             $this->syncChildPostTests($quiz);
@@ -754,6 +760,8 @@ class QuizController extends Controller
 
     public function gradeAttempt(Request $request, QuizAttempt $attempt)
     {
+        $this->authorizeQuiz($attempt->quiz);
+
         $quiz = $attempt->quiz->load('questions');
         $essayGrades = $request->input('essay_grades', []); // [question_id => score]
         $feedbackComments = $request->input('feedback_comments', []); // [question_id => text]
@@ -802,6 +810,8 @@ class QuizController extends Controller
 
     public function exportResults(Quiz $quiz)
     {
+        $this->authorizeQuiz($quiz);
+
         $quiz->load(['attempts.student', 'questions']);
         $filename = 'Rekap_Kuis_' . \Illuminate\Support\Str::slug($quiz->title) . '_' . date('Y-m-d') . '.csv';
 
@@ -849,6 +859,8 @@ class QuizController extends Controller
      */
     public function exportResearchMatrix(Course $course)
     {
+        $this->authorizeCourse($course);
+
         $course->load(['meetings.quizzes', 'students', 'preTest', 'postTest']);
         $filename = 'Matriks_Riset_Evaluasi_' . \Illuminate\Support\Str::slug($course->code . '_' . $course->name) . '_' . date('Y-m-d') . '.csv';
 
@@ -934,6 +946,8 @@ class QuizController extends Controller
 
     public function importQuestions(Request $request, Quiz $quiz)
     {
+        $this->authorizeQuiz($quiz);
+
         $request->validate([
             'file' => ['required', 'file', 'mimes:csv,txt', 'max:2048'],
         ]);
@@ -1035,6 +1049,8 @@ class QuizController extends Controller
 
     public function equalizeWeights(Request $request, Quiz $quiz)
     {
+        $this->authorizeQuiz($quiz);
+
         $targetTotal = (int)$request->input('target_total', 100);
         if ($targetTotal < 1) {
             $targetTotal = 100;

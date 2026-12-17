@@ -988,8 +988,8 @@ function questionBankApp() {
         itemAnalysisData: null,
         selectedMeetingId: '{{ $selectedMeetingId ?? '' }}',
 
-        allCourses: {!! json_encode($coursesData) !!},
-        allQuizzes: {!! json_encode($quizzesData) !!},
+        allCourses: {!! json_encode($coursesData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!},
+        allQuizzes: {!! json_encode($quizzesData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!},
 
         get availableQuizzes() {
             if (!this.randomCourseId) return this.allQuizzes;

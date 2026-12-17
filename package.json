@@ -8,6 +8,8 @@
         "test:e2e": "playwright test",
         "test:e2e:headed": "playwright test --headed",
         "test:e2e:ui": "playwright test --ui",
+        "test:e2e:dosen": "playwright test tests/e2e/dosen-complete-features.spec.ts",
+        "test:e2e:dosen:visual": "playwright test tests/e2e/dosen-complete-features.spec.ts --headed",
         "test:e2e:report": "playwright show-report"
     },
     "devDependencies": {

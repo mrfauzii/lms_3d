@@ -199,7 +199,7 @@
                                                         <div class="space-y-1.5">
                                                             <h3 class="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight">{{ $mat->title }}</h3>
                                                             @if($mat->description)
-                                                                <div class="material-description-content mt-2">{!! $mat->description !!}</div>
+                                                                <div class="material-description-content mt-2">{!! \App\Services\HtmlSanitizer::sanitize($mat->description) !!}</div>
                                                             @endif
                                                         </div>
 

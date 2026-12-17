@@ -960,7 +960,7 @@
 
                                             <!-- Description Content (Full Width Across Entire Card Width) -->
                                             @if($material->description)
-                                                <div class="material-description-content w-full leading-relaxed">{!! $material->description !!}</div>
+                                                <div class="material-description-content w-full leading-relaxed">{!! \App\Services\HtmlSanitizer::sanitize($material->description) !!}</div>
                                             @endif
 
                                             @if($material->file_path)
@@ -1599,7 +1599,7 @@
                                                 <div>
                                                     <h5 class="font-bold text-gray-900 dark:text-white text-sm">{{ $assignment->title }}</h5>
                                                     @if($assignment->instructions)
-                                                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 prose dark:prose-invert max-w-none">{!! $assignment->instructions !!}</div>
+                                                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 prose dark:prose-invert max-w-none">{!! \App\Services\HtmlSanitizer::sanitize($assignment->instructions) !!}</div>
                                                     @else
                                                         <p class="text-xs text-gray-500 mt-0.5">Tidak ada instruksi khusus.</p>
                                                     @endif
@@ -1677,7 +1677,7 @@
                                                                                 </a>
                                                                             @elseif($sub->content)
                                                                                 <div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-xl border border-gray-200 dark:border-gray-600 text-xs prose dark:prose-invert max-w-none max-h-36 overflow-y-auto">
-                                                                                    {!! $sub->content !!}
+                                                                                    {!! \App\Services\HtmlSanitizer::sanitize($sub->content) !!}
                                                                                 </div>
                                                                             @else
                                                                                 <span class="text-gray-400 italic">Tidak ada konten</span>

@@ -253,7 +253,7 @@ class QuestionBankController extends Controller
             'correct_answers' => ['nullable', 'array'],
         ]);
 
-        $this->authorizeCourseAccess($validated['course_id']);
+        $this->authorizeCourseAccess((int) $validated['course_id']);
 
         $type = 'single_choice';
 
@@ -313,6 +313,8 @@ class QuestionBankController extends Controller
             'correct_answer' => ['nullable', 'string'],
             'correct_answers' => ['nullable', 'array'],
         ]);
+
+        $this->authorizeCourseAccess((int) $validated['course_id']);
 
         $options = [];
         if (!empty($request->options_text)) {
@@ -387,6 +389,15 @@ class QuestionBankController extends Controller
         ]);
 
         $ids = $validated['question_bank_ids'];
+        $allowedCourseIds = array_map('intval', Auth::user()->getAllTeachingCourseIds());
+        $hasUnauthorized = QuestionBank::whereIn('id', $ids)
+            ->whereNotIn('course_id', $allowedCourseIds)
+            ->exists();
+
+        if ($hasUnauthorized) {
+            abort(403, 'Anda tidak memiliki akses ke sebagian atau seluruh soal yang dipilih.');
+        }
+
         $count = count($ids);
 
         switch ($validated['action']) {
@@ -408,6 +419,8 @@ class QuestionBankController extends Controller
 
     public function duplicate(QuestionBank $questionBank)
     {
+        $this->authorizeCourseAccess($questionBank->course_id);
+
         $newQuestion = $questionBank->replicate();
         $newQuestion->question = '[Salinan] ' . $questionBank->question;
         $newQuestion->created_by = Auth::id();
@@ -431,6 +444,20 @@ class QuestionBankController extends Controller
         ]);
 
         $quiz = Quiz::findOrFail($validated['quiz_id']);
+        $quizCourseId = $quiz->course_id ?? $quiz->meeting?->course_id;
+        if (!$quizCourseId) {
+            abort(403, 'Anda tidak memiliki akses ke kuis tujuan.');
+        }
+        $this->authorizeCourseAccess((int) $quizCourseId);
+
+        $allowedCourseIds = array_map('intval', Auth::user()->getAllTeachingCourseIds());
+        $hasUnauthorized = QuestionBank::whereIn('id', $validated['question_bank_ids'])
+            ->whereNotIn('course_id', $allowedCourseIds)
+            ->exists();
+        if ($hasUnauthorized) {
+            abort(403, 'Anda tidak memiliki akses ke sebagian atau seluruh soal yang dipilih.');
+        }
+
         $questionBanks = QuestionBank::whereIn('id', $validated['question_bank_ids'])->get();
 
         $copiedCount = 0;
@@ -480,9 +507,18 @@ class QuestionBankController extends Controller
             'type' => ['nullable', 'in:single_choice,multiple_choice,true_false,short_answer,essay'],
         ]);
 
+        $this->authorizeCourseAccess((int) $validated['course_id']);
+
         $quiz = null;
         if (!empty($validated['quiz_id'])) {
             $quiz = Quiz::find($validated['quiz_id']);
+            if ($quiz) {
+                $quizCourseId = $quiz->course_id ?? $quiz->meeting?->course_id;
+                if (!$quizCourseId) {
+                    abort(403, 'Anda tidak memiliki akses ke kuis tujuan.');
+                }
+                $this->authorizeCourseAccess((int) $quizCourseId);
+            }
         }
 
         if (!$quiz) {
@@ -620,6 +656,8 @@ class QuestionBankController extends Controller
             'course_meeting_id' => ['required', 'exists:course_meetings,id'],
             'file' => ['required', 'file', 'max:5120'], // max 5MB
         ]);
+
+        $this->authorizeCourseAccess((int) $validated['course_id']);
 
         $file = $request->file('file');
         $extension = strtolower($file->getClientOriginalExtension());
@@ -771,6 +809,8 @@ class QuestionBankController extends Controller
 
     public function itemAnalysis(QuestionBank $questionBank, ItemAnalysisService $analysisService)
     {
+        $this->authorizeCourseAccess($questionBank->course_id);
+
         $analysis = $analysisService->analyzeQuestion($questionBank);
         $analysisService->recalculateQuestionStats($questionBank);
 

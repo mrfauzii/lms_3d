@@ -11,6 +11,20 @@ use Illuminate\Support\Facades\Auth;
 
 class QuizController extends Controller
 {
+    private function authorizeEnrolled(Quiz $quiz): void
+    {
+        $student = Auth::user();
+        $course = $quiz->course ?: $quiz->meeting?->course;
+
+        if (!$course) {
+            abort(404, 'Course untuk ujian ini tidak ditemukan.');
+        }
+
+        if (!$student || !$student->enrolledCourses()->where('courses.id', $course->id)->exists()) {
+            abort(403, 'Anda belum terdaftar pada course ini.');
+        }
+    }
+
     public function show(Request $request, Quiz $quiz)
     {
         $student = Auth::user();
@@ -113,7 +127,13 @@ class QuizController extends Controller
 
     public function autoSave(Request $request, Quiz $quiz)
     {
+        $this->authorizeEnrolled($quiz);
         $student = Auth::user();
+
+        $validated = $request->validate([
+            'answers' => ['nullable', 'array'],
+            'tab_switch_count' => ['nullable', 'integer', 'min:0'],
+        ]);
 
         $attempt = QuizAttempt::where('user_id', $student->id)
             ->where('quiz_id', $quiz->id)
@@ -130,8 +150,8 @@ class QuizController extends Controller
         $elapsedSeconds = now()->timestamp - $startedAt->timestamp;
         $remainingSeconds = $durationSeconds - $elapsedSeconds;
 
-        $answers = $request->input('answers', []);
-        $tabSwitchCount = (int) $request->input('tab_switch_count', 0);
+        $answers = $validated['answers'] ?? [];
+        $tabSwitchCount = (int) ($validated['tab_switch_count'] ?? 0);
 
         if ($remainingSeconds <= 0) {
             $this->finalizeAttempt($attempt, $quiz, $answers, $tabSwitchCount, 'Auto-submit: Waktu pengerjaan telah habis.');
@@ -155,7 +175,13 @@ class QuizController extends Controller
 
     public function submit(Request $request, Quiz $quiz)
     {
+        $this->authorizeEnrolled($quiz);
         $student = Auth::user();
+
+        $validated = $request->validate([
+            'answers' => ['nullable', 'array'],
+            'tab_switch_count' => ['nullable', 'integer', 'min:0'],
+        ]);
 
         $attempt = QuizAttempt::where('user_id', $student->id)
             ->where('quiz_id', $quiz->id)
@@ -171,7 +197,11 @@ class QuizController extends Controller
                 ->count();
 
             if ($quiz->max_attempts > 0 && $completedCount >= $quiz->max_attempts) {
-                return redirect()->route('student.meetings.show', $quiz->meeting)
+                $redirectRoute = $quiz->meeting
+                    ? route('student.meetings.show', $quiz->meeting)
+                    : ($quiz->course ? route('student.courses.show', $quiz->course) : route('student.dashboard'));
+
+                return redirect($redirectRoute)
                     ->with('info', "Anda sudah mencapai batas maksimal percobaan quiz ini.");
             }
 
@@ -183,8 +213,8 @@ class QuizController extends Controller
             ]);
         }
 
-        $userAnswers = $request->input('answers', $attempt->user_answers ?? []);
-        $tabSwitchCount = (int) $request->input('tab_switch_count', $attempt->tab_switch_count ?? 0);
+        $userAnswers = $validated['answers'] ?? ($attempt->user_answers ?? []);
+        $tabSwitchCount = (int) ($validated['tab_switch_count'] ?? ($attempt->tab_switch_count ?? 0));
 
         return $this->finalizeAttempt($attempt, $quiz, $userAnswers, $tabSwitchCount);
     }
@@ -231,6 +261,7 @@ class QuizController extends Controller
 
     public function review(Quiz $quiz, ?QuizAttempt $attempt = null)
     {
+        $this->authorizeEnrolled($quiz);
         $student = Auth::user();
         $meeting = $quiz->meeting;
         $course = $meeting?->course ?: $quiz->course;

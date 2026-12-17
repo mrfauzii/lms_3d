@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
+use App\Services\HtmlSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -116,7 +117,7 @@ class AssignmentController extends Controller
                 'submission_type' => $validated['submission_type'],
                 'file_path' => $filePath ?? ($existingSubmission->file_path ?? null),
                 'file_name' => $fileName ?? ($existingSubmission->file_name ?? null),
-                'content' => $validated['submission_type'] === 'text' ? $validated['content'] : null,
+                'content' => $validated['submission_type'] === 'text' ? HtmlSanitizer::sanitize($validated['content']) : null,
                 'submitted_at' => now(),
             ]
         );

@@ -50,7 +50,20 @@ class ArViewerController extends Controller
             return response()->json(['success' => false], 401);
         }
 
-        $type = $request->input('type', 'preview_3d'); // 'preview_3d', 'ar_scan'
+        $hasAccess = ($arAsset->visibility === 'shared')
+            || $arAsset->materials()->whereHas('meeting.course.students', function ($q) use ($student) {
+                $q->where('users.id', $student->id);
+            })->exists();
+
+        if (!$hasAccess) {
+            return response()->json(['success' => false, 'message' => 'Anda tidak memiliki akses ke AR Asset ini.'], 403);
+        }
+
+        $validated = $request->validate([
+            'type' => ['nullable', 'in:preview_3d,ar_scan,download'],
+        ]);
+
+        $type = $validated['type'] ?? 'preview_3d';
 
         \App\Models\ArAssetView::firstOrCreate([
             'user_id' => $student->id,

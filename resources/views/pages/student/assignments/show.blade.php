@@ -68,7 +68,7 @@
             @if($assignment->instructions)
                 <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl space-y-1">
                     <h3 class="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Instruksi Tugas</h3>
-                    <div class="text-xs text-gray-800 dark:text-gray-200 leading-relaxed prose dark:prose-invert max-w-none">{!! $assignment->instructions !!}</div>
+                    <div class="text-xs text-gray-800 dark:text-gray-200 leading-relaxed prose dark:prose-invert max-w-none">{!! \App\Services\HtmlSanitizer::sanitize($assignment->instructions) !!}</div>
                 </div>
             @endif
 
